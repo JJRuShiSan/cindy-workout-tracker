@@ -1,8 +1,15 @@
-import { notImplemented } from "@/lib/api/response";
+import { getApiUser } from "@/lib/supabase/session";
+import { apiSuccess, handleApiError, unauthorized } from "@/lib/api/response";
+import { getWorkoutStats } from "@/services/workout.service";
 
-// Thin: authenticate → Zod safeParse → delegate to a service → apiSuccess / handleApiError.
-// GET PRs (rx / scaled) + trend.
-
+/** GET /api/workouts/stats : PRs (rx / scaled) and the trend. */
 export async function GET() {
-  return notImplemented();
+  try {
+    const user = await getApiUser();
+    if (!user) return unauthorized();
+
+    return apiSuccess(await getWorkoutStats(user.id));
+  } catch (error) {
+    return handleApiError(error);
+  }
 }

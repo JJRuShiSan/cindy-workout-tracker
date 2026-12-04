@@ -1,12 +1,34 @@
-import { notImplemented } from "@/lib/api/response";
+import { getApiUser } from "@/lib/supabase/session";
+import { apiSuccess, handleApiError, invalidInput, readJson, unauthorized } from "@/lib/api/response";
+import { getUserProfile, updateUserProfile } from "@/services/user.service";
+import { updateMeSchema } from "@/validators/user.validator";
 
-// Thin: authenticate → Zod safeParse → delegate to a service → apiSuccess / handleApiError.
-// GET profile · PATCH display name.
-
+/** GET /api/users/me : the signed-in user's profile. */
 export async function GET() {
-  return notImplemented();
+  try {
+    const user = await getApiUser();
+    if (!user) return unauthorized();
+
+    return apiSuccess(await getUserProfile(user));
+  } catch (error) {
+    return handleApiError(error);
+  }
 }
 
-export async function PATCH() {
-  return notImplemented();
+/** PATCH /api/users/me { displayName } */
+export async function PATCH(request: Request) {
+  try {
+    const user = await getApiUser();
+    if (!user) return unauthorized();
+
+    const json = await readJson(request);
+    if (!json.ok) return json.response;
+
+    const body = updateMeSchema.safeParse(json.body);
+    if (!body.success) return invalidInput(body.error);
+
+    return apiSuccess(await updateUserProfile(user, body.data));
+  } catch (error) {
+    return handleApiError(error);
+  }
 }
