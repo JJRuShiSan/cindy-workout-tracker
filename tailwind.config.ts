@@ -4,18 +4,10 @@ const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      colors: {
-        brand: {
-          DEFAULT: "#facc15",
-          fg: "#0a0a0a",
-        },
-        pullup: "#38bdf8",
-        pushup: "#f472b6",
-        squat: "#a3e635",
-      },
       fontFamily: {
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+        // Helvetica Neue is the main font. Weights are picked per element
+        // (font-light … font-black); adjust them by eye.
+        sans: ['"Helvetica Neue"', "Helvetica", "Arial", "sans-serif"],
       },
     },
   },

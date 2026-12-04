@@ -25,6 +25,14 @@ const config = [
     ignores: ["node_modules/**", ".next/**", "db/migrations/**", "next-env.d.ts"],
   },
   {
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
+    },
+  },
+  {
     // Pages, layouts, components, hooks and stores never touch services or the DB.
     files: [
       "src/app/**/*.{ts,tsx}",

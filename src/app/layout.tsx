@@ -5,9 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "CindyTracker", template: "%s · CindyTracker" },
-  description: "Count your Cindy rounds with one tap per set: 5 pull-ups, 10 push-ups, 15 air squats.",
-  applicationName: "CindyTracker",
-  appleWebApp: { capable: true, title: "CindyTracker", statusBarStyle: "black-translucent" },
+  description: "Hands-free rep counting for the Cindy workout.",
 };
 
 export const viewport: Viewport = {
@@ -20,7 +18,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="font-sans">
+      <body>
         <Providers>{children}</Providers>
       </body>
     </html>

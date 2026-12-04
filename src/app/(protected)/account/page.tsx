@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/app-shell";
-import { AccountView } from "./account-view";
-
-export const metadata: Metadata = { title: "Account" };
+import { Placeholder } from "@/components/placeholder";
 
 export default function AccountPage() {
   return (
-    <>
-      <PageHeader title="Account" />
-      <AccountView />
-    </>
+    <main className="mx-auto max-w-lg px-6">
+      <Placeholder title="Account" todo="profile, preferences, sign out" />
+    </main>
   );
 }

@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/app-shell";
-import { StartForm } from "./start-form";
-
-export const metadata: Metadata = { title: "Start" };
+import { Placeholder } from "@/components/placeholder";
 
 export default function StartPage() {
   return (
-    <>
-      <PageHeader title="Start Cindy" subtitle="Pick Rx or Scaled, then start the clock." />
-      <StartForm />
-    </>
+    <main className="mx-auto max-w-lg px-6">
+      <Placeholder title="Start Cindy" todo="pick Rx/Scaled, add a note, start the setup check" />
+    </main>
   );
 }

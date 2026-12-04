@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/app-shell";
-import { HistoryList } from "./history-list";
-
-export const metadata: Metadata = { title: "History" };
+import { Placeholder } from "@/components/placeholder";
 
 export default function HistoryPage() {
   return (
-    <>
-      <PageHeader title="History" subtitle="Every attempt, newest first." />
-      <HistoryList />
-    </>
+    <main className="mx-auto max-w-lg px-6">
+      <Placeholder title="History" todo="all attempts for the signed-in user" />
+    </main>
   );
 }

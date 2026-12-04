@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
-import { DashboardView } from "./dashboard-view";
-
-export const metadata: Metadata = { title: "Dashboard" };
+import { Placeholder } from "@/components/placeholder";
 
 export default function DashboardPage() {
-  return <DashboardView />;
+  return (
+    <main className="mx-auto max-w-lg px-6">
+      <Placeholder title="Dashboard" todo="PRs, last attempt, Start Cindy button" />
+    </main>
+  );
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { AppShell } from "@/components/app-shell";
 
-/** Finish + summary pages get the regular chrome with bottom nav. */
+/** BottomNav wrapper for review + summary. */
 export default function SessionLayout({ children }: { children: ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  // TODO: render <BottomNav /> once it's built.
+  return <main className="mx-auto max-w-lg px-6 pb-24">{children}</main>;
 }

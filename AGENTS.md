@@ -1,11 +1,12 @@
 # AGENTS.md
 
-Coding agents: read [CLAUDE.md](./CLAUDE.md) before changing anything. It is the authoritative source for architecture, data flow, schema invariants, migration rules and what not to do. This file only points there.
+Coding agents: read [CLAUDE.md](./CLAUDE.md) first. It is the authoritative source for architecture and rules; this file only points there.
 
-Quick checks before you finish:
+Before finishing a change:
 
 ```bash
 npm run typecheck
 npm run lint
+npm run test
 npm run build
 ```

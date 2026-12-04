@@ -18,3 +18,9 @@ next-env.d.ts
 *.pem
 npm-debug.log*
 *.tsbuildinfo
+
+# pose model (downloaded by `npm run pose:model`)
+/public/models/*.task
+
+# dev https certificates (`npm run dev:https`)
+/certificates

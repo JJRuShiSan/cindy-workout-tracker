@@ -176,14 +176,15 @@ cindy-tracker/
 │   │       ├── workouts.ts
 │   │       ├── rep-events.ts
 │   │       └── relations.ts                ALL relations() declarations
-│   └── middleware.ts                       Calls updateSession() in src/lib/supabase/proxy.ts (see Auth Model)
+│   └── middleware → src/lib/supabase/proxy.ts  (see Auth Model)
 ├── db/
 │   └── migrations/                         node-pg-migrate JS files (NOT under src/)
 ├── docs/                                   Product brief, schema reference, rep standards, design notes
 ├── tools/
 │   └── run-pg-migrate.mjs                  Migration runner (loads DIRECT_URL)
 ├── tailwind.config.ts
-└── next.config.ts
+├── next.config.ts
+└── proxy.ts                                Next.js 15 instrumentation proxy (not auth)
 ```
 
 ## Data Flow
@@ -267,7 +268,7 @@ These invariants are enforced in the database and must be respected by applicati
    npm install
    ```
 
-2. Copy `.env.example` to `.env` and fill in your Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DIRECT_URL`, and optionally a pooled `DATABASE_URL`). Add your Resend credentials (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`) only if you need transactional email. Database routes still work without them.
+2. Copy `.env.example` to `.env` and fill in your Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DIRECT_URL`). Add your Resend credentials (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`) only if you need transactional email. Database routes still work without them.
 
 3. Download the pose model into `public/models/`
    ```bash

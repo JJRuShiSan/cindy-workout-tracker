@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
-import { LiveWorkout } from "./live-workout";
+import { Placeholder } from "@/components/placeholder";
 
-export const metadata: Metadata = { title: "Live" };
-
-export default async function LivePage({ params }: { params: Promise<{ workoutId: string }> }) {
-  const { workoutId } = await params;
-  return <LiveWorkout workoutId={workoutId} />;
+export default function LivePage() {
+  return (
+    <main className="mx-auto max-w-lg px-6">
+      <Placeholder title="Live" todo="camera feed + skeleton, countdown, current movement, rep count, +1/−1" />
+    </main>
+  );
 }

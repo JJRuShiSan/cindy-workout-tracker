@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
-import { SummaryView } from "./summary-view";
+import { Placeholder } from "@/components/placeholder";
 
-export const metadata: Metadata = { title: "Summary" };
-
-export default async function SummaryPage({ params }: { params: Promise<{ workoutId: string }> }) {
-  const { workoutId } = await params;
-  return <SummaryView workoutId={workoutId} />;
+export default function SummaryPage() {
+  return (
+    <>
+      <Placeholder title="Summary" todo="score, round splits, camera vs manual, PR comparison" />
+    </>
+  );
 }
