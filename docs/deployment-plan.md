@@ -58,7 +58,7 @@ Goal: people can sign up, confirm their email, sign in and out. Protected pages 
 - [ ] 2.6 Supabase dashboard: Site URL and redirect URLs (localhost done; production in Phase 7). The confirm-email template can only be edited once custom SMTP is on: until then the default email works through `/api/auth/callback` (open the link in the same browser). Switch the template to `/api/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/dashboard` when SMTP is set up.
 
 **Done when:** a new account can sign up, confirm by email, sign in, reach `/dashboard`, and sign out. A guest opening `/dashboard` lands on `/login`.
-✅ Sign-in, sign-out, redirects, link errors and form validation checked end to end against Supabase (18 checks, throwaway user). Still to try by hand: a real sign-up with your own email.
+✅ Sign-in, sign-out, redirects, link errors and form validation checked end to end against Supabase (18 checks, throwaway user). A real sign-up with a Gmail address was confirmed by email link.
 
 ---
 
@@ -66,16 +66,17 @@ Goal: people can sign up, confirm their email, sign in and out. Protected pages 
 
 Goal: every endpoint in README "Project Structure → api/" works, following the README data-flow rules.
 
-- [ ] 3.1 `src/lib/api/response.ts` (`handleApiError` maps Postgres and trigger errors to 4xx) and `src/lib/api/client.ts` (browser fetch wrapper).
-- [ ] 3.2 `src/types/api.ts`: DTOs (workout, rep event, stats, user).
-- [ ] 3.3 Validators: `workout.validator.ts`, `rep-event.validator.ts`, `user.validator.ts`.
-- [ ] 3.4 Services:
-  - [ ] `workout.service.ts`: list, create (`setup`), detail, start (`setup` → `in_progress`, sets `started_at`), finish, abandon, stats (PRs for Rx and Scaled, plus trend)
-  - [ ] `rep-event.service.ts`: log rep(s), idempotent by `client_event_id`; void a rep (`manual_undo` live, `review` afterwards)
-  - [ ] `user.service.ts`: get and update profile
-- [ ] 3.5 Routes: `workouts` (GET, POST), `workouts/stats`, `workouts/[id]` (GET, PATCH start/finish/abandon), `workouts/[id]/reps` (POST, PATCH), `users/me`.
+- [x] 3.1 `src/lib/api/response.ts` (`handleApiError` maps Postgres and trigger errors to 4xx) and `src/lib/api/client.ts` (browser fetch wrapper).
+- [x] 3.2 `src/types/api.ts`: DTOs (workout, rep event, stats, user).
+- [x] 3.3 Validators: `workout.validator.ts`, `rep-event.validator.ts`, `user.validator.ts`.
+- [x] 3.4 Services:
+  - [x] `workout.service.ts`: list, create (`setup`), detail, start (`setup` → `in_progress`, sets `started_at`), finish, abandon, stats (PRs for Rx and Scaled, plus trend)
+  - [x] `rep-event.service.ts`: log rep(s), idempotent by `client_event_id`; void a rep (`manual_undo` live, `review` afterwards)
+  - [x] `user.service.ts`: get and update profile
+- [x] 3.5 Routes: `workouts` (GET, POST), `workouts/stats`, `workouts/[id]` (GET, PATCH start/finish/abandon), `workouts/[id]/reps` (POST, PATCH), `users/me`.
 
 **Done when:** each endpoint returns the `ApiResponse<T>` envelope, rejects bad input with 4xx, and one user can't read another user's workout.
+✅ 48 end-to-end checks against Supabase with two throwaway users: envelope, 401 for guests, 400 for bad input and broken JSON, every trigger error mapped to a clear 4xx, idempotent retries, all-or-nothing batches, and user B gets 404 on everything of user A's.
 
 ---
 
