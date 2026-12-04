@@ -1,0 +1,11 @@
+/** Result of a login / sign-up server action, shown by the form (useActionState). */
+export interface AuthFormState {
+  /** Problem with the whole form (wrong password, rate limit…). */
+  error?: string;
+  /** Problem with one field, keyed by the input's name. */
+  fieldErrors?: Partial<Record<"displayName" | "email" | "password", string>>;
+  /** What the person typed, so the form can be refilled (never the password). */
+  values?: { displayName?: string; email?: string };
+}
+
+export const EMPTY_AUTH_FORM: AuthFormState = {};

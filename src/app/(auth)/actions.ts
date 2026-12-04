@@ -5,17 +5,91 @@
  * (it manages auth cookies).
  */
 
-export async function login(_formData: FormData): Promise<void> {
-  // TODO
-  throw new Error("Not implemented: login");
+import type { AuthError } from "@supabase/supabase-js";
+import { redirect } from "next/navigation";
+import type { z } from "zod";
+import { AFTER_SIGN_IN, safeNextPath, SIGN_IN_PATH } from "@/lib/auth-routes";
+import { siteOrigin } from "@/lib/site-url";
+import { createClient } from "@/lib/supabase/server";
+import type { AuthFormState } from "@/types/auth";
+import { loginSchema, signupSchema } from "@/validators/auth.validator";
+
+const field = (formData: FormData, name: string) => {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+};
+
+function fieldErrorsFrom(error: z.ZodError): AuthFormState["fieldErrors"] {
+  const out: NonNullable<AuthFormState["fieldErrors"]> = {};
+  for (const issue of error.issues) {
+    const key = issue.path[0];
+    if ((key === "email" || key === "password" || key === "displayName") && !out[key]) out[key] = issue.message;
+  }
+  return out;
 }
 
-export async function signup(_formData: FormData): Promise<void> {
-  // TODO: redirect to /signup/confirm on success
-  throw new Error("Not implemented: signup");
+/** Supabase errors in plain words. Never says whether an email has an account. */
+function friendlyAuthError(error: AuthError): string {
+  switch (error.code) {
+    case "invalid_credentials":
+      return "Wrong email or password.";
+    case "email_not_confirmed":
+      return "Confirm your email first. The link is in your inbox (check spam too).";
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Too many attempts. Wait a few minutes and try again.";
+    case "weak_password":
+      return "Choose a stronger password.";
+    case "email_address_invalid":
+      return "That email address can't receive mail. Try another one.";
+    case "email_address_not_authorized":
+      return "Emails can't be sent to this address yet. Use the email of a Supabase team member while testing.";
+    case "signup_disabled":
+      return "Sign-up is turned off right now.";
+    default:
+      return error.status === 429 ? "Too many attempts. Wait a few minutes and try again." : "Something went wrong. Try again.";
+  }
+}
+
+export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const values = { email: field(formData, "email") };
+  const parsed = loginSchema.safeParse({ email: values.email, password: field(formData, "password") });
+  if (!parsed.success) return { values, fieldErrors: fieldErrorsFrom(parsed.error) };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) return { values, error: friendlyAuthError(error) };
+
+  redirect(safeNextPath(field(formData, "next"), AFTER_SIGN_IN));
+}
+
+export async function signup(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const values = { displayName: field(formData, "displayName"), email: field(formData, "email") };
+  const parsed = signupSchema.safeParse({ ...values, password: field(formData, "password") });
+  if (!parsed.success) return { values, fieldErrors: fieldErrorsFrom(parsed.error) };
+
+  const { email, password, displayName } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      // Read by the database trigger that creates the users row.
+      data: displayName ? { display_name: displayName } : {},
+      // Where the default confirmation email's link lands (PKCE ?code=).
+      emailRedirectTo: `${await siteOrigin()}/api/auth/callback?next=${encodeURIComponent(AFTER_SIGN_IN)}`,
+    },
+  });
+  if (error) return { values, error: friendlyAuthError(error) };
+
+  // Same screen whether or not the email already had an account, so sign-up
+  // can't be used to find out who is registered.
+  redirect("/signup/confirm");
 }
 
 export async function logout(): Promise<void> {
-  // TODO
-  throw new Error("Not implemented: logout");
+  const supabase = await createClient();
+  // This device only: signing out on a gym phone shouldn't end the laptop session.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect(SIGN_IN_PATH);
 }

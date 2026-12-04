@@ -1,9 +1,14 @@
-import { Placeholder } from "@/components/placeholder";
+import type { Metadata } from "next";
+import { SignupForm } from "@/components/auth/signup-form";
+
+export const metadata: Metadata = { title: "Create account · CindyTracker" };
 
 export default function SignupPage() {
   return (
-    <main className="mx-auto max-w-lg px-6">
-      <Placeholder title="Create account" todo="signup form → actions.signup" />
-    </main>
+    <>
+      <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em] text-ink-strong">Create account</h1>
+      <p className="mb-8 mt-2 text-[17px] font-light text-muted">Save every attempt and track your best score.</p>
+      <SignupForm />
+    </>
   );
 }

@@ -1,9 +1,16 @@
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Placeholder } from "@/components/placeholder";
+import { getSignedInUser } from "@/lib/supabase/session";
 
-export default function AccountPage() {
+export default async function AccountPage() {
+  const user = await getSignedInUser();
   return (
-    <main className="mx-auto max-w-lg px-6">
-      <Placeholder title="Account" todo="profile, preferences, sign out" />
+    <main className="mx-auto max-w-lg space-y-6 px-6">
+      <Placeholder title="Account" todo="profile, preferences" />
+      <p className="text-[15px] font-light text-muted">
+        Signed in as <span className="font-medium text-ink">{user?.email}</span>
+      </p>
+      <SignOutButton />
     </main>
   );
 }

@@ -50,14 +50,15 @@ Goal: the schema from README "Schema Highlights" exists in Supabase.
 
 Goal: people can sign up, confirm their email, sign in and out. Protected pages redirect guests.
 
-- [ ] 2.1 `src/lib/supabase/proxy.ts`: refresh the session and redirect guests away from `/start`, `/dashboard`, `/history`, `/account`, `/workouts/*`.
-- [ ] 2.2 `src/validators/auth.validator.ts`: login and signup schemas.
-- [ ] 2.3 `src/app/(auth)/actions.ts`: `login`, `signup`, `logout`.
-- [ ] 2.4 Pages: `/login`, `/signup`, `/signup/confirm` (check your email).
-- [ ] 2.5 Routes: `/api/auth/callback` (PKCE) and `/api/auth/confirm` (token hash).
-- [ ] 2.6 Supabase dashboard: Site URL, redirect URLs (localhost and production), confirm-email template.
+- [x] 2.1 `src/lib/supabase/proxy.ts`: refresh the session and redirect guests away from `/start`, `/dashboard`, `/history`, `/account`, `/workouts/*`.
+- [x] 2.2 `src/validators/auth.validator.ts`: login and signup schemas.
+- [x] 2.3 `src/app/(auth)/actions.ts`: `login`, `signup`, `logout`.
+- [x] 2.4 Pages: `/login`, `/signup`, `/signup/confirm` (check your email).
+- [x] 2.5 Routes: `/api/auth/callback` (PKCE) and `/api/auth/confirm` (token hash).
+- [ ] 2.6 Supabase dashboard: Site URL and redirect URLs (localhost done; production in Phase 7). The confirm-email template can only be edited once custom SMTP is on: until then the default email works through `/api/auth/callback` (open the link in the same browser). Switch the template to `/api/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/dashboard` when SMTP is set up.
 
 **Done when:** a new account can sign up, confirm by email, sign in, reach `/dashboard`, and sign out. A guest opening `/dashboard` lands on `/login`.
+✅ Sign-in, sign-out, redirects, link errors and form validation checked end to end against Supabase (18 checks, throwaway user). Still to try by hand: a real sign-up with your own email.
 
 ---
 
@@ -125,7 +126,7 @@ The detection is only tested on synthetic poses so far.
 - [ ] 7.2 Hosting: create the project (e.g. Vercel; its free Hobby plan is for non-commercial use) and connect the GitHub repo.
 - [ ] 7.3 Production env vars: Supabase URL and anon key, `DIRECT_URL`, Resend keys if used.
 - [ ] 7.4 Run migrations against the production database.
-- [ ] 7.5 Supabase Auth: set the production Site URL and redirect URLs.
+- [ ] 7.5 Supabase Auth: set the production Site URL and **exact** redirect URLs (no `**` wildcards in production), and set `NEXT_PUBLIC_SITE_URL` (the app refuses to send sign-up emails in production without it). Give each environment (production, previews) its own `NEXT_PUBLIC_SITE_URL`, or email links from a preview land on production signed out.
 - [ ] 7.6 Headers: `Permissions-Policy: camera=(self)`, long cache for `/models/*`.
 - [ ] 7.7 App icons and favicon (the browser currently gets a 404 for `/favicon.ico`).
 - [ ] 7.8 Fill in `docs/cindy-product-brief.md`. Check `README.md` and `CLAUDE.md` still match the code (e.g. the root `proxy.ts` the README lists does nothing in Next.js 15).

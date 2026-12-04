@@ -1,9 +1,28 @@
-import { Placeholder } from "@/components/placeholder";
+import type { Metadata } from "next";
+import { LoginForm } from "@/components/auth/login-form";
+import { safeNextPath } from "@/lib/auth-routes";
+import { loginPageParamsSchema } from "@/validators/auth.validator";
 
-export default function LoginPage() {
+export const metadata: Metadata = { title: "Sign in · CindyTracker" };
+
+const NOTICES = new Map<string, string>(Object.entries({
+  link_expired: "That confirmation link has expired. Sign in, or sign up again to get a new one.",
+  link_invalid:
+    "That link didn't work. It may have been used already, or opened in a different browser from the one you signed up in. Try signing in.",
+}));
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const parsed = loginPageParamsSchema.safeParse(await searchParams);
+  const { next, error } = parsed.success ? parsed.data : {};
   return (
-    <main className="mx-auto max-w-lg px-6">
-      <Placeholder title="Sign in" todo="login form → actions.login" />
-    </main>
+    <>
+      <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em] text-ink-strong">Sign in</h1>
+      <p className="mb-8 mt-2 text-[17px] font-light text-muted">Welcome back. Ready for another Cindy?</p>
+      <LoginForm next={next ? safeNextPath(next) : undefined} notice={error ? NOTICES.get(error) : undefined} />
+    </>
   );
 }
