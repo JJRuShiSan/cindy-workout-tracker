@@ -14,6 +14,10 @@ interface CameraViewProps {
   repFlash: boolean;
   onStart: () => void;
   onSwitch: () => void;
+  /** Drawn over the video (e.g. the skeleton canvas). */
+  overlay?: ReactNode;
+  /** Status line at the bottom of the card while the camera is on. */
+  message?: { text: string; tone: "neutral" | "good" | "bad" } | null;
   /** Shown over the video when the workout is over. */
   finishedOverlay?: ReactNode;
 }
@@ -45,6 +49,8 @@ export function CameraView({
   repFlash,
   onStart,
   onSwitch,
+  overlay,
+  message: status,
   finishedOverlay,
 }: CameraViewProps) {
   const live = state === "ready";
@@ -72,6 +78,8 @@ export function CameraView({
         )}
       />
 
+      {live ? overlay : null}
+
       {/* Status pill */}
       <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-surface">
         <span className={cn("h-2 w-2 rounded-full", live ? "bg-accent" : "bg-surface/50")} aria-hidden />
@@ -98,9 +106,17 @@ export function CameraView({
         </div>
       ) : null}
 
-      {live && started && !finishedOverlay ? (
-        <p className="absolute inset-x-3 bottom-3 rounded-2xl bg-black/60 px-3 py-2 text-center text-[15px] font-medium text-surface">
-          Rep detection coming soon · count with +1
+      {live && status && !finishedOverlay ? (
+        <p
+          aria-live="polite"
+          className={cn(
+            "absolute inset-x-3 bottom-3 rounded-2xl px-3 py-2 text-center text-[15px] font-medium transition-colors",
+            status.tone === "bad" && "bg-danger text-surface",
+            status.tone === "good" && "bg-success text-surface",
+            status.tone === "neutral" && "bg-black/60 text-surface",
+          )}
+        >
+          {status.text}
         </p>
       ) : null}
 

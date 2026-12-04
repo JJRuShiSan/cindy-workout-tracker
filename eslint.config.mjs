@@ -22,7 +22,7 @@ const backendOnly = {
 const config = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
-    ignores: ["node_modules/**", ".next/**", "db/migrations/**", "next-env.d.ts"],
+    ignores: ["node_modules/**", ".next/**", "public/**", "db/migrations/**", "next-env.d.ts"],
   },
   {
     rules: {

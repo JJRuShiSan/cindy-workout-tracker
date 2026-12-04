@@ -24,3 +24,4 @@ npm-debug.log*
 
 # dev https certificates (`npm run dev:https`)
 /certificates
+/public/models/wasm/

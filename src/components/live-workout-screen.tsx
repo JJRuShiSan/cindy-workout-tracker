@@ -4,32 +4,64 @@ import { RotateCcw, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CameraView } from "@/components/camera-view";
 import { ConfirmSheet } from "@/components/confirm-sheet";
-import { Countdown, countdownPhase, TimeProgress } from "@/components/countdown";
+import { Countdown, countdownPhase, TimeProgress, type CountdownPhase } from "@/components/countdown";
 import { RepCounter } from "@/components/rep-counter";
 import { ScoreBadge } from "@/components/score-badge";
+import { SkeletonOverlay } from "@/components/skeleton-overlay";
 import { StepStrip } from "@/components/step-strip";
 import { useCamera } from "@/hooks/use-camera";
 import { useCountdown } from "@/hooks/use-countdown";
+import { useLiveDetection, type LiveAngles } from "@/hooks/use-live-detection";
 import { useWakeLock } from "@/hooks/use-wake-lock";
-import { formatScore, nextMovement, ROUND, TIME_CAP_SECONDS } from "@/lib/cindy";
+import { playCue, unlockAudio } from "@/lib/audio";
+import { formatScore, nextMovement, ROUND, TIME_CAP_SECONDS, type Movement } from "@/lib/cindy";
+import { DETECTABLE_MOVEMENTS } from "@/lib/pose/movements";
+import type { NoRepReason, RepCounterEvent, RepHint } from "@/lib/pose/rep-counter";
+import { cn } from "@/lib/utils";
+import { useLiveWorkoutStore } from "@/stores/live-workout.store";
 
 const FLASH_MS = 300;
+const NO_REP_MS = 1500;
+
+type Mode = "cindy" | "pushups";
+
+const HINT_TEXT: Record<RepHint, string> = {
+  manual: "",
+  cant_see_you: "Can't see you · step back into frame",
+  get_in_position: "Get into a plank, side-on to the camera",
+  straighten_arms: "Straighten your arms to start",
+  go_down: "Go down · chest to the floor",
+  push_up: "Push back up",
+};
+
+const NO_REP_TEXT: Record<NoRepReason, string> = {
+  go_lower: "No rep · go lower",
+  keep_body_straight: "No rep · keep your body straight",
+};
 
 /**
  * Live workout screen (single page for now).
  *
- * NOTE: reps and the start time live in local state until the API exists.
- * Later they come from TanStack Query (use-workout / use-log-rep) and the
- * server's started_at, and nothing here is lost on refresh.
+ * Modes:
+ * - Cindy: the 20-minute workout. Push-ups are counted by the camera; pull-ups
+ *   and squats are counted with +1 until their detection exists.
+ * - Push-up test: no clock, just the camera counting push-ups, with the live
+ *   elbow/body angles shown for tuning the thresholds.
+ *
+ * NOTE: counts and the start time live in local state until the API exists.
  */
 export function LiveWorkoutScreen() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camera = useCamera(videoRef);
+  const soundOn = useLiveWorkoutStore((s) => s.soundOn);
 
+  const [mode, setMode] = useState<Mode>("cindy");
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [totalReps, setTotalReps] = useState(0);
+  const [practiceReps, setPracticeReps] = useState(0);
   const [flash, setFlash] = useState<"plus" | "minus" | null>(null);
   const [flashKey, setFlashKey] = useState(0);
+  const [noRep, setNoRep] = useState<NoRepReason | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const { secondsLeft, isOver } = useCountdown(startedAt, TIME_CAP_SECONDS);
@@ -38,71 +70,187 @@ export function LiveWorkoutScreen() {
   const next = nextMovement(totalReps);
   const stepIndex = ROUND.findIndex((s) => s.movement === next.movement);
 
+  // Which movement the camera should look for, and whether it should look at all.
+  const detectMovement: Movement = mode === "pushups" ? "push_up" : next.movement;
+  const detectable = DETECTABLE_MOVEMENTS.includes(detectMovement);
+  const detecting =
+    camera.state === "ready" && detectable && (mode === "pushups" || (started && !isOver));
+
+  const anglesRef = useRef<HTMLSpanElement>(null);
+  const detection = useLiveDetection({
+    videoRef,
+    enabled: detecting,
+    movement: detectMovement,
+    onEvent: handleEvent,
+    onAngles: mode === "pushups" ? (a) => writeAngles(anglesRef.current, a) : undefined,
+  });
+
   useWakeLock(camera.state === "ready" || (started && !isOver));
 
+  // Clear the +1 flash and the no-rep message after a moment.
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => setFlash(null), FLASH_MS);
     return () => window.clearTimeout(id);
   }, [flash, flashKey]);
+  useEffect(() => {
+    if (!noRep) return;
+    const id = window.setTimeout(() => setNoRep(null), NO_REP_MS);
+    return () => window.clearTimeout(id);
+  }, [noRep, flashKey]);
 
-  const bump = (delta: 1 | -1) => {
-    setTotalReps((n) => Math.max(0, n + delta));
+  // Time warnings (Cindy mode only).
+  const lastPhase = useRef<CountdownPhase>(phase);
+  useEffect(() => {
+    if (lastPhase.current === phase) return;
+    lastPhase.current = phase;
+    if (phase === "minute") playCue("one_minute", { sound: soundOn, speech: "One minute" });
+    if (phase === "final") playCue("ten_seconds", { sound: soundOn, speech: "Ten seconds" });
+    if (phase === "over") playCue("time", { sound: soundOn, speech: "Time" });
+  }, [phase, soundOn]);
+
+  function bump(delta: 1 | -1) {
+    if (mode === "pushups") setPracticeReps((n) => Math.max(0, n + delta));
+    else setTotalReps((n) => Math.max(0, n + delta));
     setFlash(delta > 0 ? "plus" : "minus");
     setFlashKey((k) => k + 1);
-  };
+  }
 
-  const reset = () => {
-    setStartedAt(null);
-    setTotalReps(0);
+  function handleEvent(event: RepCounterEvent) {
+    if (event.type === "RepDetected") {
+      setNoRep(null);
+      bump(1);
+      playCue("rep", { sound: soundOn });
+    } else {
+      setNoRep(event.reason);
+      setFlashKey((k) => k + 1);
+      playCue("no_rep", { sound: soundOn, speech: NO_REP_TEXT[event.reason].replace("No rep · ", "") });
+    }
+  }
+
+  function reset() {
+    if (mode === "pushups") {
+      setPracticeReps(0);
+    } else {
+      setStartedAt(null);
+      setTotalReps(0);
+    }
     setFlash(null);
+    setNoRep(null);
     setConfirmReset(false);
-  };
+    detection.reset();
+  }
 
   const onResetPress = () => {
-    if (started && !isOver) setConfirmReset(true);
+    if (mode === "cindy" && started && !isOver) setConfirmReset(true);
     else reset();
   };
 
+  const turnOnCamera = () => {
+    unlockAudio();
+    void camera.start();
+  };
+
+  // Bottom line on the camera card.
+  const cameraMessage = (() => {
+    if (mode === "cindy" && !started) return null;
+    if (noRep) return { text: NO_REP_TEXT[noRep], tone: "bad" as const };
+    if (!detectable) return { text: `Count ${next.label.toLowerCase()} with +1`, tone: "neutral" as const };
+    if (detection.pose.status === "loading") return { text: "Loading pose detection…", tone: "neutral" as const };
+    if (detection.pose.status === "error")
+      return { text: detection.pose.error ?? "Pose detection failed", tone: "bad" as const };
+    if (flash === "plus") return { text: "Good rep", tone: "good" as const };
+    if (detection.hint && detection.hint !== "manual") return { text: HINT_TEXT[detection.hint], tone: "neutral" as const };
+    return null;
+  })();
+
+  const resetDisabled = mode === "pushups" ? practiceReps === 0 : !started && totalReps === 0;
+
   return (
     <main className="flex h-full flex-col gap-3 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-[max(env(safe-area-inset-top),12px)] short:gap-2">
-      {/* Header */}
+      {/* Header: mode switch + reset */}
       <header className="flex h-11 shrink-0 items-center justify-between">
-        <p className="flex items-baseline gap-2">
-          <span className="text-base font-bold text-ink-strong">Cindy</span>
-          <span className="text-[15px] font-normal text-muted">{TIME_CAP_SECONDS / 60}-min AMRAP</span>
-        </p>
+        <div role="tablist" aria-label="Mode" className="flex h-10 rounded-full bg-sunken p-1">
+          {(
+            [
+              ["cindy", "Cindy"],
+              ["pushups", "Push-up test"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={mode === value}
+              disabled={mode !== value && mode === "cindy" && started && !isOver}
+              onClick={() => {
+                setMode(value);
+                setNoRep(null);
+              }}
+              className={cn(
+                "rounded-full px-4 text-[15px] font-medium transition-colors disabled:opacity-40",
+                mode === value ? "bg-surface font-bold text-ink-strong shadow-sm" : "text-muted",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           onClick={onResetPress}
-          disabled={!started && totalReps === 0}
-          aria-label="Reset workout"
+          disabled={resetDisabled}
+          aria-label="Reset"
           className="flex h-11 w-11 items-center justify-center rounded-full text-muted active:bg-sunken disabled:opacity-30"
         >
           <RotateCcw size={20} aria-hidden />
         </button>
       </header>
 
-      {/* Timer + score */}
-      <section className="shrink-0 space-y-2">
-        <div className="flex items-end justify-between">
-          <Countdown secondsLeft={secondsLeft} phase={phase} />
-          <ScoreBadge totalReps={totalReps} />
-        </div>
-        <TimeProgress fraction={started ? 1 - secondsLeft / TIME_CAP_SECONDS : 0} phase={phase} />
-      </section>
+      {/* Top block */}
+      {mode === "cindy" ? (
+        <section className="shrink-0 space-y-2">
+          <div className="flex items-end justify-between">
+            <Countdown secondsLeft={secondsLeft} phase={phase} />
+            <ScoreBadge totalReps={totalReps} />
+          </div>
+          <TimeProgress fraction={started ? 1 - secondsLeft / TIME_CAP_SECONDS : 0} phase={phase} />
+        </section>
+      ) : (
+        <section className="flex shrink-0 items-end justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Push-ups</p>
+            <p
+              key={flashKey}
+              className={cn(
+                "text-[72px] font-bold leading-none tracking-[-0.04em] tabular-nums text-ink-strong short:text-[56px]",
+                flash === "plus" && "animate-pop motion-reduce:animate-none",
+              )}
+            >
+              {practiceReps}
+            </p>
+          </div>
+          <p className="pb-1 text-right text-[15px] font-normal leading-snug text-muted tabular-nums">
+            <span ref={anglesRef}>Elbow –° · Body –°</span>
+            <br />
+            <span className="text-xs">rep: elbow ≤ 90° then ≥ 155°</span>
+          </p>
+        </section>
+      )}
 
       <CameraView
         videoRef={videoRef}
         state={camera.state}
         facingMode={camera.facingMode}
         canSwitch={camera.canSwitch}
-        started={started}
+        started={mode === "pushups" || started}
         repFlash={flash === "plus"}
-        onStart={() => void camera.start()}
+        onStart={turnOnCamera}
         onSwitch={() => void camera.switchCamera()}
+        overlay={<SkeletonOverlay ref={detection.overlayRef} mirrored={camera.facingMode === "user"} />}
+        message={cameraMessage}
         finishedOverlay={
-          isOver ? (
+          mode === "cindy" && isOver ? (
             <>
               <p className="text-[56px] font-bold leading-none tracking-[-0.03em]">Time!</p>
               <p className="mt-2 text-[15px] font-medium text-surface/80">Final score</p>
@@ -112,33 +260,58 @@ export function LiveWorkoutScreen() {
         }
       />
 
-      <div className="shrink-0">
-        <StepStrip activeIndex={stepIndex} started={started} />
-      </div>
-
-      <div className="shrink-0">
-        {isOver ? (
-          <button
-            type="button"
-            onClick={reset}
-            className="h-16 w-full rounded-[20px] bg-accent text-lg font-bold text-ink-strong active:bg-accent-pressed"
-          >
-            New workout
-          </button>
-        ) : (
-          <RepCounter
-            next={next}
-            started={started}
-            disabled={isOver}
-            canDecrement={totalReps > 0}
-            flash={flash}
-            flashKey={flashKey}
-            onIncrement={() => bump(1)}
-            onDecrement={() => bump(-1)}
-            onStart={() => setStartedAt(Date.now())}
-          />
-        )}
-      </div>
+      {mode === "cindy" ? (
+        <>
+          <div className="shrink-0">
+            <StepStrip activeIndex={stepIndex} started={started} />
+          </div>
+          <div className="shrink-0">
+            {isOver ? (
+              <button
+                type="button"
+                onClick={reset}
+                className="h-16 w-full rounded-[20px] bg-accent text-lg font-bold text-ink-strong active:bg-accent-pressed"
+              >
+                New workout
+              </button>
+            ) : (
+              <RepCounter
+                next={next}
+                started={started}
+                disabled={isOver}
+                canDecrement={totalReps > 0}
+                flash={flash}
+                flashKey={flashKey}
+                onIncrement={() => bump(1)}
+                onDecrement={() => bump(-1)}
+                onStart={() => {
+                  unlockAudio();
+                  setStartedAt(Date.now());
+                }}
+              />
+            )}
+          </div>
+        </>
+      ) : (
+        <div
+          className={cn(
+            "flex h-[84px] shrink-0 items-center justify-between gap-2 rounded-[20px] px-2 transition-colors duration-300",
+            flash === "plus" ? "bg-success-tint" : flash === "minus" ? "bg-sunken" : "bg-transparent",
+          )}
+        >
+          <CountButton label="Remove one push-up" onClick={() => bump(-1)} disabled={practiceReps === 0}>
+            −1
+          </CountButton>
+          <p className="text-center text-[15px] font-medium text-muted">
+            {camera.state === "ready" ? "Counted by camera" : "Turn on the camera"}
+            <br />
+            <span className="font-normal">or fix with ±1</span>
+          </p>
+          <CountButton label="Add one push-up" onClick={() => bump(1)}>
+            +1
+          </CountButton>
+        </div>
+      )}
 
       <ConfirmSheet
         open={confirmReset}
@@ -156,5 +329,34 @@ export function LiveWorkoutScreen() {
         <p className="text-[15px] text-muted">CindyTracker works in portrait for now.</p>
       </div>
     </main>
+  );
+}
+
+function writeAngles(el: HTMLSpanElement | null, { elbow, body }: LiveAngles) {
+  if (!el) return;
+  el.textContent = `Elbow ${elbow ?? "–"}° · Body ${body ?? "–"}°`;
+}
+
+function CountButton({
+  label,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      className="flex h-16 w-[72px] shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-[28px] font-medium text-ink transition active:scale-95 active:bg-sunken disabled:opacity-40 motion-reduce:active:scale-100"
+    >
+      {children}
+    </button>
   );
 }
