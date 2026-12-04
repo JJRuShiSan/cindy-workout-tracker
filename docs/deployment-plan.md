@@ -1,0 +1,152 @@
+# CindyTracker — Plan to v1 Deployment
+
+Step-by-step checklist from today's state to a deployed v1, based on the [README](../README.md).
+Work top to bottom: each phase builds on the one before it. Tick items as they're done.
+
+**Legend:** `[x]` done · `[ ]` to do · 🚩 blocks deployment · 💡 nice to have (can ship without)
+
+---
+
+## Where we are now
+
+Built and tested:
+
+- [x] Next.js 15 project, Tailwind, Helvetica Neue, brand palette, phone-locked no-scroll layout
+- [x] Camera (`use-camera`): front/back switch, permission and error states
+- [x] Pose detection on device (`use-pose-landmarker`, MediaPipe, self-hosted via `npm run pose:model`)
+- [x] Rep detection for pull-ups, push-ups and squats (`src/lib/pose/`), with no-reps and 49 tests
+- [x] Cindy math: `nextMovement`, `toScore`, `formatScore` (`src/lib/cindy.ts`)
+- [x] Live screen with countdown, warnings, audio and spoken cues, wake lock, ±1, test modes
+
+Not built yet: database, login, API, saving workouts, and every screen except the live one. Counts live only in the page and reset on refresh.
+
+---
+
+## Phase 1 — Database 🚩
+
+Goal: the schema from README "Schema Highlights" exists in Supabase.
+
+- [ ] 1.1 Create a Supabase project (free tier). Copy `.env.example` to `.env` and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `DIRECT_URL`.
+- [ ] 1.2 Implement `src/lib/env.ts` (Zod-validated, lazy) and `src/db/index.ts` (postgres.js, `prepare: false`).
+- [ ] 1.3 Implement `tools/run-pg-migrate.mjs` (`up`, `down`, `create`) so `npm run db:migrate` works.
+- [ ] 1.4 First migration in `db/migrations/`:
+  - [ ] enums: `workout_status` (`setup`, `in_progress`, `completed`, `abandoned`), `workout_scaling`, `movement`, `rep_source`, `voided_reason`
+  - [ ] tables: `users`, `workouts`, `rep_events` (no media columns)
+  - [ ] `uq_workouts_one_in_progress_per_user`, and unique `(workout_id, client_event_id)` so reps are idempotent
+  - [ ] trigger: create a `users` row when someone signs up (`auth.users`)
+  - [ ] trigger `trg_sync_total_reps`: keeps `workouts.total_reps` = count of non-voided reps
+  - [ ] trigger `trg_check_rep_order`: rejects a rep whose movement isn't the one `total_reps % 30` expects
+  - [ ] time cap on write: reject `performed_at > started_at + time_cap_seconds`, and anything arriving more than 60 s after the cap
+  - [ ] RLS: users read and write only their own rows
+- [ ] 1.5 Sync `src/db/schema/*.ts` with the migration (indexes, unique constraint).
+- [ ] 1.6 Fill in `docs/cindy-schema.md`.
+
+**Done when:** `npm run db:migrate` applies cleanly and the tables, triggers and policies show in the Supabase dashboard.
+
+---
+
+## Phase 2 — Login and accounts 🚩
+
+Goal: people can sign up, confirm their email, sign in and out. Protected pages redirect guests.
+
+- [ ] 2.1 `src/lib/supabase/proxy.ts`: refresh the session and redirect guests away from `/start`, `/dashboard`, `/history`, `/account`, `/workouts/*`.
+- [ ] 2.2 `src/validators/auth.validator.ts`: login and signup schemas.
+- [ ] 2.3 `src/app/(auth)/actions.ts`: `login`, `signup`, `logout`.
+- [ ] 2.4 Pages: `/login`, `/signup`, `/signup/confirm` (check your email).
+- [ ] 2.5 Routes: `/api/auth/callback` (PKCE) and `/api/auth/confirm` (token hash).
+- [ ] 2.6 Supabase dashboard: Site URL, redirect URLs (localhost and production), confirm-email template.
+
+**Done when:** a new account can sign up, confirm by email, sign in, reach `/dashboard`, and sign out. A guest opening `/dashboard` lands on `/login`.
+
+---
+
+## Phase 3 — API and services 🚩
+
+Goal: every endpoint in README "Project Structure → api/" works, following the README data-flow rules.
+
+- [ ] 3.1 `src/lib/api/response.ts` (`handleApiError` maps Postgres and trigger errors to 4xx) and `src/lib/api/client.ts` (browser fetch wrapper).
+- [ ] 3.2 `src/types/api.ts`: DTOs (workout, rep event, stats, user).
+- [ ] 3.3 Validators: `workout.validator.ts`, `rep-event.validator.ts`, `user.validator.ts`.
+- [ ] 3.4 Services:
+  - [ ] `workout.service.ts`: list, create (`setup`), detail, start (`setup` → `in_progress`, sets `started_at`), finish, abandon, stats (PRs for Rx and Scaled, plus trend)
+  - [ ] `rep-event.service.ts`: log rep(s), idempotent by `client_event_id`; void a rep (`manual_undo` live, `review` afterwards)
+  - [ ] `user.service.ts`: get and update profile
+- [ ] 3.5 Routes: `workouts` (GET, POST), `workouts/stats`, `workouts/[id]` (GET, PATCH start/finish/abandon), `workouts/[id]/reps` (POST, PATCH), `users/me`.
+
+**Done when:** each endpoint returns the `ApiResponse<T>` envelope, rejects bad input with 4xx, and one user can't read another user's workout.
+
+---
+
+## Phase 4 — App data hooks 🚩
+
+- [ ] 4.1 `use-session-user` (`staleTime: Infinity`).
+- [ ] 4.2 `use-workout` (detail, plus start/finish/abandon mutations).
+- [ ] 4.3 `use-log-rep`: optimistic +1, a `client_event_id` per rep, safe retry after a dropped connection.
+- [ ] 4.4 `use-workout-stats`.
+
+---
+
+## Phase 5 — Screens (the full flow) 🚩
+
+Goal: landing → sign up → start → setup → live → review → summary → dashboard and history.
+
+- [ ] 5.1 Landing page `/`: what Cindy is, Start button. The live screen moves off `/`.
+- [ ] 5.2 Bottom nav, plus `(protected)` and `(session)` layouts.
+- [ ] 5.3 `/start`: pick Rx or Scaled, add a note → creates the workout (`setup`) → goes to setup.
+- [ ] 5.4 `/workouts/[id]/setup`: camera permission with a "video stays on this phone" note, framing check with skeleton overlay. Needs `src/lib/pose/framing.ts` (full body in view; bar in view for pull-ups).
+- [ ] 5.5 `/workouts/[id]/live`: reuse the current live screen, connected to the server. The clock comes from the server's `started_at`, reps are posted through `use-log-rep`, and a refresh keeps the clock and count.
+- [ ] 5.6 `/workouts/[id]/review`: list every rep, void or add one, flag low-confidence reps.
+- [ ] 5.7 `/workouts/[id]/summary`: score, round splits (implement `roundSplits` in `cindy.ts` with a test), camera vs. manual counts, PR comparison.
+- [ ] 5.8 `/dashboard`: PRs (Rx and Scaled), last attempt, Start button.
+- [ ] 5.9 `/history`: all attempts, best score highlighted.
+- [ ] 5.10 `/account`: display name, sound on/off, sign out.
+- [ ] 5.11 Remove `src/components/placeholder.tsx` once no page uses it.
+
+**Done when:** one full Cindy attempt can be done start to finish and shows up in history after a refresh.
+
+---
+
+## Phase 6 — Real-world tuning 🚩
+
+The detection is only tested on synthetic poses so far.
+
+- [ ] 6.1 Run on real phones over HTTPS (`npm run dev:https`): iPhone Safari and Android Chrome. Check frame rate, wake lock, audio and camera switching.
+- [ ] 6.2 Do real reps of each movement in the test modes and tune `src/lib/pose/movements.ts` from the live readouts.
+- [ ] 6.3 Record landmark sequences of real reps as JSON fixtures in `src/lib/pose/__fixtures__/` and add replay tests (README "Rep Detection").
+- [ ] 6.4 Decide camera placement for a full round: one spot that sees the bar, the floor and a standing body. Document it in `docs/cindy-rep-standards.md`.
+- [ ] 6.5 Decide portrait vs. landscape for the live screen. The README says landscape; the build is portrait with a "turn your phone upright" message.
+
+---
+
+## Phase 7 — Production setup 🚩
+
+- [ ] 7.1 🚩 **Pose model on the server:** `public/models/` is gitignored, so a fresh deploy has no model. Run `npm run pose:model` during the build (e.g. a `prebuild` script), or commit the files.
+- [ ] 7.2 Hosting: create the project (e.g. Vercel; its free Hobby plan is for non-commercial use) and connect the GitHub repo.
+- [ ] 7.3 Production env vars: Supabase URL and anon key, `DIRECT_URL`, Resend keys if used.
+- [ ] 7.4 Run migrations against the production database.
+- [ ] 7.5 Supabase Auth: set the production Site URL and redirect URLs.
+- [ ] 7.6 Headers: `Permissions-Policy: camera=(self)`, long cache for `/models/*`.
+- [ ] 7.7 App icons and favicon (the browser currently gets a 404 for `/favicon.ico`).
+- [ ] 7.8 Fill in `docs/cindy-product-brief.md`. Check `README.md` and `CLAUDE.md` still match the code (e.g. the root `proxy.ts` the README lists does nothing in Next.js 15).
+
+---
+
+## Phase 8 — Launch checks 🚩
+
+- [ ] 8.1 `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` all pass.
+- [ ] 8.2 On the deployed URL, with a fresh account on a real phone: sign up → confirm email → full Cindy → review → summary → history.
+- [ ] 8.3 Security pass: RLS checked with two accounts, no secrets in client code, no video or landmarks sent to the server (check the browser's network tab).
+- [ ] 8.4 Accessibility pass: contrast, focus states, screen reader labels on the live screen.
+
+---
+
+## Optional (can ship without)
+
+- [ ] 💡 Welcome email with Resend (`src/emails/welcome.tsx`, `email.service.ts`, gated by `welcome_sent_at`). Needs a verified sending domain.
+- [ ] 💡 Install to home screen: web app manifest and icons, so it opens full-screen like an app.
+- [ ] 💡 Sound on/off and camera on/off toggles on the live screen.
+- [ ] 💡 Self-host Helvetica Neue (needs a licence) so Android and Windows don't fall back to Arial.
+
+## Later (README roadmap, not v1)
+
+Two-camera setup · other benchmark workouts (Mary, etc.) · rep-quality stats · realtime coach view.
