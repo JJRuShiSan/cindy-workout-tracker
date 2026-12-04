@@ -26,22 +26,23 @@ Not built yet: database, login, API, saving workouts, and every screen except th
 
 Goal: the schema from README "Schema Highlights" exists in Supabase.
 
-- [ ] 1.1 Create a Supabase project (free tier). Copy `.env.example` to `.env` and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `DIRECT_URL`.
-- [ ] 1.2 Implement `src/lib/env.ts` (Zod-validated, lazy) and `src/db/index.ts` (postgres.js, `prepare: false`).
-- [ ] 1.3 Implement `tools/run-pg-migrate.mjs` (`up`, `down`, `create`) so `npm run db:migrate` works.
-- [ ] 1.4 First migration in `db/migrations/`:
-  - [ ] enums: `workout_status` (`setup`, `in_progress`, `completed`, `abandoned`), `workout_scaling`, `movement`, `rep_source`, `voided_reason`
-  - [ ] tables: `users`, `workouts`, `rep_events` (no media columns)
-  - [ ] `uq_workouts_one_in_progress_per_user`, and unique `(workout_id, client_event_id)` so reps are idempotent
-  - [ ] trigger: create a `users` row when someone signs up (`auth.users`)
-  - [ ] trigger `trg_sync_total_reps`: keeps `workouts.total_reps` = count of non-voided reps
-  - [ ] trigger `trg_check_rep_order`: rejects a rep whose movement isn't the one `total_reps % 30` expects
-  - [ ] time cap on write: reject `performed_at > started_at + time_cap_seconds`, and anything arriving more than 60 s after the cap
-  - [ ] RLS: users read and write only their own rows
-- [ ] 1.5 Sync `src/db/schema/*.ts` with the migration (indexes, unique constraint).
-- [ ] 1.6 Fill in `docs/cindy-schema.md`.
+- [x] 1.1 Create a Supabase project (free tier). Copy `.env.example` to `.env` and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `DIRECT_URL` (session pooler).
+- [x] 1.2 Implement `src/lib/env.ts` (Zod-validated, lazy) and `src/db/index.ts` (postgres.js, `prepare: false`).
+- [x] 1.3 Implement `tools/run-pg-migrate.mjs` (`up`, `down`, `create`) so `npm run db:migrate` works.
+- [x] 1.4 First migration in `db/migrations/`:
+  - [x] enums: `workout_status` (`setup`, `in_progress`, `completed`, `abandoned`), `workout_scaling`, `movement`, `rep_source`, `voided_reason`
+  - [x] tables: `users`, `workouts`, `rep_events` (no media columns)
+  - [x] `uq_workouts_one_in_progress_per_user`, and unique `(workout_id, client_event_id)` so reps are idempotent
+  - [x] trigger: create a `users` row when someone signs up (`auth.users`)
+  - [x] trigger `trg_sync_total_reps`: keeps `workouts.total_reps` = count of non-voided reps
+  - [x] trigger `trg_check_rep_order`: rejects a rep whose movement isn't the one `total_reps % 30` expects
+  - [x] time cap on write: reject `performed_at > started_at + time_cap_seconds`, and anything arriving more than 60 s after the cap
+  - [x] RLS: users read and write only their own rows
+- [x] 1.5 Sync `src/db/schema/*.ts` with the migration (indexes, unique constraint).
+- [x] 1.6 Fill in `docs/cindy-schema.md`.
 
 **Done when:** `npm run db:migrate` applies cleanly and the tables, triggers and policies show in the Supabase dashboard.
+✅ Applied to the Supabase project, rolled back and re-applied cleanly, and 30 rule checks passed against the real database.
 
 ---
 
@@ -95,7 +96,7 @@ Goal: landing → sign up → start → setup → live → review → summary �
 - [ ] 5.3 `/start`: pick Rx or Scaled, add a note → creates the workout (`setup`) → goes to setup.
 - [ ] 5.4 `/workouts/[id]/setup`: camera permission with a "video stays on this phone" note, framing check with skeleton overlay. Needs `src/lib/pose/framing.ts` (full body in view; bar in view for pull-ups).
 - [ ] 5.5 `/workouts/[id]/live`: reuse the current live screen, connected to the server. The clock comes from the server's `started_at`, reps are posted through `use-log-rep`, and a refresh keeps the clock and count.
-- [ ] 5.6 `/workouts/[id]/review`: list every rep, void or add one, flag low-confidence reps.
+- [ ] 5.6 `/workouts/[id]/review`: list every rep, void reps (from the end, so the order stays valid), flag low-confidence reps.
 - [ ] 5.7 `/workouts/[id]/summary`: score, round splits (implement `roundSplits` in `cindy.ts` with a test), camera vs. manual counts, PR comparison.
 - [ ] 5.8 `/dashboard`: PRs (Rx and Scaled), last attempt, Start button.
 - [ ] 5.9 `/history`: all attempts, best score highlighted.
