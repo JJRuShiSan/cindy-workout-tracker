@@ -1,10 +1,25 @@
 "use client";
 
-/** Derived countdown: started_at + time_cap_seconds − now. Never stored in state. */
-export function useCountdown(_startedAt: string | null, _timeCapSeconds: number): {
-  secondsLeft: number;
-  isOver: boolean;
-} {
-  // TODO: implement.
-  throw new Error("Not implemented: useCountdown");
+import { useEffect, useState } from "react";
+
+/**
+ * Derived countdown: startedAt + timeCapSeconds − now. Never stored or
+ * decremented in state, so a re-render or refresh can't drift it.
+ */
+export function useCountdown(startedAtMs: number | null, timeCapSeconds: number) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (startedAtMs === null) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [startedAtMs]);
+
+  const secondsLeft =
+    startedAtMs === null
+      ? timeCapSeconds
+      : Math.max(0, timeCapSeconds - (now - startedAtMs) / 1000);
+
+  return { secondsLeft, isOver: startedAtMs !== null && secondsLeft <= 0 };
 }

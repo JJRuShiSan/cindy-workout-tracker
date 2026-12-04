@@ -1,7 +1,9 @@
 "use client";
 
-/** Canvas over the video drawing pose landmarks; green when framing is OK. */
+/**
+ * Canvas over the video that will draw pose landmarks once detection exists.
+ * TODO: implement with use-pose-landmarker. Renders nothing until then.
+ */
 export function SkeletonOverlay() {
-  // TODO: implement.
   return null;
 }

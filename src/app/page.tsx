@@ -1,9 +1,6 @@
-import { Placeholder } from "@/components/placeholder";
+import { LiveWorkoutScreen } from "@/components/live-workout-screen";
 
-export default function LandingPage() {
-  return (
-    <main className="mx-auto max-w-lg px-6">
-      <Placeholder title="CindyTracker" todo="landing: what Cindy is + Start CTA" />
-    </main>
-  );
+/** Single page for now: the live workout screen. */
+export default function HomePage() {
+  return <LiveWorkoutScreen />;
 }

@@ -1,7 +1,155 @@
 "use client";
 
-/** Live <video> feed from use-camera (mirrored for the front camera). */
-export function CameraView() {
-  // TODO: implement.
-  return null;
+import { Camera, CameraOff, RefreshCw, SwitchCamera } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
+import type { CameraState, FacingMode } from "@/hooks/use-camera";
+import { cn } from "@/lib/utils";
+
+interface CameraViewProps {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  state: CameraState;
+  facingMode: FacingMode;
+  canSwitch: boolean;
+  started: boolean;
+  repFlash: boolean;
+  onStart: () => void;
+  onSwitch: () => void;
+  /** Shown over the video when the workout is over. */
+  finishedOverlay?: ReactNode;
+}
+
+const MESSAGES: Partial<Record<CameraState, { title: string; body: string }>> = {
+  denied: {
+    title: "Camera blocked",
+    body: "Allow camera access in your browser's site settings, then try again. You can still count with +1.",
+  },
+  insecure: {
+    title: "Camera needs HTTPS",
+    body: "Open the app over https:// (or localhost). You can still count with +1.",
+  },
+  unavailable: { title: "No camera found", body: "You can still count with +1." },
+  in_use: {
+    title: "Camera is busy",
+    body: "Another app is using it. Close that app, then try again.",
+  },
+  error: { title: "Camera didn't start", body: "Try again. You can still count with +1." },
+};
+
+/** Live camera card. Video frames never leave this element (no upload). */
+export function CameraView({
+  videoRef,
+  state,
+  facingMode,
+  canSwitch,
+  started,
+  repFlash,
+  onStart,
+  onSwitch,
+  finishedOverlay,
+}: CameraViewProps) {
+  const live = state === "ready";
+  const message = MESSAGES[state];
+
+  return (
+    <section
+      aria-label="Camera"
+      className={cn(
+        "relative min-h-[160px] flex-1 overflow-hidden rounded-3xl bg-camera ring-0 ring-success transition-[box-shadow] duration-300",
+        repFlash && "ring-4",
+      )}
+    >
+      {/* Always mounted so the stream can attach before it becomes visible. */}
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        autoPlay
+        aria-hidden
+        className={cn(
+          "absolute inset-0 h-full w-full object-cover transition-opacity duration-300",
+          live ? "opacity-100" : "opacity-0",
+          facingMode === "user" && "-scale-x-100",
+        )}
+      />
+
+      {/* Status pill */}
+      <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-surface">
+        <span className={cn("h-2 w-2 rounded-full", live ? "bg-accent" : "bg-surface/50")} aria-hidden />
+        {live ? "Camera on" : "Camera off"}
+      </div>
+
+      {live && canSwitch ? (
+        <button
+          type="button"
+          onClick={onSwitch}
+          aria-label="Switch camera"
+          className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-surface active:bg-black/80"
+        >
+          <SwitchCamera size={20} aria-hidden />
+        </button>
+      ) : null}
+
+      {/* Before the start: a faint full-body guide (a framing hint, not detection). */}
+      {live && !started ? (
+        <div className="pointer-events-none absolute inset-x-[22%] bottom-14 top-14 flex items-end justify-center rounded-[40%_40%_24px_24px] border-2 border-dashed border-surface/50">
+          <span className="mb-3 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-surface">
+            Fit your whole body here
+          </span>
+        </div>
+      ) : null}
+
+      {live && started && !finishedOverlay ? (
+        <p className="absolute inset-x-3 bottom-3 rounded-2xl bg-black/60 px-3 py-2 text-center text-[15px] font-medium text-surface">
+          Rep detection coming soon · count with +1
+        </p>
+      ) : null}
+
+      {/* Idle / requesting / error states */}
+      {!live ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-surface">
+          {state === "idle" ? (
+            <>
+              <Camera size={32} strokeWidth={1.5} aria-hidden />
+              <button
+                type="button"
+                onClick={onStart}
+                className="h-12 rounded-full bg-surface px-6 text-base font-bold text-ink-strong active:bg-sunken"
+              >
+                Turn on camera
+              </button>
+              <p className="text-[15px] font-normal text-surface/80">Video stays on this phone</p>
+            </>
+          ) : state === "requesting" ? (
+            <>
+              <Camera size={32} strokeWidth={1.5} aria-hidden />
+              <p className="text-[15px] font-medium">Waiting for permission…</p>
+            </>
+          ) : message ? (
+            <>
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-danger-tint text-danger">
+                <CameraOff size={24} aria-hidden />
+              </span>
+              <p className="text-lg font-bold">{message.title}</p>
+              <p className="max-w-[280px] text-[15px] text-surface/80">{message.body}</p>
+              {state !== "unavailable" && state !== "insecure" ? (
+                <button
+                  type="button"
+                  onClick={onStart}
+                  className="mt-1 flex h-11 items-center gap-2 rounded-full bg-surface px-5 text-[15px] font-bold text-ink-strong active:bg-sunken"
+                >
+                  <RefreshCw size={16} aria-hidden /> Try again
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
+      {finishedOverlay ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 text-surface">
+          {finishedOverlay}
+        </div>
+      ) : null}
+    </section>
+  );
 }

@@ -3,10 +3,19 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
+/* App-like: the page itself never scrolls or bounces. */
 html,
 body {
-  @apply bg-neutral-950 font-sans text-neutral-50 antialiased;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }

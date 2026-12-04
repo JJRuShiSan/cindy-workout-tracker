@@ -45,21 +45,35 @@ export interface Score {
  * The movement expected next, derived from total reps only.
  * 0–4 → pull-ups, 5–14 → push-ups, 15–29 → squats (mod 30).
  */
-export function nextMovement(_totalReps: number): NextMovement {
-  // TODO: implement (see README "The movement order is fixed and derived").
-  throw new Error("Not implemented: nextMovement");
+export function nextMovement(totalReps: number): NextMovement {
+  assertReps(totalReps);
+  const intoRound = totalReps % ROUND_REPS;
+  let start = 0;
+  for (const step of ROUND) {
+    if (intoRound < start + step.reps) {
+      const repsIntoSet = intoRound - start;
+      return {
+        ...step,
+        repsIntoSet,
+        repsRemaining: step.reps - repsIntoSet,
+        round: Math.floor(totalReps / ROUND_REPS) + 1,
+      };
+    }
+    start += step.reps;
+  }
+  throw new Error("Invalid ROUND definition");
 }
 
 /** rounds = total / 30, extraReps = total % 30. */
-export function toScore(_totalReps: number): Score {
-  // TODO: implement.
-  throw new Error("Not implemented: toScore");
+export function toScore(totalReps: number): Score {
+  assertReps(totalReps);
+  return { rounds: Math.floor(totalReps / ROUND_REPS), extraReps: totalReps % ROUND_REPS };
 }
 
 /** "14+12" */
-export function formatScore(_totalReps: number): string {
-  // TODO: implement using toScore().
-  throw new Error("Not implemented: formatScore");
+export function formatScore(totalReps: number): string {
+  const { rounds, extraReps } = toScore(totalReps);
+  return `${rounds}+${extraReps}`;
 }
 
 export interface SplitRep {
@@ -72,3 +86,12 @@ export function roundSplits(_reps: readonly SplitRep[], _startedAt: Date | strin
   // TODO: implement.
   throw new Error("Not implemented: roundSplits");
 }
+
+function assertReps(totalReps: number): void {
+  if (!Number.isInteger(totalReps) || totalReps < 0) {
+    throw new Error(`totalReps must be a non-negative integer, got ${totalReps}`);
+  }
+}
+
+/** Countdown warnings (seconds left). */
+export const WARNING_SECONDS = { oneMinute: 60, final: 10 } as const;
