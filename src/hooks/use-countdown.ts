@@ -11,7 +11,6 @@ export function useCountdown(startedAtMs: number | null, timeCapSeconds: number)
 
   useEffect(() => {
     if (startedAtMs === null) return;
-    setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
   }, [startedAtMs]);
@@ -19,7 +18,8 @@ export function useCountdown(startedAtMs: number | null, timeCapSeconds: number)
   const secondsLeft =
     startedAtMs === null
       ? timeCapSeconds
-      : Math.max(0, timeCapSeconds - (now - startedAtMs) / 1000);
+      : // Clamped: `now` is stale until the first tick after starting.
+        Math.min(timeCapSeconds, Math.max(0, timeCapSeconds - (now - startedAtMs) / 1000));
 
   return { secondsLeft, isOver: startedAtMs !== null && secondsLeft <= 0 };
 }

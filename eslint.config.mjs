@@ -1,9 +1,5 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { FlatCompat } from "@eslint/eslintrc";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const compat = new FlatCompat({ baseDirectory: __dirname });
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
 const backendOnly = {
   patterns: [
@@ -14,13 +10,14 @@ const backendOnly = {
     },
     {
       group: ["@/lib/supabase/proxy"],
-      message: "The proxy client is for middleware only.",
+      message: "The Supabase proxy helper is for src/proxy.ts only.",
     },
   ],
 };
 
 const config = [
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+  ...nextVitals,
+  ...nextTs,
   {
     ignores: ["node_modules/**", ".next/**", "public/**", "db/migrations/**", "next-env.d.ts"],
   },

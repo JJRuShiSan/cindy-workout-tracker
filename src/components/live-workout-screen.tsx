@@ -109,7 +109,12 @@ export function LiveWorkoutScreen() {
   const detecting = camera.state === "ready" && detectable && (testing || (started && !isOver));
 
   const readoutRef = useRef<HTMLSpanElement>(null);
-  const detection = useLiveDetection({
+  const {
+    pose,
+    hint,
+    overlayRef,
+    reset: resetDetection,
+  } = useLiveDetection({
     videoRef,
     enabled: detecting,
     movement: detectMovement,
@@ -174,7 +179,7 @@ export function LiveWorkoutScreen() {
     setFlash(null);
     setNoRep(null);
     setConfirmReset(false);
-    detection.reset();
+    resetDetection();
   }
 
   const onResetPress = () => {
@@ -192,11 +197,11 @@ export function LiveWorkoutScreen() {
     if (mode === "cindy" && !started) return null;
     if (noRep) return { text: NO_REP_TEXT[noRep], tone: "bad" as const };
     if (!detectable) return { text: `Count ${next.label.toLowerCase()} with +1`, tone: "neutral" as const };
-    if (detection.pose.status === "loading") return { text: "Loading pose detection…", tone: "neutral" as const };
-    if (detection.pose.status === "error")
-      return { text: detection.pose.error ?? "Pose detection failed", tone: "bad" as const };
+    if (pose.status === "loading") return { text: "Loading pose detection…", tone: "neutral" as const };
+    if (pose.status === "error")
+      return { text: pose.error ?? "Pose detection failed", tone: "bad" as const };
     if (flash === "plus") return { text: "Good rep", tone: "good" as const };
-    if (detection.hint && detection.hint !== "manual") return { text: HINT_TEXT[detection.hint], tone: "neutral" as const };
+    if (hint && hint !== "manual") return { text: HINT_TEXT[hint], tone: "neutral" as const };
     return null;
   })();
 
@@ -284,7 +289,7 @@ export function LiveWorkoutScreen() {
         repFlash={flash === "plus"}
         onStart={turnOnCamera}
         onSwitch={() => void camera.switchCamera()}
-        overlay={<SkeletonOverlay ref={detection.overlayRef} mirrored={camera.facingMode === "user"} />}
+        overlay={<SkeletonOverlay ref={overlayRef} mirrored={camera.facingMode === "user"} />}
         message={cameraMessage}
         finishedOverlay={
           mode === "cindy" && isOver ? (

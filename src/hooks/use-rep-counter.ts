@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import type { Movement } from "@/lib/cindy";
 import type { Landmark } from "@/lib/pose/geometry";
 import {
@@ -16,23 +16,29 @@ import {
  * A new counter is created whenever the movement changes.
  */
 export function useRepCounter(movement: Movement, onEvent: (event: RepCounterEvent) => void) {
+  // Per-frame state lives in a ref (CLAUDE.md "State"): never read during render.
   const counterRef = useRef<RepCounter | null>(null);
   const onEventRef = useRef(onEvent);
-  onEventRef.current = onEvent;
+  useLayoutEffect(() => {
+    onEventRef.current = onEvent;
+  });
 
-  if (counterRef.current === null || counterRef.current.snapshot().movement !== movement) {
-    counterRef.current = createRepCounter(movement);
-  }
-
-  useEffect(() => () => counterRef.current?.reset(), []);
+  // A fresh counter per movement. Layout effect, so it is in place before the
+  // frame loop (started from a passive effect) pushes the first frame.
+  useLayoutEffect(() => {
+    const counter = createRepCounter(movement);
+    counterRef.current = counter;
+    return () => counter.reset();
+  }, [movement]);
 
   const pushFrame = useCallback(
     (landmarks: Landmark[] | null, timestampMs: number, aspectRatio: number): RepCounterSnapshot => {
-      const counter = counterRef.current!;
+      // Safety net: the layout effect above normally sets the counter before any frame.
+      const counter = (counterRef.current ??= createRepCounter(movement));
       for (const event of counter.push(landmarks, timestampMs, aspectRatio)) onEventRef.current(event);
       return counter.snapshot();
     },
-    [],
+    [movement],
   );
 
   const reset = useCallback(() => counterRef.current?.reset(), []);

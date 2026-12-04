@@ -16,7 +16,7 @@ export async function createClient() {
           try {
             for (const { name, value, options } of cookiesToSet) cookieStore.set(name, value, options);
           } catch {
-            // Read-only in Server Components; the middleware refreshes the session.
+            // Read-only in Server Components; src/proxy.ts refreshes the session.
           }
         },
       },

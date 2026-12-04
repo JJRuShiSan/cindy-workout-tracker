@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { SkeletonOverlayHandle } from "@/components/skeleton-overlay";
 import type { Movement } from "@/lib/cindy";
 import type { Landmark } from "@/lib/pose/geometry";
@@ -30,7 +30,9 @@ export function useLiveDetection({
   const [hint, setHint] = useState<RepHint | null>(null);
   const { pushFrame, reset } = useRepCounter(movement, onEvent);
   const onReadoutRef = useRef(onReadout);
-  onReadoutRef.current = onReadout;
+  useLayoutEffect(() => {
+    onReadoutRef.current = onReadout;
+  });
 
   const onFrame = useCallback(
     (landmarks: Landmark[] | null, timestampMs: number, aspectRatio: number) => {
@@ -52,9 +54,14 @@ export function useLiveDetection({
   useEffect(() => {
     if (enabled) return;
     overlayRef.current?.clear();
-    setHint(null);
     reset();
   }, [enabled, reset]);
+
+  // Clear the hint when detection turns off, so re-enabling never shows an old one.
+  useEffect(() => {
+    if (!enabled) return;
+    return () => setHint(null);
+  }, [enabled]);
 
   return { pose, hint, overlayRef, reset };
 }

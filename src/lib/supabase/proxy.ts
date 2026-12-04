@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Auth enforcement layer, called from src/middleware.ts on every request.
+ * Auth enforcement layer, called from src/proxy.ts (Next 16 "proxy", formerly middleware) on every request.
  *
  * TODO:
  * - create a Supabase server client bound to request/response cookies

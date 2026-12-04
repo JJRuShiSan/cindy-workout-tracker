@@ -1,7 +1,7 @@
 "use client";
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Landmark } from "@/lib/pose/geometry";
 
 const WASM_PATH = "/models/wasm";
@@ -28,13 +28,12 @@ export function usePoseLandmarker(
   const [status, setStatus] = useState<PoseStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const onFrameRef = useRef(onFrame);
-  onFrameRef.current = onFrame;
+  useLayoutEffect(() => {
+    onFrameRef.current = onFrame;
+  });
 
   useEffect(() => {
-    if (!enabled) {
-      setStatus("idle");
-      return;
-    }
+    if (!enabled) return;
 
     let cancelled = false;
     let landmarker: PoseLandmarker | null = null;
@@ -89,6 +88,9 @@ export function usePoseLandmarker(
       cancelled = true;
       cancelAnimationFrame(frameHandle);
       landmarker?.close();
+      // Back to idle, so re-enabling never flashes the previous run's status or error.
+      setStatus("idle");
+      setError(null);
     };
   }, [enabled, videoRef]);
 
