@@ -120,5 +120,45 @@ export const PULL_UP: PullUpConfig = {
   onBarMargin: 0.5,
 };
 
-/** Movements with working detection. The others are counted by hand for now. */
-export const DETECTABLE_MOVEMENTS: readonly Movement[] = ["push_up", "pull_up"];
+export interface SquatConfig {
+  /** Minimum visibility (0–1) of shoulder, hip, knee, ankle on one side to trust a frame. */
+  minVisibility: number;
+  /** Consecutive frames a condition must hold before the state changes. */
+  debounceFrames: number;
+  /** Frames without a usable body before the current attempt is dropped. */
+  lostFrames: number;
+  /** EMA smoothing factor for the angles and depth (0–1, lower = smoother). */
+  smoothing: number;
+  /** Hip angle (shoulder–hip–knee, °) at or above which the hips count as extended. */
+  standHipMin: number;
+  /** Knee angle (hip–knee–ankle, °) at or above which the knees count as extended. */
+  standKneeMin: number;
+  /** Knee angle (°) below which a squat has started (for "go lower" no-reps). */
+  descentKneeMax: number;
+  /**
+   * How far the hip must drop below the knee, in thigh lengths. 0 = hip level
+   * with the knee. The hip landmark is the joint centre, a little above the
+   * hip crease, so 0 is a fair stand-in for "hip crease below the top of the knee".
+   */
+  depthMargin: number;
+  /** Rising this far back above the knee (thigh lengths) counts as "coming up" for "stand tall" no-reps. */
+  riseMargin: number;
+  /** Min tilt (°) of the shoulder→ankle line from horizontal to count as upright (not lying down). */
+  uprightTiltMin: number;
+}
+
+export const SQUAT: SquatConfig = {
+  minVisibility: 0.5,
+  debounceFrames: 3,
+  lostFrames: 15,
+  smoothing: 0.5,
+  standHipMin: 165,
+  standKneeMin: 160,
+  descentKneeMax: 140,
+  depthMargin: 0,
+  riseMargin: 0.3,
+  uprightTiltMin: 45,
+};
+
+/** Movements with working detection. */
+export const DETECTABLE_MOVEMENTS: readonly Movement[] = ["push_up", "pull_up", "squat"];

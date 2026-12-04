@@ -106,9 +106,9 @@ describe("push-up counter", () => {
 });
 
 describe("createRepCounter", () => {
-  it("has no detection for squats yet", () => {
-    const counter = createRepCounter("squat");
-    expect(counter.push(makePose({ elbow: 90 }), 0, 1)).toEqual([]);
-    expect(counter.snapshot().hint).toBe("manual");
+  it("has detection for every Cindy movement", () => {
+    for (const movement of ["pull_up", "push_up", "squat"] as const) {
+      expect(createRepCounter(movement).snapshot().hint).not.toBe("manual");
+    }
   });
 });

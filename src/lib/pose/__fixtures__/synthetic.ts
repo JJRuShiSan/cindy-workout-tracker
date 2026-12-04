@@ -108,3 +108,52 @@ export function makeHang({ elbow, visibility = 0.95, standing = false }: HangSpe
 export function pullUpElbows(top = 45, bottom = 170, frames = 12): number[] {
   return [...Array(6).fill(bottom), ...ramp(bottom, top, frames), ...Array(4).fill(top), ...ramp(top, bottom, frames), ...Array(6).fill(bottom)];
 }
+
+export interface SquatSpec {
+  /** 0 = standing tall, 1 = deep squat (hip clearly below the knee). */
+  depth: number;
+  visibility?: number;
+  /** Lying on the floor (body horizontal) instead of standing. */
+  lying?: boolean;
+}
+
+/**
+ * Side-view squat frame. The ankle is fixed; the shin leans forward, the thigh
+ * rotates back from vertical (0° standing → 105° at depth 1, hip below the
+ * knee past ~90°), and the torso leans forward.
+ */
+export function makeSquat({ depth, visibility = 0.95, lying = false }: SquatSpec): Landmark[] {
+  const lm: Landmark[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.1 }));
+  const at = (x: number, y: number): Landmark => ({ x, y, z: 0, visibility });
+  const s = SIDES.left;
+  const shin = 0.2;
+  const thigh = 0.2;
+  const torso = 0.25;
+
+  if (lying) {
+    lm[s.ankle] = at(0.8, 0.85);
+    lm[s.knee] = at(0.6, 0.85);
+    lm[s.hip] = at(0.4, 0.85);
+    lm[s.shoulder] = at(0.15, 0.83);
+    return lm;
+  }
+
+  const shinLean = rad(depth * 30);
+  const thighAngle = rad(depth * 105);
+  const torsoLean = rad(depth * 45);
+  const ankle = { x: 0.5, y: 0.85 };
+  const knee = { x: ankle.x + shin * Math.sin(shinLean), y: ankle.y - shin * Math.cos(shinLean) };
+  const hip = { x: knee.x - thigh * Math.sin(thighAngle), y: knee.y - thigh * Math.cos(thighAngle) };
+  const shoulder = { x: hip.x + torso * Math.sin(torsoLean), y: hip.y - torso * Math.cos(torsoLean) };
+
+  lm[s.ankle] = at(ankle.x, ankle.y);
+  lm[s.knee] = at(knee.x, knee.y);
+  lm[s.hip] = at(hip.x, hip.y);
+  lm[s.shoulder] = at(shoulder.x, shoulder.y);
+  return lm;
+}
+
+/** Depth values for one squat: stand, go down to `bottom`, stand back up. */
+export function squatDepths(bottom = 1, frames = 12): number[] {
+  return [...Array(6).fill(0), ...ramp(0, bottom, frames), ...Array(4).fill(bottom), ...ramp(bottom, 0, frames), ...Array(6).fill(0)];
+}

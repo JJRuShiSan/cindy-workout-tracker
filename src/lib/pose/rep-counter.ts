@@ -16,6 +16,13 @@
  *   down ──(pulled partway, dropped back)──▶ down ⇒ NoRep "chin_over_bar"
  *   up ──(dropped partway, chin over again)──▶ up ⇒ NoRep "full_hang"
  *
+ * Air squat (side view):
+ *   searching ──(upright, hips and knees extended)──▶ up
+ *   up ──(hip below the knee)──▶ down
+ *   down ──(hips and knees extended)──▶ up      ⇒ RepDetected
+ *   up ──(partway down, back up)──▶ up          ⇒ NoRep "go_lower"
+ *   down ──(partway up, back below)──▶ down     ⇒ NoRep "stand_tall"
+ *
  * Hysteresis between the thresholds plus a frame debounce stops jitter from
  * double counting.
  */
@@ -32,12 +39,19 @@ import {
   PULL_UP,
   PUSH_UP,
   SIDES,
+  SQUAT,
   type BodySide,
   type PullUpConfig,
   type PushUpConfig,
+  type SquatConfig,
 } from "./movements";
 
-export type NoRepReason = "go_lower" | "keep_body_straight" | "chin_over_bar" | "full_hang";
+export type NoRepReason =
+  | "go_lower"
+  | "keep_body_straight"
+  | "chin_over_bar"
+  | "full_hang"
+  | "stand_tall";
 
 export type RepCounterEvent =
   | { type: "RepDetected"; movement: Movement; performedAt: number; confidence: number }
@@ -58,7 +72,12 @@ export type RepHint =
   | "get_on_bar"
   | "hang_straight"
   | "pull_up"
-  | "lower_down";
+  | "lower_down"
+  // squats
+  | "stand_side_on"
+  | "stand_tall_to_start"
+  | "squat_down"
+  | "stand_up";
 
 export interface RepCounterSnapshot {
   movement: Movement;
@@ -85,6 +104,8 @@ export function createRepCounter(movement: Movement): RepCounter {
       return createPushUpCounter();
     case "pull_up":
       return createPullUpCounter();
+    case "squat":
+      return createSquatCounter();
     default:
       return createManualCounter(movement);
   }
@@ -490,6 +511,191 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
     visible,
     elbowAngle: elbow === null ? null : Math.round(elbow),
     readout: `Elbow ${fmt(elbow, "°")} · Chin ${noseAboveBar === null ? "–" : (noseAboveBar >= 0 ? "+" : "") + noseAboveBar.toFixed(1)}`,
+  });
+
+  return { push, snapshot, reset };
+}
+
+// ---------------------------------------------------------------------------
+// Air squats
+
+interface SquatAttempt {
+  /** Knees bent below descentKneeMax since the last full stand. */
+  started: boolean;
+  /** Hip rose clearly back above the knee while in the "down" phase. */
+  rose: boolean;
+  minVisibility: number;
+}
+
+const freshSquatAttempt = (): SquatAttempt => ({ started: false, rose: false, minVisibility: 1 });
+
+export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
+  const hipEma = createEma(config.smoothing);
+  const kneeEma = createEma(config.smoothing);
+  const depthEma = createEma(config.smoothing);
+  const streaks = createStreaks(["stand", "deep", "notUpright"] as const, config.debounceFrames);
+  const lost = createLostTracker(config.lostFrames);
+
+  let phase: RepPhase = "searching";
+  let side: "left" | "right" | null = null;
+  let hip: number | null = null;
+  let knee: number | null = null;
+  /** Hip below the knee, in thigh lengths (positive = below). */
+  let depth: number | null = null;
+  let upright = false;
+  let visible = false;
+  let attempt = freshSquatAttempt();
+
+  const toSearching = () => {
+    phase = "searching";
+    attempt = freshSquatAttempt();
+    streaks.reset();
+  };
+
+  const reset = () => {
+    toSearching();
+    hipEma.reset();
+    kneeEma.reset();
+    depthEma.reset();
+    lost.reset();
+    side = null;
+    hip = null;
+    knee = null;
+    depth = null;
+    upright = false;
+    visible = false;
+  };
+
+  const bestSide = (lm: readonly Landmark[]) => {
+    const ids = (s: BodySide) => [s.shoulder, s.hip, s.knee, s.ankle];
+    const left = minVisibility(lm, ids(SIDES.left));
+    const right = minVisibility(lm, ids(SIDES.right));
+    return left >= right
+      ? { name: "left" as const, points: SIDES.left, vis: left }
+      : { name: "right" as const, points: SIDES.right, vis: right };
+  };
+
+  const push: RepCounter["push"] = (landmarks, timestampMs, aspectRatio) => {
+    const events: RepCounterEvent[] = [];
+
+    // 1. Read the frame.
+    const best = landmarks ? bestSide(landmarks) : null;
+    visible = best !== null && best.vis >= config.minVisibility;
+
+    if (!landmarks || !best || !visible) {
+      if (lost.missed()) {
+        toSearching();
+        hip = null;
+        knee = null;
+        depth = null;
+        upright = false;
+      }
+      return events;
+    }
+    lost.seen();
+
+    if (side !== best.name) {
+      side = best.name;
+      hipEma.reset();
+      kneeEma.reset();
+      depthEma.reset();
+      if (phase !== "searching") toSearching();
+    }
+
+    const p = best.points;
+    const sh = landmarks[p.shoulder]!;
+    const hp = landmarks[p.hip]!;
+    const kn = landmarks[p.knee]!;
+    const an = landmarks[p.ankle]!;
+    const thigh = Math.hypot((hp.x - kn.x) * aspectRatio, hp.y - kn.y) || 1;
+
+    hip = hipEma.next(angleDeg(sh, hp, kn, aspectRatio));
+    knee = kneeEma.next(angleDeg(hp, kn, an, aspectRatio));
+    depth = depthEma.next((hp.y - kn.y) / thigh);
+    upright = tiltFromHorizontalDeg(sh, an, aspectRatio) >= config.uprightTiltMin;
+
+    // 2. Lying or kneeling down (not upright) cancels any attempt.
+    if (phase !== "searching" && streaks.held("notUpright", !upright)) {
+      toSearching();
+      return events;
+    }
+
+    const standing = hip >= config.standHipMin && knee >= config.standKneeMin;
+    const deep = depth > config.depthMargin;
+    const track = () => {
+      attempt.minVisibility = Math.min(attempt.minVisibility, best.vis);
+    };
+
+    // 3. State machine.
+    switch (phase) {
+      case "searching":
+        if (streaks.held("stand", upright && standing)) {
+          phase = "up";
+          attempt = freshSquatAttempt();
+          streaks.reset();
+        }
+        break;
+
+      case "up":
+        if (knee < config.descentKneeMax) attempt.started = true;
+        if (attempt.started) track();
+
+        if (streaks.held("deep", deep)) {
+          phase = "down";
+          attempt.rose = false;
+          streaks.reset();
+        } else if (attempt.started && streaks.held("stand", standing)) {
+          // Stood back up without the hip passing the knee.
+          events.push({ type: "NoRep", movement: "squat", reason: "go_lower", at: timestampMs });
+          attempt = freshSquatAttempt();
+          streaks.reset();
+        }
+        break;
+
+      case "down":
+        track();
+        if (depth < -config.riseMargin) attempt.rose = true;
+
+        if (streaks.held("stand", standing)) {
+          events.push({
+            type: "RepDetected",
+            movement: "squat",
+            performedAt: timestampMs,
+            confidence: round2(attempt.minVisibility),
+          });
+          phase = "up";
+          attempt = freshSquatAttempt();
+          streaks.reset();
+        } else if (attempt.rose && streaks.held("deep", deep)) {
+          // Came partway up and squatted again without standing tall.
+          events.push({ type: "NoRep", movement: "squat", reason: "stand_tall", at: timestampMs });
+          attempt.rose = false;
+          streaks.reset();
+        }
+        break;
+    }
+
+    return events;
+  };
+
+  const snapshot = (): RepCounterSnapshot => ({
+    movement: "squat",
+    phase,
+    hint:
+      phase === "down"
+        ? "stand_up"
+        : phase === "up"
+          ? "squat_down"
+          : !(visible || lost.recent())
+            ? "cant_see_you"
+            : !upright
+              ? "stand_side_on"
+              : "stand_tall_to_start",
+    visible,
+    elbowAngle: null,
+    readout: `Hip ${fmt(hip, "°")} · Knee ${fmt(knee, "°")} · Depth ${
+      depth === null ? "–" : (depth >= 0 ? "+" : "") + depth.toFixed(1)
+    }`,
   });
 
   return { push, snapshot, reset };

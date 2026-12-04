@@ -24,17 +24,26 @@ const FLASH_MS = 300;
 const NO_REP_MS = 1500;
 
 /** Cindy, or a test mode that counts one movement with no clock. */
-type Mode = "cindy" | "push_up" | "pull_up";
+type Mode = "cindy" | Movement;
 
+/** Tabs, in Cindy's round order. */
 const MODES: readonly (readonly [Mode, string])[] = [
   ["cindy", "Cindy"],
-  ["push_up", "Push-ups"],
   ["pull_up", "Pull-ups"],
+  ["push_up", "Push-ups"],
+  ["squat", "Squats"],
 ];
 
-const TEST_RULE: Record<Exclude<Mode, "cindy">, string> = {
-  push_up: "rep: elbow ≤ 90° then ≥ 155°",
+const TEST_LABEL: Record<Movement, string> = {
+  pull_up: "Pull-ups",
+  push_up: "Push-ups",
+  squat: "Squats",
+};
+
+const TEST_RULE: Record<Movement, string> = {
   pull_up: "rep: arms ≥ 150°, then Chin above 0",
+  push_up: "rep: elbow ≤ 90° then ≥ 155°",
+  squat: "rep: Depth above 0, then Hip ≥ 165°",
 };
 
 const HINT_TEXT: Record<RepHint, string> = {
@@ -48,6 +57,10 @@ const HINT_TEXT: Record<RepHint, string> = {
   hang_straight: "Hang with straight arms to start",
   pull_up: "Pull · chin over the bar",
   lower_down: "Lower to straight arms",
+  stand_side_on: "Stand up, side-on to the camera",
+  stand_tall_to_start: "Stand tall to start",
+  squat_down: "Squat · hips below knees",
+  stand_up: "Stand all the way up",
 };
 
 const NO_REP_TEXT: Record<NoRepReason, string> = {
@@ -55,16 +68,17 @@ const NO_REP_TEXT: Record<NoRepReason, string> = {
   keep_body_straight: "No rep · keep your body straight",
   chin_over_bar: "No rep · chin over the bar",
   full_hang: "No rep · straighten your arms at the bottom",
+  stand_tall: "No rep · stand all the way up",
 };
 
 /**
  * Live workout screen (single page for now).
  *
  * Modes:
- * - Cindy: the 20-minute workout. Pull-ups and push-ups are counted by the
- *   camera; squats are counted with +1 until their detection exists.
- * - Push-ups / Pull-ups test: no clock, just the camera counting one movement,
- *   with the live measured values shown for tuning the thresholds.
+ * - Cindy: the 20-minute workout. The camera counts every movement; ±1 fixes
+ *   the count by hand.
+ * - Pull-ups / Push-ups / Squats test: no clock, just the camera counting one
+ *   movement, with the live measured values shown for tuning the thresholds.
  *
  * NOTE: counts and the start time live in local state until the API exists.
  */
@@ -207,7 +221,7 @@ export function LiveWorkoutScreen() {
                 setNoRep(null);
               }}
               className={cn(
-                "rounded-full px-3.5 text-[15px] font-medium transition-colors disabled:opacity-40",
+                "rounded-full px-2.5 text-sm font-medium transition-colors disabled:opacity-40 short:px-2",
                 mode === value ? "bg-surface font-bold text-ink-strong shadow-sm" : "text-muted",
               )}
             >
@@ -239,7 +253,7 @@ export function LiveWorkoutScreen() {
         <section className="flex shrink-0 items-end justify-between">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted">
-              {mode === "pull_up" ? "Pull-ups" : "Push-ups"}
+              {TEST_LABEL[mode]}
             </p>
             <p
               key={flashKey}

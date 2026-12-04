@@ -52,6 +52,28 @@
 
 ## Air squat
 
+**Standard:** from standing tall, squat until the hip crease is below the top of the knee, then stand back up with hips and knees fully extended.
+
+**Camera:** side-on, 2–3 m away, with shoulders, hips, knees and ankles in frame.
+
+**Detection** (`src/lib/pose/rep-counter.ts`, thresholds in `src/lib/pose/movements.ts` → `SQUAT`):
+
+| Check | Measured as | Threshold |
+|---|---|---|
+| Upright | tilt of shoulder→ankle line from horizontal | ≥ 45° |
+| Standing tall | hip angle (shoulder–hip–knee) and knee angle (hip–knee–ankle) | hip ≥ 165° and knee ≥ 160° |
+| Squat started | knee angle | < 140° |
+| Deep enough | hip below the knee, in thigh lengths ("Depth" in the test readout) | > 0 |
+| Came up | hip above the knee by | > 0.3 thigh lengths |
+| Trusted frame | lowest visibility of shoulder, hip, knee, ankle | ≥ 0.5 |
+
+- The hip landmark is the joint centre, a little above the hip crease, so "hip centre below knee centre" is a fair stand-in for the standard.
+- Depth is measured in thigh lengths, so it works at any distance from the camera.
+- The rep counts when you stand back up fully (3 frames).
+- No-reps: **go lower** (squatted past 140° knee bend but stood up before the hip passed the knee), **stand all the way up** (rose partway, then went below the knee again without standing tall).
+- Lying or kneeling down (not upright) drops the attempt.
+- Tune with the "Squats" test mode, which shows the live Hip, Knee and Depth values.
+
 ## Camera placement
 
 ## Confidence and no-rep rules
