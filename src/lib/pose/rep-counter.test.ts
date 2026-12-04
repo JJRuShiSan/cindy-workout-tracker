@@ -106,7 +106,7 @@ describe("push-up counter", () => {
 });
 
 describe("createRepCounter", () => {
-  it("has no detection for pull-ups and squats yet", () => {
+  it("has no detection for squats yet", () => {
     const counter = createRepCounter("squat");
     expect(counter.push(makePose({ elbow: 90 }), 0, 1)).toEqual([]);
     expect(counter.snapshot().hint).toBe("manual");

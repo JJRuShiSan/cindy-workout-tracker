@@ -11,7 +11,7 @@ import { SkeletonOverlay } from "@/components/skeleton-overlay";
 import { StepStrip } from "@/components/step-strip";
 import { useCamera } from "@/hooks/use-camera";
 import { useCountdown } from "@/hooks/use-countdown";
-import { useLiveDetection, type LiveAngles } from "@/hooks/use-live-detection";
+import { useLiveDetection } from "@/hooks/use-live-detection";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { playCue, unlockAudio } from "@/lib/audio";
 import { formatScore, nextMovement, ROUND, TIME_CAP_SECONDS, type Movement } from "@/lib/cindy";
@@ -23,7 +23,19 @@ import { useLiveWorkoutStore } from "@/stores/live-workout.store";
 const FLASH_MS = 300;
 const NO_REP_MS = 1500;
 
-type Mode = "cindy" | "pushups";
+/** Cindy, or a test mode that counts one movement with no clock. */
+type Mode = "cindy" | "push_up" | "pull_up";
+
+const MODES: readonly (readonly [Mode, string])[] = [
+  ["cindy", "Cindy"],
+  ["push_up", "Push-ups"],
+  ["pull_up", "Pull-ups"],
+];
+
+const TEST_RULE: Record<Exclude<Mode, "cindy">, string> = {
+  push_up: "rep: elbow ≤ 90° then ≥ 155°",
+  pull_up: "rep: arms ≥ 150°, then Chin above 0",
+};
 
 const HINT_TEXT: Record<RepHint, string> = {
   manual: "",
@@ -32,21 +44,27 @@ const HINT_TEXT: Record<RepHint, string> = {
   straighten_arms: "Straighten your arms to start",
   go_down: "Go down · chest to the floor",
   push_up: "Push back up",
+  get_on_bar: "Hang from the bar · hands and head in view",
+  hang_straight: "Hang with straight arms to start",
+  pull_up: "Pull · chin over the bar",
+  lower_down: "Lower to straight arms",
 };
 
 const NO_REP_TEXT: Record<NoRepReason, string> = {
   go_lower: "No rep · go lower",
   keep_body_straight: "No rep · keep your body straight",
+  chin_over_bar: "No rep · chin over the bar",
+  full_hang: "No rep · straighten your arms at the bottom",
 };
 
 /**
  * Live workout screen (single page for now).
  *
  * Modes:
- * - Cindy: the 20-minute workout. Push-ups are counted by the camera; pull-ups
- *   and squats are counted with +1 until their detection exists.
- * - Push-up test: no clock, just the camera counting push-ups, with the live
- *   elbow/body angles shown for tuning the thresholds.
+ * - Cindy: the 20-minute workout. Pull-ups and push-ups are counted by the
+ *   camera; squats are counted with +1 until their detection exists.
+ * - Push-ups / Pull-ups test: no clock, just the camera counting one movement,
+ *   with the live measured values shown for tuning the thresholds.
  *
  * NOTE: counts and the start time live in local state until the API exists.
  */
@@ -71,18 +89,22 @@ export function LiveWorkoutScreen() {
   const stepIndex = ROUND.findIndex((s) => s.movement === next.movement);
 
   // Which movement the camera should look for, and whether it should look at all.
-  const detectMovement: Movement = mode === "pushups" ? "push_up" : next.movement;
+  const testing = mode !== "cindy";
+  const detectMovement: Movement = testing ? mode : next.movement;
   const detectable = DETECTABLE_MOVEMENTS.includes(detectMovement);
-  const detecting =
-    camera.state === "ready" && detectable && (mode === "pushups" || (started && !isOver));
+  const detecting = camera.state === "ready" && detectable && (testing || (started && !isOver));
 
-  const anglesRef = useRef<HTMLSpanElement>(null);
+  const readoutRef = useRef<HTMLSpanElement>(null);
   const detection = useLiveDetection({
     videoRef,
     enabled: detecting,
     movement: detectMovement,
     onEvent: handleEvent,
-    onAngles: mode === "pushups" ? (a) => writeAngles(anglesRef.current, a) : undefined,
+    onReadout: testing
+      ? (text) => {
+          if (readoutRef.current) readoutRef.current.textContent = text;
+        }
+      : undefined,
   });
 
   useWakeLock(camera.state === "ready" || (started && !isOver));
@@ -110,7 +132,7 @@ export function LiveWorkoutScreen() {
   }, [phase, soundOn]);
 
   function bump(delta: 1 | -1) {
-    if (mode === "pushups") setPracticeReps((n) => Math.max(0, n + delta));
+    if (testing) setPracticeReps((n) => Math.max(0, n + delta));
     else setTotalReps((n) => Math.max(0, n + delta));
     setFlash(delta > 0 ? "plus" : "minus");
     setFlashKey((k) => k + 1);
@@ -129,7 +151,7 @@ export function LiveWorkoutScreen() {
   }
 
   function reset() {
-    if (mode === "pushups") {
+    if (testing) {
       setPracticeReps(0);
     } else {
       setStartedAt(null);
@@ -164,19 +186,14 @@ export function LiveWorkoutScreen() {
     return null;
   })();
 
-  const resetDisabled = mode === "pushups" ? practiceReps === 0 : !started && totalReps === 0;
+  const resetDisabled = testing ? practiceReps === 0 : !started && totalReps === 0;
 
   return (
     <main className="flex h-full flex-col gap-3 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-[max(env(safe-area-inset-top),12px)] short:gap-2">
       {/* Header: mode switch + reset */}
       <header className="flex h-11 shrink-0 items-center justify-between">
         <div role="tablist" aria-label="Mode" className="flex h-10 rounded-full bg-sunken p-1">
-          {(
-            [
-              ["cindy", "Cindy"],
-              ["pushups", "Push-up test"],
-            ] as const
-          ).map(([value, label]) => (
+          {MODES.map(([value, label]) => (
             <button
               key={value}
               type="button"
@@ -184,11 +201,13 @@ export function LiveWorkoutScreen() {
               aria-selected={mode === value}
               disabled={mode !== value && mode === "cindy" && started && !isOver}
               onClick={() => {
+                if (value === mode) return;
                 setMode(value);
+                setPracticeReps(0);
                 setNoRep(null);
               }}
               className={cn(
-                "rounded-full px-4 text-[15px] font-medium transition-colors disabled:opacity-40",
+                "rounded-full px-3.5 text-[15px] font-medium transition-colors disabled:opacity-40",
                 mode === value ? "bg-surface font-bold text-ink-strong shadow-sm" : "text-muted",
               )}
             >
@@ -219,7 +238,9 @@ export function LiveWorkoutScreen() {
       ) : (
         <section className="flex shrink-0 items-end justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Push-ups</p>
+            <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted">
+              {mode === "pull_up" ? "Pull-ups" : "Push-ups"}
+            </p>
             <p
               key={flashKey}
               className={cn(
@@ -231,9 +252,11 @@ export function LiveWorkoutScreen() {
             </p>
           </div>
           <p className="pb-1 text-right text-[15px] font-normal leading-snug text-muted tabular-nums">
-            <span ref={anglesRef}>Elbow –° · Body –°</span>
+            <span ref={readoutRef} key={mode}>
+              –
+            </span>
             <br />
-            <span className="text-xs">rep: elbow ≤ 90° then ≥ 155°</span>
+            <span className="text-xs">{TEST_RULE[mode]}</span>
           </p>
         </section>
       )}
@@ -243,7 +266,7 @@ export function LiveWorkoutScreen() {
         state={camera.state}
         facingMode={camera.facingMode}
         canSwitch={camera.canSwitch}
-        started={mode === "pushups" || started}
+        started={testing || started}
         repFlash={flash === "plus"}
         onStart={turnOnCamera}
         onSwitch={() => void camera.switchCamera()}
@@ -299,7 +322,7 @@ export function LiveWorkoutScreen() {
             flash === "plus" ? "bg-success-tint" : flash === "minus" ? "bg-sunken" : "bg-transparent",
           )}
         >
-          <CountButton label="Remove one push-up" onClick={() => bump(-1)} disabled={practiceReps === 0}>
+          <CountButton label="Remove one rep" onClick={() => bump(-1)} disabled={practiceReps === 0}>
             −1
           </CountButton>
           <p className="text-center text-[15px] font-medium text-muted">
@@ -307,7 +330,7 @@ export function LiveWorkoutScreen() {
             <br />
             <span className="font-normal">or fix with ±1</span>
           </p>
-          <CountButton label="Add one push-up" onClick={() => bump(1)}>
+          <CountButton label="Add one rep" onClick={() => bump(1)}>
             +1
           </CountButton>
         </div>
@@ -330,11 +353,6 @@ export function LiveWorkoutScreen() {
       </div>
     </main>
   );
-}
-
-function writeAngles(el: HTMLSpanElement | null, { elbow, body }: LiveAngles) {
-  if (!el) return;
-  el.textContent = `Elbow ${elbow ?? "–"}° · Body ${body ?? "–"}°`;
 }
 
 function CountButton({

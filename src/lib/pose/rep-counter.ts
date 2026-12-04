@@ -3,15 +3,21 @@
  * Landmarks in, rep events out. Pure: no React, no I/O, no timers;
  * the caller passes each frame's timestamp and the video's aspect ratio.
  *
- * Push-up cycle (side view):
- *
+ * Push-up (side view):
  *   searching ──(in plank, arms locked out)──▶ up
  *   up ──(elbow ≤ 90°)──▶ down
- *   down ──(elbow ≥ 155°)──▶ up   ⇒ RepDetected (or NoRep if the body sagged)
- *   up ──(went partway down, came back up)──▶ up   ⇒ NoRep "go_lower"
+ *   down ──(elbow ≥ 155°)──▶ up        ⇒ RepDetected (or NoRep if the body sagged)
+ *   up ──(partway down, back up)──▶ up ⇒ NoRep "go_lower"
  *
- * The gap between 90° and 155° (hysteresis) plus the frame debounce stops
- * jitter from double counting.
+ * Pull-up (front or side view, bar = the hands):
+ *   searching ──(hands on bar, arms straight)──▶ down
+ *   down ──(nose above the hands)──▶ up         ⇒ RepDetected
+ *   up ──(arms straight again)──▶ down
+ *   down ──(pulled partway, dropped back)──▶ down ⇒ NoRep "chin_over_bar"
+ *   up ──(dropped partway, chin over again)──▶ up ⇒ NoRep "full_hang"
+ *
+ * Hysteresis between the thresholds plus a frame debounce stops jitter from
+ * double counting.
  */
 import type { Movement } from "@/lib/cindy";
 import {
@@ -21,9 +27,17 @@ import {
   tiltFromHorizontalDeg,
   type Landmark,
 } from "./geometry";
-import { PUSH_UP, SIDES, type BodySide, type PushUpConfig } from "./movements";
+import {
+  LANDMARK,
+  PULL_UP,
+  PUSH_UP,
+  SIDES,
+  type BodySide,
+  type PullUpConfig,
+  type PushUpConfig,
+} from "./movements";
 
-export type NoRepReason = "go_lower" | "keep_body_straight";
+export type NoRepReason = "go_lower" | "keep_body_straight" | "chin_over_bar" | "full_hang";
 
 export type RepCounterEvent =
   | { type: "RepDetected"; movement: Movement; performedAt: number; confidence: number }
@@ -35,21 +49,26 @@ export type RepPhase = "searching" | "up" | "down";
 export type RepHint =
   | "manual" // this movement has no detection yet
   | "cant_see_you"
+  // push-ups
   | "get_in_position"
   | "straighten_arms"
   | "go_down"
-  | "push_up";
+  | "push_up"
+  // pull-ups
+  | "get_on_bar"
+  | "hang_straight"
+  | "pull_up"
+  | "lower_down";
 
 export interface RepCounterSnapshot {
   movement: Movement;
   phase: RepPhase;
   hint: RepHint;
-  side: "left" | "right" | null;
-  /** Smoothed angles in degrees, null when the body isn't visible. */
-  elbowAngle: number | null;
-  bodyAngle: number | null;
-  inPlank: boolean;
   visible: boolean;
+  /** Smoothed elbow angle in degrees, null when the body isn't visible. */
+  elbowAngle: number | null;
+  /** Short live readout of the measured values, for tuning (e.g. "Elbow 162° · Body 175°"). */
+  readout: string;
 }
 
 export interface RepCounter {
@@ -61,9 +80,55 @@ export interface RepCounter {
 }
 
 export function createRepCounter(movement: Movement): RepCounter {
-  if (movement === "push_up") return createPushUpCounter();
-  return createManualCounter(movement);
+  switch (movement) {
+    case "push_up":
+      return createPushUpCounter();
+    case "pull_up":
+      return createPullUpCounter();
+    default:
+      return createManualCounter(movement);
+  }
 }
+
+// ---------------------------------------------------------------------------
+// Shared helpers
+
+/** Consecutive-frame counters: a condition only "holds" after N frames in a row. */
+function createStreaks<K extends string>(keys: readonly K[], debounceFrames: number) {
+  const counts = Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
+  return {
+    held(key: K, condition: boolean): boolean {
+      counts[key] = condition ? counts[key] + 1 : 0;
+      return counts[key] >= debounceFrames;
+    },
+    reset() {
+      for (const k of keys) counts[k] = 0;
+    },
+  };
+}
+
+/** Tracks short dropouts (bridged) vs. losing the body (attempt dropped). */
+function createLostTracker(maxLostFrames: number) {
+  let lost = maxLostFrames + 1; // start as "can't see you"
+  return {
+    seen() {
+      lost = 0;
+    },
+    /** Returns true once the body has been missing long enough to give up. */
+    missed(): boolean {
+      lost++;
+      return lost > maxLostFrames;
+    },
+    /** Still within a short dropout (or currently visible). */
+    recent: () => lost <= maxLostFrames,
+    reset() {
+      lost = maxLostFrames + 1;
+    },
+  };
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const fmt = (n: number | null, unit = "") => (n === null ? "–" : `${Math.round(n)}${unit}`);
 
 /** Placeholder for movements without detection: never emits events. */
 function createManualCounter(movement: Movement): RepCounter {
@@ -71,33 +136,30 @@ function createManualCounter(movement: Movement): RepCounter {
     movement,
     phase: "searching",
     hint: "manual",
-    side: null,
-    elbowAngle: null,
-    bodyAngle: null,
-    inPlank: false,
     visible: false,
+    elbowAngle: null,
+    readout: "",
   };
   return { push: () => [], snapshot: () => ({ ...snap }), reset: () => undefined };
 }
 
-interface Attempt {
+// ---------------------------------------------------------------------------
+// Push-ups
+
+interface PushUpAttempt {
   /** The elbow went below descentElbowMax. */
   started: boolean;
-  minElbow: number;
   minBody: number;
   minVisibility: number;
 }
 
-const freshAttempt = (): Attempt => ({
-  started: false,
-  minElbow: 180,
-  minBody: 180,
-  minVisibility: 1,
-});
+const freshPushUpAttempt = (): PushUpAttempt => ({ started: false, minBody: 180, minVisibility: 1 });
 
 export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter {
   const elbowEma = createEma(config.smoothing);
   const bodyEma = createEma(config.smoothing);
+  const streaks = createStreaks(["top", "bottom", "notPlank"] as const, config.debounceFrames);
+  const lost = createLostTracker(config.lostFrames);
 
   let phase: RepPhase = "searching";
   let side: "left" | "right" | null = null;
@@ -105,48 +167,34 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
   let body: number | null = null;
   let inPlank = false;
   let visible = false;
-  let lostFrames = config.lostFrames + 1; // start as "can't see you"
-  let attempt = freshAttempt();
-  const streaks = { top: 0, bottom: 0, notPlank: 0 };
-
-  /** Count consecutive frames where `condition` holds; true once it reaches the debounce. */
-  const held = (key: keyof typeof streaks, condition: boolean): boolean => {
-    streaks[key] = condition ? streaks[key] + 1 : 0;
-    return streaks[key] >= config.debounceFrames;
-  };
-
-  const resetStreaks = () => {
-    streaks.top = 0;
-    streaks.bottom = 0;
-    streaks.notPlank = 0;
-  };
+  let attempt = freshPushUpAttempt();
 
   const toSearching = () => {
     phase = "searching";
-    attempt = freshAttempt();
-    resetStreaks();
+    attempt = freshPushUpAttempt();
+    streaks.reset();
   };
 
   const reset = () => {
     toSearching();
     elbowEma.reset();
     bodyEma.reset();
+    lost.reset();
     side = null;
     elbow = null;
     body = null;
     inPlank = false;
     visible = false;
-    lostFrames = config.lostFrames + 1;
   };
 
-  /** Pick the body side the camera sees best. */
-  const bestSide = (lm: readonly Landmark[]): { name: "left" | "right"; points: BodySide; vis: number } => {
+  /** Pick the body side the camera sees better. */
+  const bestSide = (lm: readonly Landmark[]) => {
     const ids = (s: BodySide) => [s.shoulder, s.elbow, s.wrist, s.hip, s.ankle];
     const left = minVisibility(lm, ids(SIDES.left));
     const right = minVisibility(lm, ids(SIDES.right));
     return left >= right
-      ? { name: "left", points: SIDES.left, vis: left }
-      : { name: "right", points: SIDES.right, vis: right };
+      ? { name: "left" as const, points: SIDES.left, vis: left }
+      : { name: "right" as const, points: SIDES.right, vis: right };
   };
 
   const push: RepCounter["push"] = (landmarks, timestampMs, aspectRatio) => {
@@ -157,8 +205,7 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
     visible = best !== null && best.vis >= config.minVisibility;
 
     if (!landmarks || !best || !visible) {
-      lostFrames++;
-      if (lostFrames > config.lostFrames) {
+      if (lost.missed()) {
         toSearching();
         elbow = null;
         body = null;
@@ -166,7 +213,7 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
       }
       return events; // briefly hold state through short dropouts
     }
-    lostFrames = 0;
+    lost.seen();
 
     if (side !== best.name) {
       // Switching sides mid-rep would mix two different arms: start over.
@@ -183,64 +230,60 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
     inPlank = tiltFromHorizontalDeg(lm[p.shoulder]!, lm[p.ankle]!, aspectRatio) <= config.plankTiltMax;
 
     // 2. Leaving the plank (standing up, kneeling) cancels any attempt.
-    if (phase !== "searching" && held("notPlank", !inPlank)) {
+    if (phase !== "searching" && streaks.held("notPlank", !inPlank)) {
       toSearching();
       return events;
     }
 
     const lockedOut = elbow >= config.topElbowMin;
+    const track = () => {
+      attempt.minBody = Math.min(attempt.minBody, body!);
+      attempt.minVisibility = Math.min(attempt.minVisibility, best.vis);
+    };
 
     // 3. State machine.
     switch (phase) {
-      case "searching": {
-        if (held("top", inPlank && lockedOut)) {
+      case "searching":
+        if (streaks.held("top", inPlank && lockedOut)) {
           phase = "up";
-          attempt = freshAttempt();
-          resetStreaks();
+          attempt = freshPushUpAttempt();
+          streaks.reset();
         }
         break;
-      }
 
-      case "up": {
+      case "up":
         if (elbow < config.descentElbowMax) attempt.started = true;
-        if (attempt.started) track(attempt, elbow, body, best.vis);
+        if (attempt.started) track();
 
-        if (held("bottom", elbow <= config.bottomElbowMax)) {
+        if (streaks.held("bottom", elbow <= config.bottomElbowMax)) {
           phase = "down";
-          resetStreaks();
-        } else if (attempt.started && held("top", lockedOut)) {
+          streaks.reset();
+        } else if (attempt.started && streaks.held("top", lockedOut)) {
           // Came back up without reaching the bottom.
           events.push({ type: "NoRep", movement: "push_up", reason: "go_lower", at: timestampMs });
-          attempt = freshAttempt();
-          resetStreaks();
+          attempt = freshPushUpAttempt();
+          streaks.reset();
         }
         break;
-      }
 
-      case "down": {
-        track(attempt, elbow, body, best.vis);
-        if (held("top", lockedOut)) {
-          if (attempt.minBody >= config.bodyLineMin) {
-            events.push({
-              type: "RepDetected",
-              movement: "push_up",
-              performedAt: timestampMs,
-              confidence: round2(attempt.minVisibility),
-            });
-          } else {
-            events.push({
-              type: "NoRep",
-              movement: "push_up",
-              reason: "keep_body_straight",
-              at: timestampMs,
-            });
-          }
+      case "down":
+        track();
+        if (streaks.held("top", lockedOut)) {
+          events.push(
+            attempt.minBody >= config.bodyLineMin
+              ? {
+                  type: "RepDetected",
+                  movement: "push_up",
+                  performedAt: timestampMs,
+                  confidence: round2(attempt.minVisibility),
+                }
+              : { type: "NoRep", movement: "push_up", reason: "keep_body_straight", at: timestampMs },
+          );
           phase = "up";
-          attempt = freshAttempt();
-          resetStreaks();
+          attempt = freshPushUpAttempt();
+          streaks.reset();
         }
         break;
-      }
     }
 
     return events;
@@ -249,29 +292,205 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
   const snapshot = (): RepCounterSnapshot => ({
     movement: "push_up",
     phase,
-    hint: hintFor(phase, visible || lostFrames <= config.lostFrames, inPlank),
-    side,
-    elbowAngle: elbow === null ? null : Math.round(elbow),
-    bodyAngle: body === null ? null : Math.round(body),
-    inPlank,
+    hint:
+      phase === "down"
+        ? "push_up"
+        : phase === "up"
+          ? "go_down"
+          : !(visible || lost.recent())
+            ? "cant_see_you"
+            : !inPlank
+              ? "get_in_position"
+              : "straighten_arms",
     visible,
+    elbowAngle: elbow === null ? null : Math.round(elbow),
+    readout: `Elbow ${fmt(elbow, "°")} · Body ${fmt(body, "°")}`,
   });
 
   return { push, snapshot, reset };
 }
 
-function track(attempt: Attempt, elbow: number, body: number, vis: number) {
-  attempt.minElbow = Math.min(attempt.minElbow, elbow);
-  attempt.minBody = Math.min(attempt.minBody, body);
-  attempt.minVisibility = Math.min(attempt.minVisibility, vis);
+// ---------------------------------------------------------------------------
+// Pull-ups
+
+interface PullUpAttempt {
+  /** Pull started (elbow bent below pullStartElbowMax) since the last full hang. */
+  pulled: boolean;
+  /** Nose dropped clearly below the bar while in the "up" phase. */
+  droppedBelowBar: boolean;
+  minVisibility: number;
 }
 
-function hintFor(phase: RepPhase, visible: boolean, inPlank: boolean): RepHint {
-  if (phase === "down") return "push_up";
-  if (phase === "up") return "go_down";
-  if (!visible) return "cant_see_you";
-  if (!inPlank) return "get_in_position";
-  return "straighten_arms";
+const freshPullUpAttempt = (): PullUpAttempt => ({ pulled: false, droppedBelowBar: false, minVisibility: 1 });
+
+interface ArmReading {
+  elbow: number;
+  shoulderY: number;
+  wristY: number;
+  upperArm: number;
+  vis: number;
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter {
+  const elbowEma = createEma(config.smoothing);
+  const heightEma = createEma(config.smoothing);
+  const streaks = createStreaks(["hang", "chin", "offBar"] as const, config.debounceFrames);
+  const lost = createLostTracker(config.lostFrames);
+
+  let phase: RepPhase = "searching";
+  let elbow: number | null = null;
+  /** Nose height above the hands, in upper-arm lengths (positive = above the bar). */
+  let noseAboveBar: number | null = null;
+  let onBar = false;
+  let visible = false;
+  let attempt = freshPullUpAttempt();
+
+  const toSearching = () => {
+    phase = "searching";
+    attempt = freshPullUpAttempt();
+    streaks.reset();
+  };
+
+  const reset = () => {
+    toSearching();
+    elbowEma.reset();
+    heightEma.reset();
+    lost.reset();
+    elbow = null;
+    noseAboveBar = null;
+    onBar = false;
+    visible = false;
+  };
+
+  /** Reads one arm if all its points are visible enough. */
+  const readArm = (lm: readonly Landmark[], s: BodySide, aspectRatio: number): ArmReading | null => {
+    const vis = minVisibility(lm, [s.shoulder, s.elbow, s.wrist]);
+    if (vis < config.minVisibility) return null;
+    const sh = lm[s.shoulder]!;
+    const el = lm[s.elbow]!;
+    const wr = lm[s.wrist]!;
+    return {
+      elbow: angleDeg(sh, el, wr, aspectRatio),
+      shoulderY: sh.y,
+      wristY: wr.y,
+      upperArm: Math.hypot((sh.x - el.x) * aspectRatio, sh.y - el.y),
+      vis,
+    };
+  };
+
+  const push: RepCounter["push"] = (landmarks, timestampMs, aspectRatio) => {
+    const events: RepCounterEvent[] = [];
+
+    // 1. Read the frame: the nose plus whichever arms are visible (front view: both).
+    const nose = landmarks?.[LANDMARK.NOSE];
+    const arms = landmarks
+      ? [readArm(landmarks, SIDES.left, aspectRatio), readArm(landmarks, SIDES.right, aspectRatio)].filter(
+          (a): a is ArmReading => a !== null,
+        )
+      : [];
+    const noseVis = nose?.visibility ?? 0;
+    visible = !!nose && noseVis >= config.minVisibility && arms.length > 0;
+
+    if (!visible) {
+      if (lost.missed()) {
+        toSearching();
+        elbow = null;
+        noseAboveBar = null;
+        onBar = false;
+      }
+      return events;
+    }
+    lost.seen();
+
+    const avg = (f: (a: ArmReading) => number) => arms.reduce((sum, a) => sum + f(a), 0) / arms.length;
+    const upperArm = avg((a) => a.upperArm) || 1;
+    const barY = avg((a) => a.wristY);
+    const shoulderY = avg((a) => a.shoulderY);
+    const frameVis = Math.min(noseVis, ...arms.map((a) => a.vis));
+
+    elbow = elbowEma.next(avg((a) => a.elbow));
+    // y grows downward, so "above" = barY − noseY.
+    noseAboveBar = heightEma.next((barY - nose!.y) / upperArm);
+    onBar = barY < shoulderY + config.onBarMargin * upperArm;
+
+    // 2. Letting go of the bar (hands drop below the shoulders) cancels any attempt.
+    if (phase !== "searching" && streaks.held("offBar", !onBar)) {
+      toSearching();
+      return events;
+    }
+
+    const straightArms = elbow >= config.hangElbowMin;
+    const chinOver = noseAboveBar > config.chinOverBarMargin;
+
+    // 3. State machine.
+    switch (phase) {
+      case "searching":
+        if (streaks.held("hang", onBar && straightArms)) {
+          phase = "down";
+          attempt = freshPullUpAttempt();
+          streaks.reset();
+        }
+        break;
+
+      case "down":
+        if (elbow < config.pullStartElbowMax) attempt.pulled = true;
+        if (attempt.pulled) attempt.minVisibility = Math.min(attempt.minVisibility, frameVis);
+
+        if (streaks.held("chin", chinOver)) {
+          events.push({
+            type: "RepDetected",
+            movement: "pull_up",
+            performedAt: timestampMs,
+            confidence: round2(Math.min(attempt.minVisibility, frameVis)),
+          });
+          phase = "up";
+          attempt = freshPullUpAttempt();
+          streaks.reset();
+        } else if (attempt.pulled && streaks.held("hang", straightArms)) {
+          // Pulled partway and dropped back without the chin clearing the bar.
+          events.push({ type: "NoRep", movement: "pull_up", reason: "chin_over_bar", at: timestampMs });
+          attempt = freshPullUpAttempt();
+          streaks.reset();
+        }
+        break;
+
+      case "up":
+        if (noseAboveBar < -config.belowBarMargin) attempt.droppedBelowBar = true;
+
+        if (streaks.held("hang", straightArms)) {
+          // Full hang reached: ready for the next rep.
+          phase = "down";
+          attempt = freshPullUpAttempt();
+          streaks.reset();
+        } else if (attempt.droppedBelowBar && streaks.held("chin", chinOver)) {
+          // Went back up without straightening the arms first.
+          events.push({ type: "NoRep", movement: "pull_up", reason: "full_hang", at: timestampMs });
+          attempt = freshPullUpAttempt();
+          streaks.reset();
+        }
+        break;
+    }
+
+    return events;
+  };
+
+  const snapshot = (): RepCounterSnapshot => ({
+    movement: "pull_up",
+    phase,
+    hint:
+      phase === "down"
+        ? "pull_up"
+        : phase === "up"
+          ? "lower_down"
+          : !(visible || lost.recent())
+            ? "cant_see_you"
+            : !onBar
+              ? "get_on_bar"
+              : "hang_straight",
+    visible,
+    elbowAngle: elbow === null ? null : Math.round(elbow),
+    readout: `Elbow ${fmt(elbow, "°")} · Chin ${noseAboveBar === null ? "–" : (noseAboveBar >= 0 ? "+" : "") + noseAboveBar.toFixed(1)}`,
+  });
+
+  return { push, snapshot, reset };
+}

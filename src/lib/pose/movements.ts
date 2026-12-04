@@ -84,5 +84,41 @@ export const PUSH_UP: PushUpConfig = {
   plankTiltMax: 35,
 };
 
+export interface PullUpConfig {
+  /** Minimum visibility (0–1) of the nose and one full arm to trust a frame. */
+  minVisibility: number;
+  /** Consecutive frames a condition must hold before the state changes. */
+  debounceFrames: number;
+  /** Frames without a usable body before the current attempt is dropped. */
+  lostFrames: number;
+  /** EMA smoothing factor for the angles and heights (0–1, lower = smoother). */
+  smoothing: number;
+  /** Elbow angle (°) at or above which the arms count as straight (full hang). */
+  hangElbowMin: number;
+  /** Elbow angle (°) below which a pull has started (for "chin over the bar" no-reps). */
+  pullStartElbowMax: number;
+  /**
+   * How far the nose must rise above the hands (the bar), in upper-arm lengths.
+   * 0 = nose level with the hands. Upper-arm lengths keep it independent of distance.
+   */
+  chinOverBarMargin: number;
+  /** How far the nose must drop back below the bar to count as "coming down", in upper-arm lengths. */
+  belowBarMargin: number;
+  /** Hands must be above (shoulder + this many upper-arm lengths) to count as on the bar. */
+  onBarMargin: number;
+}
+
+export const PULL_UP: PullUpConfig = {
+  minVisibility: 0.5,
+  debounceFrames: 3,
+  lostFrames: 15,
+  smoothing: 0.5,
+  hangElbowMin: 150,
+  pullStartElbowMax: 130,
+  chinOverBarMargin: 0,
+  belowBarMargin: 0.3,
+  onBarMargin: 0.5,
+};
+
 /** Movements with working detection. The others are counted by hand for now. */
-export const DETECTABLE_MOVEMENTS: readonly Movement[] = ["push_up"];
+export const DETECTABLE_MOVEMENTS: readonly Movement[] = ["push_up", "pull_up"];

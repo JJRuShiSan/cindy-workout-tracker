@@ -4,6 +4,28 @@
 
 ## Pull-up
 
+**Standard:** from a hang with straight arms, pull until the chin clears the bar, then lower back to straight arms before the next rep. Kipping is allowed.
+
+**Camera:** front or side, 2–3 m away, with the bar, hands, head and arms in frame. Legs are not needed.
+
+**Detection** (`src/lib/pose/rep-counter.ts`, thresholds in `src/lib/pose/movements.ts` → `PULL_UP`):
+
+| Check | Measured as | Threshold |
+|---|---|---|
+| On the bar | hands (wrists) above the shoulders | wrist y < shoulder y + 0.5 upper-arm lengths |
+| Full hang | elbow angle, averaged over the visible arms | ≥ 150° |
+| Pull started | elbow angle | < 130° |
+| Chin over the bar | nose height above the hands, in upper-arm lengths ("Chin" in the test readout) | > 0 |
+| Came down | nose below the hands by | > 0.3 upper-arm lengths |
+| Trusted frame | visibility of the nose and at least one full arm | ≥ 0.5 |
+
+- The bar is taken to be at the height of the hands, so no bar detection is needed.
+- Heights are measured in upper-arm lengths, so the rule works at any distance from the camera.
+- The rep counts the moment the chin clears the bar (3 frames). The next rep needs a full hang first.
+- No-reps: **chin over the bar** (pulled past 130° but dropped back to a hang without the chin clearing), **straighten your arms at the bottom** (dropped partway, then pulled the chin over again without a full hang).
+- Letting go of the bar (hands below the shoulders) drops the attempt.
+- Tune with the "Pull-ups" test mode, which shows the live elbow angle and Chin value.
+
 ## Push-up
 
 **Standard:** from a straight-arm plank, lower until the elbows bend to 90° or less, then press back to locked-out arms, keeping the body in a straight line throughout.

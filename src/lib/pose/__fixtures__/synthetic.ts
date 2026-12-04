@@ -55,3 +55,56 @@ export function ramp(from: number, to: number, frames: number): number[] {
 export function pushUpElbows(bottom = 75, top = 172, frames = 12): number[] {
   return [...Array(6).fill(top), ...ramp(top, bottom, frames), ...Array(4).fill(bottom), ...ramp(bottom, top, frames), ...Array(6).fill(top)];
 }
+
+export interface HangSpec {
+  /** Elbow angle of both arms (180 = dead hang, ~45 = chin over the bar). */
+  elbow: number;
+  visibility?: number;
+  /** Hands down by the hips instead of on the bar. */
+  standing?: boolean;
+}
+
+/**
+ * Front-view pull-up frame. Hands are fixed on the bar; the shoulders hang
+ * below by the arm "reach" for the given elbow angle; the nose sits 0.12 above
+ * the shoulders, so with 0.12-long arm segments the chin clears the bar once
+ * the elbow is under ~60°.
+ */
+export function makeHang({ elbow, visibility = 0.95, standing = false }: HangSpec): Landmark[] {
+  const lm: Landmark[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.1 }));
+  const at = (x: number, y: number): Landmark => ({ x, y, z: 0, visibility });
+  const seg = 0.12;
+  const barY = 0.15;
+
+  for (const [s, dir] of [
+    [SIDES.left, 1],
+    [SIDES.right, -1],
+  ] as const) {
+    const shoulderX = 0.5 + dir * 0.08;
+    if (standing) {
+      const shoulderY = 0.35;
+      lm[s.shoulder] = at(shoulderX, shoulderY);
+      lm[s.elbow] = at(shoulderX, shoulderY + seg);
+      lm[s.wrist] = at(shoulderX, shoulderY + 2 * seg);
+      lm[s.hip] = at(shoulderX, shoulderY + 0.3);
+      lm[0] = at(0.5, shoulderY - 0.12);
+      continue;
+    }
+    // Shoulder–wrist distance for this elbow angle (two equal segments).
+    const reach = 2 * seg * Math.sin(rad(elbow) / 2);
+    const shoulderY = barY + reach;
+    // Elbow sticks out sideways so both segments keep their length.
+    const out = seg * Math.cos(rad(elbow) / 2);
+    lm[s.wrist] = at(shoulderX, barY);
+    lm[s.shoulder] = at(shoulderX, shoulderY);
+    lm[s.elbow] = at(shoulderX + dir * out, (barY + shoulderY) / 2);
+    lm[s.hip] = at(shoulderX, shoulderY + 0.3);
+    lm[0] = at(0.5, shoulderY - 0.12);
+  }
+  return lm;
+}
+
+/** Elbow angles for one pull-up: hang, pull to `top`, lower back to `bottom`. */
+export function pullUpElbows(top = 45, bottom = 170, frames = 12): number[] {
+  return [...Array(6).fill(bottom), ...ramp(bottom, top, frames), ...Array(4).fill(top), ...ramp(top, bottom, frames), ...Array(6).fill(bottom)];
+}
