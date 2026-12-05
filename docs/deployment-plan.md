@@ -100,7 +100,7 @@ Goal: landing → sign up → start → setup → live → review → summary �
 
 Design spec for every page: [screen-spec.md](screen-spec.md).
 
-- [ ] 5.1 Landing page `/`: what Cindy is, Start button. The live screen moves off `/`.
+- [x] 5.1 Landing page `/`: what Cindy is, how it works, Get started. The live screen (with test modes) moved to `/practice` for now. Sign in, Create account (with Confirm password) and Check your email restyled to match.
 - [ ] 5.2 Bottom nav, plus `(protected)` and `(session)` layouts.
 - [ ] 5.3 `/start`: pick Rx or Scaled, add a note → creates the workout (`setup`) → goes to setup.
 - [ ] 5.4 `/workouts/[id]/setup`: camera permission with a "video stays on this phone" note, framing check with skeleton overlay. Needs `src/lib/pose/framing.ts` (full body in view; bar in view for pull-ups).

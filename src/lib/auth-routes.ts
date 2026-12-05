@@ -9,6 +9,9 @@ export const PROTECTED_PREFIXES = ["/start", "/dashboard", "/history", "/account
 /** Pages only for guests. Signed-in users are sent on to AFTER_SIGN_IN. */
 export const GUEST_ONLY_PREFIXES = ["/login", "/signup"] as const;
 
+/** Guest-only pages matched exactly, never as a prefix (the landing page is `/`). */
+export const GUEST_ONLY_EXACT = ["/"] as const;
+
 export const SIGN_IN_PATH = "/login";
 export const AFTER_SIGN_IN = "/dashboard";
 
@@ -16,7 +19,8 @@ const matches = (path: string, prefixes: readonly string[]) =>
   prefixes.some((p) => path === p || path.startsWith(`${p}/`));
 
 export const isProtectedPath = (path: string) => matches(path, PROTECTED_PREFIXES);
-export const isGuestOnlyPath = (path: string) => matches(path, GUEST_ONLY_PREFIXES);
+export const isGuestOnlyPath = (path: string) =>
+  (GUEST_ONLY_EXACT as readonly string[]).includes(path) || matches(path, GUEST_ONLY_PREFIXES);
 
 /**
  * A `next=` redirect target, only if it stays on this site. Anything else

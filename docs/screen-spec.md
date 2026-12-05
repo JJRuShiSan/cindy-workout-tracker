@@ -100,8 +100,8 @@ The screens show these in plain words (each comes from the API as a code):
 
 ## 1. Landing — `/`
 
-**Status:** Placeholder role. Today `/` shows the live screen with test modes. In Phase 5 it becomes the landing page (5.1), and the live screen moves to `/workouts/[id]/live`.
-**Who:** Guests. ❓ Signed-in visitors go straight to the Dashboard, or see the landing page with "Go to dashboard".
+**Status:** Built (from the user's mockup). The old live screen with its test modes moved to `/practice` for now.
+**Who:** Guests. Signed-in visitors are redirected to the Dashboard.
 
 ### Content, top to bottom
 1. **Logo / wordmark:** "CindyTracker".

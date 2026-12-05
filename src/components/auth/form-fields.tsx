@@ -3,33 +3,41 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { useFormStatus } from "react-dom";
+import { buttonClass } from "@/components/button";
 import { cn } from "@/lib/utils";
 
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "className">;
 
 interface FieldProps extends InputProps {
   label: string;
-  /** Shown under the label (e.g. "Optional"). */
+  /** Short note on the right of the label (e.g. "Optional"). */
   note?: string;
+  /** Help under the field. An error replaces it. */
+  hint?: string;
   error?: string;
   /** Extra control inside the input box, on the right. */
   trailing?: ReactNode;
 }
 
-/** Labelled input with an inline error. 17px text so iOS doesn't zoom on focus. */
-export function TextField({ label, note, error, trailing, ...input }: FieldProps) {
+/**
+ * Labelled input for the dark (`night`) auth screens: label above, field,
+ * then hint or error under it. 17px text so iOS doesn't zoom on focus.
+ */
+export function TextField({ label, note, hint, error, trailing, ...input }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
   const noteId = `${id}-note`;
-  const describedBy = [note && noteId, error && errorId].filter(Boolean).join(" ") || undefined;
+  const hintId = `${id}-hint`;
+  const below = error ? errorId : hint ? hintId : undefined;
+  const describedBy = [note && noteId, below].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-baseline justify-between text-sm">
-        <label htmlFor={id} className="font-medium text-ink">
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={id} className="text-[15px] font-medium text-surface">
           {label}
         </label>
         {note && (
-          <span id={noteId} className="font-light text-muted">
+          <span id={noteId} className="text-[14px] font-light text-night-muted">
             {note}
           </span>
         )}
@@ -40,20 +48,26 @@ export function TextField({ label, note, error, trailing, ...input }: FieldProps
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "h-14 w-full rounded-2xl border bg-surface px-4 text-[17px] text-ink-strong outline-none transition",
-            "placeholder:font-light placeholder:text-muted/70",
-            "focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30",
-            error ? "border-danger" : "border-line",
+            "h-14 w-full rounded-2xl bg-surface px-4 text-[17px] text-ink-strong outline-none transition motion-reduce:transition-none",
+            "placeholder:font-light placeholder:text-muted",
+            error ? "ring-2 ring-danger-on-night" : undefined,
+            "focus-visible:ring-2 focus-visible:ring-accent",
             trailing ? "pr-14" : undefined,
           )}
           {...input}
         />
         {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
       </div>
-      {error && (
-        <p id={errorId} className="text-sm text-danger">
+      {error ? (
+        <p id={errorId} className="text-[14px] font-medium text-danger-on-night">
           {error}
         </p>
+      ) : (
+        hint && (
+          <p id={hintId} className="text-[14px] font-light text-night-muted">
+            {hint}
+          </p>
+        )
       )}
     </div>
   );
@@ -70,7 +84,7 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label="Show password"
+          aria-label={`Show ${props.label.toLowerCase()}`}
           aria-pressed={visible}
           className="grid size-12 place-items-center rounded-xl text-muted active:bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
@@ -81,15 +95,11 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
   );
 }
 
-/** Primary submit button; shows `pendingLabel` while the action runs. */
+/** Primary submit button (shared button look, on `night`); shows `pendingLabel` while the action runs. */
 export function SubmitButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="flex h-16 w-full items-center justify-center rounded-[20px] bg-accent text-lg font-bold tracking-[-0.01em] text-ink-strong transition active:scale-[.98] active:bg-accent-pressed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper motion-reduce:active:scale-100"
-    >
+    <button type="submit" disabled={pending} className={buttonClass("primary", "night")}>
       {pending ? pendingLabel : children}
     </button>
   );

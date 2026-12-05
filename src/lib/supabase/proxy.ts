@@ -8,7 +8,8 @@ import { supabaseConfig } from "./config";
  * middleware) on every request:
  * 1. Refreshes the Supabase session and writes the new auth cookies.
  * 2. Sends guests away from protected pages to /login?next=…, and signed-in
- *    users away from /login and /signup.
+ *    users away from guest-only pages (the landing page, /login, /signup) to
+ *    the dashboard. Both lists live in src/lib/auth-routes.ts.
  *
  * API routes are never redirected here; they answer 401 themselves.
  */
