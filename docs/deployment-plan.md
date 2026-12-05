@@ -98,6 +98,8 @@ Still to do: reps waiting to be sent while offline are lost if the page is refre
 
 Goal: landing → sign up → start → setup → live → review → summary → dashboard and history.
 
+Design spec for every page: [screen-spec.md](screen-spec.md).
+
 - [ ] 5.1 Landing page `/`: what Cindy is, Start button. The live screen moves off `/`.
 - [ ] 5.2 Bottom nav, plus `(protected)` and `(session)` layouts.
 - [ ] 5.3 `/start`: pick Rx or Scaled, add a note → creates the workout (`setup`) → goes to setup.
