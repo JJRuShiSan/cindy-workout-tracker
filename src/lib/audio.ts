@@ -1,6 +1,6 @@
 /** Beeps (Web Audio API) + spoken cues (speechSynthesis). Browser only, best effort. */
 
-export type Cue = "rep" | "no_rep" | "one_minute" | "ten_seconds" | "time";
+export type Cue = "rep" | "no_rep" | "one_minute" | "ten_seconds" | "time" | "tick" | "go";
 
 let ctx: AudioContext | null = null;
 
@@ -53,6 +53,12 @@ export function playCue(cue: Cue, options: { sound: boolean; speech?: string }):
     case "ten_seconds":
       tone(988, 150);
       tone(988, 150, 220);
+      break;
+    case "tick":
+      tone(660, 60, 0, 0.18);
+      break;
+    case "go":
+      tone(988, 350);
       break;
     case "time":
       tone(523, 200);

@@ -1,7 +1,7 @@
 import { Play } from "lucide-react";
 import Link from "next/link";
 import { ROUND, TIME_CAP_SECONDS } from "@/lib/cindy";
-import { LEVEL_LABEL } from "@/lib/workout-labels";
+// import { LEVEL_LABEL } from "@/lib/workout-labels";
 import { cn } from "@/lib/utils";
 import { Eyebrow, TileFooter, tileClass } from "./tile";
 
@@ -36,7 +36,7 @@ export function StartTile({ firstTime }: { firstTime: boolean }) {
         ))}
       </span>
       <TileFooter className="pt-3.5">
-        Choose {LEVEL_LABEL.rx} or {LEVEL_LABEL.scaled}, then set up your camera
+        Just set up your camera!
       </TileFooter>
     </Link>
   );

@@ -1,9 +1,9 @@
-import { Placeholder } from "@/components/placeholder";
+import type { Metadata } from "next";
+import { StartScreen } from "@/components/start/start-screen";
 
+export const metadata: Metadata = { title: "Start Cindy" };
+
+/** Start + camera setup on one screen (full screen, its own navbar with the workout tabs). */
 export default function StartPage() {
-  return (
-    <main className="mx-auto max-w-lg px-6">
-      <Placeholder title="Start Cindy" todo="pick Standard or Modified, add a note, start the setup check" />
-    </main>
-  );
+  return <StartScreen />;
 }

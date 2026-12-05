@@ -2,7 +2,7 @@
 
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
 import { useHideOnScroll } from "@/hooks/use-hide-on-scroll";
 import { useWorkouts } from "@/hooks/use-workouts";
@@ -20,10 +20,16 @@ const BAR_PX = 64;
  *
  * The menu is a disclosure (a button that shows a list of links), not an ARIA
  * menu: Escape or tapping outside closes it and focus goes back to the button.
+ *
+ * With `center` (the start screen's workout tabs) the bar is compact: logo
+ * mark without the wordmark, and an icon-only Menu button, so the tabs fit on
+ * a 360 px phone. Without `scrollerRef` it never hides.
  */
-export function TopNav({ scrollerRef }: { scrollerRef: RefObject<HTMLElement | null> }) {
+export function TopNav({ scrollerRef, center }: { scrollerRef?: RefObject<HTMLElement | null>; center?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const { hidden, show } = useHideOnScroll(scrollerRef, BAR_PX);
+  const noScroller = useRef<HTMLElement>(null);
+  const { hidden, show } = useHideOnScroll(scrollerRef ?? noScroller, BAR_PX);
+  const compact = center !== undefined;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
   const menuId = useId();
@@ -53,30 +59,33 @@ export function TopNav({ scrollerRef }: { scrollerRef: RefObject<HTMLElement | n
         hidden && !open && "-translate-y-full",
       )}
     >
-      <div className="flex h-16 items-center justify-between pl-4 pr-3">
+      <div className={cn("flex h-16 items-center justify-between", compact ? "gap-2 px-3" : "pl-4 pr-3")}>
         <Link
           href="/dashboard"
           aria-label="CindyTracker, go to Dashboard"
           className="flex min-h-11 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night"
         >
           <LogoMark size="sm" />
-          <Wordmark className="text-xl" />
+          {compact ? null : <Wordmark className="text-xl" />}
         </Link>
+        {compact ? <div className="flex min-w-0 flex-1 justify-center">{center}</div> : null}
         <button
           ref={buttonRef}
           type="button"
           aria-expanded={open}
           aria-controls={menuId}
+          aria-label={compact ? (open ? "Close menu" : "Menu") : undefined}
           onClick={() => setOpen((v) => !v)}
           className={cn(
-            "flex h-11 items-center gap-2 rounded-full pl-4 pr-3.5 text-[15px] font-medium",
+            "flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-medium",
+            compact ? "w-11 justify-center" : "pl-4 pr-3.5",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night focus-visible:ring-offset-2 focus-visible:ring-offset-night",
             open
               ? "bg-surface text-ink-strong"
               : "text-surface ring-[1.5px] ring-inset ring-white/25 active:bg-white/10",
           )}
         >
-          {open ? "Close" : "Menu"}
+          {compact ? null : open ? "Close" : "Menu"}
           {open ? <X size={20} strokeWidth={2.25} aria-hidden /> : <Menu size={20} strokeWidth={2.25} aria-hidden />}
         </button>
       </div>

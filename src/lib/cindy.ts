@@ -95,3 +95,6 @@ function assertReps(totalReps: number): void {
 
 /** Countdown warnings (seconds left). */
 export const WARNING_SECONDS = { oneMinute: 60, final: 10 } as const;
+
+/** Seconds between pressing Start and the clock starting: time to walk to the bar. */
+export const GET_READY_SECONDS = 10;

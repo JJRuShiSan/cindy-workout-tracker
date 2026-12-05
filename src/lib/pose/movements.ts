@@ -162,3 +162,25 @@ export const SQUAT: SquatConfig = {
 
 /** Movements with working detection. */
 export const DETECTABLE_MOVEMENTS: readonly Movement[] = ["push_up", "pull_up", "squat"];
+
+export interface FramingConfig {
+  /** Minimum visibility (0–1) for a landmark to count as seen. */
+  minVisibility: number;
+  /** A seen landmark must sit at least this far (fraction of the frame) inside every edge. */
+  edgeMargin: number;
+  /** Nose-to-ankle height (fraction of the frame) above which the phone is too close. */
+  maxBodyHeight: number;
+  /** Hands must be above the nose by this many shoulder-to-hip lengths to count as reaching the bar. */
+  handsAboveNose: number;
+  /** Frames a new result must hold before it shows, so the checks don't flicker. */
+  stableFrames: number;
+}
+
+/** "Is the whole body (and the bar) in view?" on the start screen. */
+export const FRAMING: FramingConfig = {
+  minVisibility: 0.5,
+  edgeMargin: 0.01,
+  maxBodyHeight: 0.92,
+  handsAboveNose: 0.15,
+  stableFrames: 6,
+};

@@ -95,7 +95,7 @@ function OpenWorkoutItem({ workout, onNavigate }: { workout: WorkoutDto; onNavig
   const { startedAtMs } = useWorkout(workout.id);
   const { secondsLeft, isOver } = useCountdown(startedAtMs, workout.timeCapSeconds);
   const live = workout.status === "in_progress";
-  const href = live ? `/workouts/${workout.id}/live` : `/workouts/${workout.id}/setup`;
+  const href = live ? `/workouts/${workout.id}/live` : "/start";
 
   return (
     <li>
