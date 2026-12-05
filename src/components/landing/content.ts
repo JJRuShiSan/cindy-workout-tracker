@@ -14,7 +14,7 @@ const EXAMPLE_TOTAL_REPS = 14 * ROUND_REPS + 12;
 const example = toScore(EXAMPLE_TOTAL_REPS);
 
 export const WHAT_IS_CINDY = {
-  format: { label: "Format", value: `${TIME_CAP_SECONDS / 60}-minute AMRAP`, detail: "As many rounds as possible" },
+  format: { label: "Format", value: `${TIME_CAP_SECONDS / 60} minutes`, detail: "As many rounds as you can" },
   round: {
     label: "One round",
     steps: ROUND.map((step) => `${step.reps} ${step.label.toLowerCase()}`),

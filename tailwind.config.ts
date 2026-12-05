@@ -25,7 +25,7 @@ const config: Config = {
         },
         camera: "#1A151B",
         // States.
-        success: { DEFAULT: "#2F7D4F", tint: "#E3F1E8" },
+        success: { DEFAULT: "#2F7D4F", tint: "#E3F1E8", text: "#276B43" }, // text: small text on the tint (5.5:1)
         danger: { DEFAULT: "#B42318", tint: "#FBE9E6", "on-night": "#FDA29B" }, // on-night: field errors on `night` (7.3:1)
       },
       fontFamily: {
@@ -41,10 +41,12 @@ const config: Config = {
       keyframes: {
         pop: { "0%,100%": { transform: "scale(1)" }, "40%": { transform: "scale(1.08)" } },
         blink: { "0%,100%": { opacity: "1" }, "50%": { opacity: "0.45" } },
+        drop: { from: { opacity: "0", transform: "translateY(-6px) scale(.98)" }, to: { opacity: "1", transform: "none" } },
       },
       animation: {
         pop: "pop 300ms ease-out",
         blink: "blink 1s ease-in-out infinite",
+        drop: "drop 160ms ease-out",
       },
     },
   },

@@ -21,7 +21,7 @@ Dashboard ──► Start ──► Setup ──► Live ──► Review ──
    ▲                      │         │
    │                      └─ Cancel ┴─ Abandon ──► Dashboard
    │
-Bottom nav: Dashboard · History · Account
+Top navbar menu: Dashboard · Start Cindy · History · Account · Sign out
 ```
 
 ### 0.2 Device and frame
@@ -29,7 +29,7 @@ Bottom nav: Dashboard · History · Account
 - **Phone first.** Designs at 390 × 844 (iPhone 14/15). Also check 360 × 740 (small Android) and 430 × 932 (large iPhone).
 - **On desktop** (≥ 600 px wide) the app is shown inside a phone frame (`PhoneFrame`), centred on a `backdrop` background. No separate desktop layout is needed.
 - **The page never scrolls sideways.** Long lists (history, review) scroll vertically inside the page.
-- **Safe areas:** respect the notch and home bar (`viewport-fit=cover`). Leave room under the bottom nav for the home indicator.
+- **Safe areas:** respect the notch and home bar (`viewport-fit=cover`). Leave room at the bottom for the home indicator.
 - **Short screens:** the code has `short` (≤ 720 px tall) and `tiny` (≤ 580 px) breakpoints for tightening spacing.
 - **Orientation** ❓: the README asks for a landscape live screen, but today's build is portrait with a "Turn your phone upright" message when turned sideways (Phase 6.5 decides). Design the live screen in **portrait**, and show what you'd do in landscape if you want it.
 
@@ -47,7 +47,7 @@ Bottom nav: Dashboard · History · Account
 | `muted` | #5A4C43 | Secondary text |
 | `accent` | #BF6B35 | Primary buttons, highlights (pressed: #93532D; accent text: #93532D) |
 | `camera` | #1A151B | Camera area background |
-| `success` | #2F7D4F (tint #E3F1E8) | Counted rep, framing OK, PR |
+| `success` | #2F7D4F (tint #E3F1E8; text on the tint: `success-text` #276B43, 5.5:1) | Counted rep, framing OK, best score |
 | `danger` | #B42318 (tint #FBE9E6) | No rep, errors, abandon, final 10 seconds |
 
 - **Font:** Helvetica Neue (Tailwind `font-sans`), weights 300, 400, 500 and 700, chosen per element. Android and Windows fall back to Arial unless the font is self-hosted (needs a licence).
@@ -55,16 +55,13 @@ Bottom nav: Dashboard · History · Account
 - **Touch targets:** at least 44 × 44 px, and 64 px or more on the live screen.
 - **No hover-only interactions.** Every button needs a visible pressed state and a visible keyboard focus ring.
 
-### 0.4 Bottom nav
+### 0.4 Top navbar
 
-- Shown on: Dashboard, History, Account, and the Review and Summary screens (❓ or hide it there to keep people in the flow).
-- Hidden on: Landing, sign-in pages, Start (❓), Setup and Live.
-- Three tabs, each with an icon and a label (lucide-react icons are already installed):
-  1. **Home** → `/dashboard`
-  2. **History** → `/history`
-  3. **Account** → `/account`
-- Active tab: filled icon or accent colour, plus `aria-current="page"`.
-- ❓ A centre "Start" button in the nav, or keep Start on the dashboard only.
+- Shown on: Dashboard, Start, History, Account, Review and Summary (`AppShell`). Hidden on: Landing, sign-in pages, Setup and Live.
+- Dark (`night`) bar: logo and wordmark on the left (tap → Dashboard), a **Menu** button on the right.
+- Hides after 12 px of scrolling down (once past the bar's height) and comes back after 12 px of scrolling up. Always shown near the top, while the menu is open, while focus is in it, and never hides with reduced motion.
+- **Menu** (a disclosure, not an ARIA menu): name and email, then **Dashboard · Start Cindy · History · Account**, then **Sign out** (no confirm). While a workout is open, Start Cindy becomes **Resume workout · 12:41 left** (or **Continue setup**). Current page: `sunken` background, bold, accent bar, `aria-current="page"`. Escape or tapping outside closes it and returns focus to the button.
+- **Words on screen:** never gym jargon. Rx → **Standard**, Scaled → **Modified**, PR → **best score**, AMRAP → "as many rounds as you can" (`src/lib/workout-labels.ts`).
 
 ### 0.5 Patterns used on many screens
 
@@ -75,10 +72,10 @@ Bottom nav: Dashboard · History · Account
 | Error | A load fails | Short message ("Couldn't load your workouts.") plus a **Try again** button |
 | Offline | The phone has no connection | A slim banner: "You're offline. Reps are saved when you're back online." |
 | Signed out | The session expires | Redirect to Sign in, then back to the same page |
-| Toast | A quick result ("Name saved", "Couldn't save that rep") | Small bar above the bottom nav, gone after ~3 s |
+| Toast | A quick result ("Name saved", "Couldn't save that rep") | Small bar at the bottom of the screen, gone after ~3 s |
 | Confirm sheet | Destructive actions (abandon, sign out ❓) | Bottom sheet with title, one sentence, a danger button and Cancel. It exists already (`ConfirmSheet`). |
 | Score | Anywhere a score appears | Always `rounds+reps` (e.g. `14+12`), with "rounds · reps" spelled out where there's space. `ScoreBadge` exists. |
-| Rx / Scaled tag | Next to every score | Small pill: "Rx" or "Scaled" |
+| Level tag | Next to every score | Small pill: "Standard" or "Modified" |
 | Dates | Lists and headers | "Today", "Yesterday", or "Fri 5 Dec". Times as "6:42 pm". Use the phone's locale. |
 
 ### 0.6 Error messages from the server
@@ -108,7 +105,7 @@ The screens show these in plain words (each comes from the API as a code):
 2. **Headline:** what it does in one line, e.g. "Your phone counts your Cindy."
 3. **Subline:** "Prop it up, press start, do the work. Pull-ups, push-ups and squats are counted on your phone."
 4. **What Cindy is:** a small card or table:
-   - 20-minute AMRAP (as many rounds as possible).
+   - 20 minutes, as many rounds as you can.
    - One round = 5 pull-ups → 10 push-ups → 15 air squats (30 reps).
    - Score = rounds + extra reps, e.g. `14+12`.
 5. **How it works:** 3 steps with icons:
@@ -121,7 +118,7 @@ The screens show these in plain words (each comes from the API as a code):
 9. ❓ An illustration or animation of the three movements.
 
 ### States
-- None beyond the static page. No bottom nav.
+- None beyond the static page. No navbar.
 
 ---
 
@@ -203,46 +200,43 @@ The screens show these in plain words (each comes from the API as a code):
 
 ## 5. Dashboard — `/dashboard`
 
-**Status:** Placeholder. **Bottom nav:** yes (Home).
+**Status:** Built. **Navbar:** yes.
 **Data:** `useSessionUser()` → `displayName`, `email`. `useWorkoutStats()` → `prs.rx`, `prs.scaled`, `trend`, `completedCount`. `useWorkouts({ limit: 5 })` → recent attempts (`status`, `scaling`, `score`, `startedAt`, `createdAt`).
 
 ### Content, top to bottom
-1. **Greeting:** "Hi, {displayName}" (or "Hi there" with no name). ❓ The date under it.
-2. **Workout in progress banner** (only when a recent workout has `status: in_progress`):
-   - "Workout in progress · {time left} left" (time from `startedAt`).
-   - **Resume** → `/workouts/[id]/live`.
-   - If the 20:00 is already over: "Your last workout ran out of time" + **Finish and review**.
-3. **Unfinished setup banner** (❓, when a recent workout is still `setup`): "You started setting up a workout" + **Continue** → setup, or **Discard** (abandon).
-4. **Start button:** big primary **Start Cindy** → `/start`. Disabled ❓ while a workout is in progress.
-5. **Personal records:** two cards side by side:
-   - **Rx:** score from `prs.rx.score` (e.g. `14+12`, big), the date from `prs.rx.startedAt`, and a tap target → that workout's summary.
-   - **Scaled:** the same from `prs.scaled`.
-   - Empty card: "No Rx score yet" / "No Scaled score yet".
-6. **Last attempt:** one row: date, Rx/Scaled tag, score, and "vs. PR" (e.g. "2 reps off your PR" or "New PR!"). Tap → summary.
-7. **Progress chart** (❓, could live on History instead): total reps per completed attempt from `trend`, coloured by Rx / Scaled, with the PR marked.
-8. **Count:** "{completedCount} Cindys completed".
+1. **Greeting:** "Hi, {displayName}." (or "Hi there."), and the date, or "Ready for your first Cindy?" for new users.
+2. **Start tile** (copper, full width) → `/start`. Replaced by the **open workout tile** while a workout is open:
+   - Running: live countdown "12:41 left of 20:00", time bar, score so far, start time. **Resume workout** → live; **Abandon workout** (confirm sheet).
+   - Time ran out: "Your workout ran out of time", score so far, **Finish and review** (finish, then review); Abandon.
+   - Still in `setup`: "Camera setup not finished", **Continue setup** → setup; **Discard this workout** (confirm sheet).
+3. **Last workout** (full width, → its summary): score, level tag, and a ring with the score as a share of the best score at the same level ("90% of your best", "44 reps short of your best Standard score, 15+4"). A new best shows a green full ring and "New best score"; a tie says "Matched".
+4. **Best Standard** and **Best Modified** (half width each, → that summary). Empty: dashed card "No Modified score yet / Choose Modified when you start."
+5. **History** (full width, → `/history`): "{completedCount} Cindys completed".
+6. Privacy line: "Video never leaves your phone. Only your rep counts are saved."
+
+The progress chart lives on History (❓6 settled).
 
 ### States
-- **Brand new (no workouts):** hide PR cards and the chart. Show a welcome card instead: "Your first Cindy" + a short "how to set up your phone" tip + **Start Cindy**.
-- **Loading:** skeleton cards.
-- **Error:** see §0.5.
+- **Brand new (no completed workouts):** "Your first Cindy" start tile plus a "Before you start" tips card (not a button). No score tiles.
+- **Loading:** skeletons shaped like the greeting and tiles.
+- **Scores fail to load:** one error card with **Try again**; the Start tile still works.
 
 ---
 
 ## 6. Start — `/start`
 
-**Status:** Placeholder. **Bottom nav:** ❓ (suggest hidden; show a back arrow to the Dashboard).
+**Status:** Placeholder. **Navbar:** yes.
 **Data:** `useCreateWorkout()`.
 
 ### Content
 1. **Back** arrow → Dashboard.
 2. **Title:** "Start Cindy".
-3. **The workout:** a small card: "20:00 AMRAP · 5 pull-ups · 10 push-ups · 15 air squats".
-4. **Scaling choice** (radio cards, required, default Rx):
-   - **Rx:** "As written: strict or kipping pull-ups, full push-ups, air squats."
-   - **Scaled:** "Any changes, e.g. ring rows or knee push-ups."
+3. **The workout:** a small card: "20 minutes, as many rounds as you can · 5 pull-ups · 10 push-ups · 15 air squats".
+4. **Level choice** (radio cards, required, default Standard):
+   - **Standard:** "Every move as written: strict or kipping pull-ups, full push-ups, air squats."
+   - **Modified:** "Easier versions, e.g. ring rows or knee push-ups."
    - (Radix RadioGroup is installed for this.)
-5. **Note field** (optional, up to 280 characters, with a counter): placeholder "e.g. ring rows instead of pull-ups". ❓ Show it only when Scaled is picked.
+5. **Note field** (optional, up to 280 characters, with a counter): placeholder "e.g. ring rows instead of pull-ups". ❓ Show it only when Modified is picked.
 6. **Primary button:** **Next: set up camera**. While sending: "Getting ready…".
    - Creates the workout (status `setup`) → `/workouts/[id]/setup`.
 7. **Privacy line:** "Next, we'll ask to use your camera. Video stays on this phone."
@@ -255,7 +249,7 @@ The screens show these in plain words (each comes from the API as a code):
 
 ## 7. Setup (camera check) — `/workouts/[id]/setup`
 
-**Status:** Placeholder (the camera and skeleton overlay already work on today's live screen). **Bottom nav:** no. **Screen stays awake.**
+**Status:** Placeholder (the camera and skeleton overlay already work on today's live screen). **Navbar:** no. **Screen stays awake.**
 **Data:** `useWorkout(id)` → `scaling`, `status`. Device hooks: camera, pose landmarks, framing check (`ok`, or `no_person` / `partial_body` / `bar_not_visible` / `too_close`). This is the **only screen that asks for the camera.**
 
 ### Step A — Before camera permission
@@ -303,13 +297,13 @@ The screens show these in plain words (each comes from the API as a code):
 
 ## 8. Live — `/workouts/[id]/live`
 
-**Status:** Built as a standalone screen at `/` (to be moved here and connected to the server). **Bottom nav:** no. **Screen stays awake.** Must be readable from **3 m**.
+**Status:** Built as a standalone screen at `/` (to be moved here and connected to the server). **Navbar:** no. **Screen stays awake.** Must be readable from **3 m**.
 **Data:** `useWorkout(id)` → `startedAtMs`, `timeCapSeconds`, `totalReps`, `score`, `reps`. `useCountdown(startedAtMs, timeCapSeconds)` → `secondsLeft`, `isOver`. `nextMovement(totalReps)` → `movement`, `label`, `repsIntoSet`, `repsRemaining`, `round`. `useLogRep(id)` → `logRep({ source, confidence })`. `useVoidRep(id)` → `undoLast()`.
 
 ### Layout, top to bottom (portrait)
 1. **Top bar** (small, out of the way):
    - **Menu (⋯)** → sheet with: **Finish early**, **Abandon workout** (danger), **Sound on/off**, **Camera on/off** ❓.
-   - **Rx / Scaled tag.**
+   - **Standard / Modified tag.**
    - **Connection dot** ❓: grey when offline, with "Saving later" text.
 2. **Countdown** (very large): `19:42`, plus a thin **time progress bar** (`TimeProgress` exists).
    - Normal: ink.
@@ -359,7 +353,7 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
 
 ## 9. Review — `/workouts/[id]/review`
 
-**Status:** Placeholder. **Bottom nav:** ❓ (suggest hidden, with a clear **Done** button).
+**Status:** Placeholder. **Navbar:** yes, with a clear **Done** button.
 **Data:** `useWorkout(id)` → `reps` (every rep: `movement`, `source` camera/manual, `confidence`, `performedAt`, `voidedAt`, `voidedReason`), `totalReps`, `score`, `startedAt`. `useVoidRep(id)` → `voidRep({ clientEventId, reason: "review" })`.
 
 ### Content
@@ -386,16 +380,16 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
 
 ## 10. Summary — `/workouts/[id]/summary`
 
-**Status:** Placeholder. **Bottom nav:** yes ❓.
+**Status:** Placeholder. **Navbar:** yes.
 **Data:** `useWorkout(id)` → `score`, `totalReps`, `scaling`, `notes`, `startedAt`, `endedAt`, `reps`. `useWorkoutStats()` → `prs` for comparison. `roundSplits()` from `cindy.ts` (built in Phase 5) → seconds per completed round.
 
 ### Content
-1. **Header:** "Cindy · Rx" (or Scaled) and the date, e.g. "Fri 5 Dec · 6:42 pm".
+1. **Header:** "Cindy · Standard" (or Modified) and the date, e.g. "Fri 5 Dec · 6:42 pm".
 2. **Score hero:** very large `14+12`, with "14 rounds · 12 reps" under it.
-3. **PR badge:**
-   - New PR: "🏆 New Rx PR!" (success colour). ❓ A confetti moment.
-   - Otherwise: "Your Rx PR is 15+3 · 21 reps more" or "Matched your PR".
-   - First attempt: "Your first Rx Cindy!"
+3. **Best-score badge:**
+   - New best: "🏆 New best Standard score!" (success colour). ❓ A confetti moment.
+   - Otherwise: "Your best Standard score is 15+3 · 21 reps more" or "Matched your best score".
+   - First attempt: "Your first Standard Cindy!"
 4. **Stats row:** total reps (432) · pull-ups / push-ups / squats counted · time (20:00, or "Finished early at 17:05").
 5. **Round splits:** a list or small bar chart: "Round 1 · 1:12", "Round 2 · 1:19" …, with the fastest and slowest marked. The last, unfinished round shows its partial reps.
 6. **Camera vs. hand:** "418 by camera · 14 by hand · 6 removed".
@@ -403,21 +397,21 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
 8. **Buttons:** **Back to home** (primary) → Dashboard. **Review reps** → Review. ❓ **Share** (an image of the score).
 
 ### States
-- Abandoned workout: "Abandoned · not counted" instead of the PR badge. ❓ Should abandoned workouts have a summary at all?
+- Abandoned workout: "Abandoned · not counted" instead of the best-score badge. ❓ Should abandoned workouts have a summary at all?
 
 ---
 
 ## 11. History — `/history`
 
-**Status:** Placeholder. **Bottom nav:** yes (History).
+**Status:** Placeholder. **Navbar:** yes.
 **Data:** `useWorkouts()` → every workout (`status`, `scaling`, `score`, `totalReps`, `notes`, `startedAt`, `createdAt`), newest first, up to 100. `useWorkoutStats()` → `prs` (to highlight the best), `trend` (chart).
 
 ### Content
 1. **Title:** "History".
-2. **Filter chips:** All · Rx · Scaled. ❓ "Show abandoned" toggle (hidden by default).
+2. **Filter chips:** All · Standard · Modified. ❓ "Show abandoned" toggle (hidden by default).
 3. **Progress chart** (if it's not on the Dashboard): reps per attempt over time.
 4. **List**, grouped by month ("December 2026"):
-   - Each row: date, Rx/Scaled tag, score (`14+12`), and a **🏆 PR** badge on the best one in each category.
+   - Each row: date, Standard/Modified tag, score (`14+12`), and a **🏆 Best** badge on the best one in each category.
    - Note preview (one line, muted) if there's a note.
    - Abandoned rows (if shown): faded, labelled "Abandoned".
    - In progress: "In progress" tag + **Resume**.
@@ -432,7 +426,7 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
 
 ## 12. Account — `/account`
 
-**Status:** Placeholder (shows the email and a sign-out button). **Bottom nav:** yes (Account).
+**Status:** Placeholder (shows the email and a sign-out button). **Navbar:** yes.
 **Data:** `useSessionUser()` → `displayName`, `email`, `createdAt`. `useUpdateProfile()` → save the name. Sound setting: kept on this phone (Zustand store), not on the server.
 
 ### Content
@@ -444,7 +438,7 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
 3. **Workout settings:**
    - **Sound cues:** on/off switch ("Beeps and spoken cues during the workout").
    - ❓ **Countdown before start** (3-2-1) on/off.
-   - ❓ **Default scaling** (Rx / Scaled).
+   - ❓ **Default level** (Standard / Modified).
 4. **Camera tips:** link to a short guide on placement ❓.
 5. **Privacy:** "Video never leaves your phone. We store your account, your workouts and each rep's time and movement."
 6. **Sign out** button → confirm ❓ → `/login`.
@@ -476,13 +470,13 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
 
 1. Portrait or landscape live screen (§0.2, Phase 6.5).
 2. Where the test modes go (§8).
-3. Centre Start button in the bottom nav, or Start on the Dashboard only (§0.4).
-4. Bottom nav on Start, Review and Summary (§0.4).
+3. ~~Centre Start button in the bottom nav~~ Settled: no bottom nav; Start is the Dashboard's first tile and a menu item (§0.4).
+4. ~~Bottom nav on Start, Review and Summary~~ Settled: the top navbar shows on all of them (§0.4).
 5. A 3-2-1 countdown before the clock starts (§7).
 6. Progress chart on the Dashboard or on History (§5, §11).
 7. The low-confidence threshold on Review (§9).
 8. Confirm before removing a rep on Review, and before signing out (§9, §12).
-9. Note field only for Scaled, or always (§6).
+9. Note field only for Modified, or always (§6).
 10. Summary page for abandoned workouts (§10).
 11. "Start anyway" when the framing check fails (§7).
 12. Signed-in visitors on the Landing page (§1).

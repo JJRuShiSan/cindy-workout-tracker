@@ -120,19 +120,19 @@ cindy-tracker/
 │   │   │   ├── signup/                     incl. signup/confirm (check-your-email screen)
 │   │   │   └── actions.ts                  "use server" — Supabase auth SDK direct (the only exception)
 │   │   ├── (protected)/                    Auth-guarded — middleware redirects guests
-│   │   │   ├── start/                      Pick Rx/Scaled, add a note, start the setup check
-│   │   │   ├── dashboard/                  PRs, last attempt, "Start Cindy" button
+│   │   │   ├── start/                      Pick Standard or Modified, add a note, start the setup check
+│   │   │   ├── dashboard/                  Board of tiles: Start / open workout, last workout, best scores, history
 │   │   │   ├── history/                    All attempts for the signed-in user
 │   │   │   └── account/
 │   │   ├── workouts/[workoutId]/
 │   │   │   ├── layout.tsx                  Passthrough — no data fetch
-│   │   │   ├── (live)/                     Full-screen, no bottom nav
+│   │   │   ├── (live)/                     Full-screen, no navbar
 │   │   │   │   ├── setup/                  Camera permission + framing check (skeleton overlay)
 │   │   │   │   └── live/                   Camera feed + skeleton, countdown, current movement, rep count
-│   │   │   └── (session)/                  Pages with bottom nav
-│   │   │       ├── layout.tsx              BottomNav wrapper
+│   │   │   └── (session)/                  Pages with the top navbar
+│   │   │       ├── layout.tsx              AppShell (top navbar)
 │   │   │       ├── review/                 Check the count: list reps, void or add, flag low confidence
-│   │   │       └── summary/                Score, round splits, camera vs manual, PR comparison
+│   │   │       └── summary/                Score, round splits, camera vs manual, best-score comparison
 │   │   └── api/                            All HTTP endpoints — thin: auth + Zod + delegate
 │   │       ├── auth/                       callback (PKCE) + confirm (email token-hash verify)
 │   │       ├── workouts/                   GET list · POST create workout
@@ -349,7 +349,8 @@ This is a **mobile-first web app**, running on a phone propped up 2–3 metres a
 - Sound cues carry the important information, because you won't be looking at the screen during a push-up.
 - Keep the screen awake during setup and the live workout (Screen Wake Lock API).
 - The manual `+1` / `−1` buttons are large but sit at the screen edges, away from where a body moves past.
-- Bottom nav is the primary navigation outside the live screens. Do not replace it with sidebars or top-heavy layouts.
+- The top navbar is the primary navigation outside the setup and live screens: logo on the left, a Menu button on the right. It hides when scrolling down and comes back when scrolling up. No bottom nav, no sidebars.
+- Use everyday words on screen, not gym jargon: **Standard** (Rx) and **Modified** (Scaled), "best score" (PR), "as many rounds as you can" (AMRAP). The API and database keep `rx` / `scaled`.
 - Avoid hover-only interactions — use tap/press states.
 - Desktop layout is a nice-to-have, not a requirement (though a laptop webcam is a supported camera).
 

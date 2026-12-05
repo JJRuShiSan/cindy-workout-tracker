@@ -101,13 +101,13 @@ Goal: landing → sign up → start → setup → live → review → summary �
 Design spec for every page: [screen-spec.md](screen-spec.md).
 
 - [x] 5.1 Landing page `/`: what Cindy is, how it works, Get started. The live screen (with test modes) moved to `/practice` for now. Sign in, Create account (with Confirm password) and Check your email restyled to match.
-- [ ] 5.2 Bottom nav, plus `(protected)` and `(session)` layouts.
-- [ ] 5.3 `/start`: pick Rx or Scaled, add a note → creates the workout (`setup`) → goes to setup.
+- [x] 5.2 Top navbar (hides on scroll, Menu dropdown) replacing the bottom nav, in the `(protected)` and `(session)` layouts. Dashboard built: Start or open workout, last workout vs best, best scores, history. Screens say Standard / Modified instead of Rx / Scaled.
+- [ ] 5.3 `/start`: pick Standard or Modified, add a note → creates the workout (`setup`) → goes to setup.
 - [ ] 5.4 `/workouts/[id]/setup`: camera permission with a "video stays on this phone" note, framing check with skeleton overlay. Needs `src/lib/pose/framing.ts` (full body in view; bar in view for pull-ups).
 - [ ] 5.5 `/workouts/[id]/live`: reuse the current live screen, connected to the server. The clock comes from the server's `started_at`, reps are posted through `use-log-rep`, and a refresh keeps the clock and count.
 - [ ] 5.6 `/workouts/[id]/review`: list every rep, void reps (from the end, so the order stays valid), flag low-confidence reps.
-- [ ] 5.7 `/workouts/[id]/summary`: score, round splits (implement `roundSplits` in `cindy.ts` with a test), camera vs. manual counts, PR comparison.
-- [ ] 5.8 `/dashboard`: PRs (Rx and Scaled), last attempt, Start button.
+- [ ] 5.7 `/workouts/[id]/summary`: score, round splits (implement `roundSplits` in `cindy.ts` with a test), camera vs. manual counts, best-score comparison.
+- [x] 5.8 `/dashboard`: built with 5.2.
 - [ ] 5.9 `/history`: all attempts, best score highlighted.
 - [ ] 5.10 `/account`: display name, sound on/off, sign out.
 - [ ] 5.11 Remove `src/components/placeholder.tsx` once no page uses it.
