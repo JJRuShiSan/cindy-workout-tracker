@@ -290,6 +290,13 @@ App runs at [localhost:3000](http://localhost:3000).
 
 > Browsers only allow camera access on **HTTPS or `localhost`**. To test on your phone over your LAN, run `npm run dev:https`, or use a tunnel, and open the `https://` URL.
 
+**Testing on a phone (same Wi-Fi):**
+1. `npm run dev:https`, then find the computer's address (`ipconfig` on Windows, e.g. `192.168.68.109`).
+2. On the phone open `https://<that address>:3000`. The certificate is self-signed, so the browser warns once: choose *Advanced → Proceed* (Chrome) or *Show details → visit this website* (Safari).
+3. `allowedDevOrigins` in `next.config.ts` already allows `192.168.x.x`. On another network (e.g. a phone hotspot: `10.x.x.x` or `172.16–31.x.x`), add its range there.
+4. Signing in works as is. To sign up from the phone (the confirmation link), add `https://<that address>:3000/**` to Supabase → Authentication → URL Configuration → Redirect URLs, and leave `NEXT_PUBLIC_SITE_URL` unset.
+5. If the phone can't connect at all, allow Node.js through Windows Firewall on private networks.
+
 ## Migrations
 
 Drizzle Kit is **not used**. Migrations are JS files in `db/migrations/` (project root — not under `src/`), applied via `node-pg-migrate` against `DIRECT_URL`. `src/db/` is the Drizzle source-of-truth only.
