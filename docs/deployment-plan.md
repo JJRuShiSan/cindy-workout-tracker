@@ -82,16 +82,23 @@ Goal: every endpoint in README "Project Structure → api/" works, following the
 
 ## Phase 4 — App data hooks 🚩
 
-- [ ] 4.1 `use-session-user` (`staleTime: Infinity`).
-- [ ] 4.2 `use-workout` (detail, plus start/finish/abandon mutations).
-- [ ] 4.3 `use-log-rep`: optimistic +1, a `client_event_id` per rep, safe retry after a dropped connection.
-- [ ] 4.4 `use-workout-stats`.
+- [x] 4.1 `use-session-user` (`staleTime: Infinity`), plus `useUpdateProfile`.
+- [x] 4.2 `use-workout` (detail, plus start/finish/abandon mutations). Corrects for the phone's clock drift with the server's `serverTime`.
+- [x] 4.3 `use-log-rep`: optimistic +1, a `client_event_id` per rep, safe retry after a dropped connection. Reps and undos go out one at a time and in order, and wait while offline. Also `useVoidRep` (live −1 and review voids).
+- [x] 4.4 `use-workout-stats`.
+- [x] 4.5 `use-workouts`: list (history, last attempt) and create (start screen).
+
+✅ The cache logic (optimistic reps, rollbacks, voids, clock offset, retry rules) is unit tested. The hooks run for real once the Phase 5 screens use them.
+
+Still to do: reps waiting to be sent while offline are lost if the page is refreshed before the connection returns. Saving them to the phone (TanStack Query persistence) can come later.
 
 ---
 
 ## Phase 5 — Screens (the full flow) 🚩
 
 Goal: landing → sign up → start → setup → live → review → summary → dashboard and history.
+
+Design spec for every page: [screen-spec.md](screen-spec.md).
 
 - [ ] 5.1 Landing page `/`: what Cindy is, Start button. The live screen moves off `/`.
 - [ ] 5.2 Bottom nav, plus `(protected)` and `(session)` layouts.
