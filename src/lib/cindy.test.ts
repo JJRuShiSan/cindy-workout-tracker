@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatScore, nextMovement, ROUND_REPS, toScore } from "./cindy";
+import { formatScore, nextMovement, repMilestone, ROUND, ROUND_REPS, toScore } from "./cindy";
 
 describe("cindy math", () => {
   it("has 30 reps per round", () => {
@@ -36,4 +36,24 @@ describe("cindy math", () => {
   });
 
   it.todo("roundSplits: ignores voided reps, one split per completed round");
+});
+
+describe("repMilestone", () => {
+  const pullUps = ROUND[0]!.reps;
+  const pushUps = ROUND[1]!.reps;
+
+  it("marks the last rep of each set and of the round", () => {
+    expect(repMilestone(0)).toBeNull();
+    expect(repMilestone(1)).toBeNull();
+    expect(repMilestone(pullUps)).toBe("set");
+    expect(repMilestone(pullUps + pushUps)).toBe("set");
+    expect(repMilestone(ROUND_REPS)).toBe("round");
+    expect(repMilestone(ROUND_REPS + pullUps)).toBe("set");
+    expect(repMilestone(ROUND_REPS * 3)).toBe("round");
+  });
+
+  it("is quiet mid-set", () => {
+    expect(repMilestone(pullUps + 1)).toBeNull();
+    expect(repMilestone(ROUND_REPS - 1)).toBeNull();
+  });
 });

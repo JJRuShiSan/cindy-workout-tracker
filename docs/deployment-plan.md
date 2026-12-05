@@ -104,7 +104,7 @@ Design spec for every page: [screen-spec.md](screen-spec.md).
 - [x] 5.2 Top navbar (hides on scroll, Menu dropdown) replacing the bottom nav, in the `(protected)` and `(session)` layouts. Dashboard built: Start or open workout, last workout vs best, best scores, history. Screens say Standard / Modified instead of Rx / Scaled.
 - [x] 5.3 `/start`: Start and camera setup merged into one screen (no scroll). Workout tabs (Cindy · Pull-ups · Push-ups · Squats) in the navbar. Standard / Modified, note for Modified, camera tips, framing check, Start workout → 10 s get-ready countdown (ticks, no speech) → creates and starts the workout → live.
 - [x] 5.4 Camera setup: part of `/start` (5.3). `src/lib/pose/framing.ts` implemented and tested; `/workouts/[id]/setup` redirects to `/start`.
-- [ ] 5.5 `/workouts/[id]/live`: reuse the current live screen, connected to the server. The clock comes from the server's `started_at`, reps are posted through `use-log-rep`, and a refresh keeps the clock and count.
+- [x] 5.5 `/workouts/[id]/live`: built and connected to the server. Portrait, laid out like Start; the camera carries over from Start. Clock from the server's `started_at`, reps through `use-log-rep` (queued offline), −1 voids the last rep, tones only (no speech), Finish early / Abandon / Sound in the ⋯ menu, "Time!" then Review after 5 s. The old `/practice` prototype is removed (practice lives in Start's tabs).
 - [ ] 5.6 `/workouts/[id]/review`: list every rep, void reps (from the end, so the order stays valid), flag low-confidence reps.
 - [ ] 5.7 `/workouts/[id]/summary`: score, round splits (implement `roundSplits` in `cindy.ts` with a test), camera vs. manual counts, best-score comparison.
 - [x] 5.8 `/dashboard`: built with 5.2.

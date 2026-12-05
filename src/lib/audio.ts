@@ -1,6 +1,16 @@
-/** Beeps (Web Audio API) + spoken cues (speechSynthesis). Browser only, best effort. */
+/** Short tones (Web Audio API) for workout events. Nothing is spoken. Browser only, best effort. */
 
-export type Cue = "rep" | "no_rep" | "one_minute" | "ten_seconds" | "time" | "tick" | "go";
+export type Cue =
+  | "rep" // camera counted a rep
+  | "no_rep" // camera saw a rep that didn't count
+  | "click" // +1 / −1 by hand
+  | "set_done" // last rep of a movement's set
+  | "round_done" // last rep of a round
+  | "one_minute"
+  | "final_tick" // each of the last 10 seconds
+  | "time" // 0:00
+  | "tick" // get-ready countdown on the start screen
+  | "go";
 
 let ctx: AudioContext | null = null;
 
@@ -19,12 +29,13 @@ export function unlockAudio(): void {
   audio();
 }
 
-function tone(frequency: number, durationMs: number, delayMs = 0, volume = 0.25): void {
+function tone(frequency: number, durationMs: number, delayMs = 0, volume = 0.25, type: OscillatorType = "sine"): void {
   const c = audio();
   if (!c) return;
   const start = c.currentTime + delayMs / 1000;
   const osc = c.createOscillator();
   const gain = c.createGain();
+  osc.type = type;
   osc.frequency.value = frequency;
   gain.gain.setValueAtTime(volume, start);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + durationMs / 1000);
@@ -33,38 +44,43 @@ function tone(frequency: number, durationMs: number, delayMs = 0, volume = 0.25)
   osc.stop(start + durationMs / 1000 + 0.02);
 }
 
-function say(text: string): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-}
-
-export function playCue(cue: Cue, options: { sound: boolean; speech?: string }): void {
+export function playCue(cue: Cue, options: { sound: boolean }): void {
   if (!options.sound) return;
   switch (cue) {
     case "rep":
       tone(880, 90);
       break;
     case "no_rep":
-      tone(220, 140);
-      tone(196, 180, 160);
+      tone(150, 280, 0, 0.2, "sawtooth");
+      break;
+    case "click":
+      tone(1200, 25, 0, 0.12);
+      break;
+    case "set_done":
+      tone(660, 120);
+      tone(990, 180, 130);
+      break;
+    case "round_done":
+      tone(523, 120);
+      tone(659, 120, 130);
+      tone(784, 260, 260);
       break;
     case "one_minute":
-    case "ten_seconds":
-      tone(988, 150);
-      tone(988, 150, 220);
+      tone(740, 300);
+      tone(740, 300, 400);
+      break;
+    case "final_tick":
+      tone(520, 40, 0, 0.22, "square");
+      break;
+    case "time":
+      tone(440, 600, 0, 0.3, "square");
+      tone(330, 600, 600, 0.3, "square");
       break;
     case "tick":
       tone(660, 60, 0, 0.18);
       break;
     case "go":
-      tone(988, 350);
-      break;
-    case "time":
-      tone(523, 200);
-      tone(659, 200, 230);
-      tone(784, 400, 460);
+      tone(1320, 350);
       break;
   }
-  if (options.speech) say(options.speech);
 }

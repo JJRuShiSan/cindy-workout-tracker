@@ -31,7 +31,7 @@ Top navbar menu: Dashboard · Start Cindy · History · Account · Sign out
 - **The page never scrolls sideways.** Long lists (history, review) scroll vertically inside the page.
 - **Safe areas:** respect the notch and home bar (`viewport-fit=cover`). Leave room at the bottom for the home indicator.
 - **Short screens:** the code has `short` (≤ 720 px tall) and `tiny` (≤ 580 px) breakpoints for tightening spacing.
-- **Orientation** ❓: the README asks for a landscape live screen, but today's build is portrait with a "Turn your phone upright" message when turned sideways (Phase 6.5 decides). Design the live screen in **portrait**, and show what you'd do in landscape if you want it.
+- **Orientation:** portrait. The start and live screens show "Turn your phone upright" when turned sideways (decided 2026-12-06).
 
 ### 0.3 Brand
 
@@ -97,7 +97,7 @@ The screens show these in plain words (each comes from the API as a code):
 
 ## 1. Landing — `/`
 
-**Status:** Built (from the user's mockup). The old live screen with its test modes moved to `/practice` for now.
+**Status:** Built (from the user's mockup). The old live screen prototype (once at `/practice`) is gone: practice is in Start's tabs.
 **Who:** Guests. Signed-in visitors are redirected to the Dashboard.
 
 ### Content, top to bottom
@@ -266,57 +266,54 @@ Big count, "Not saved", "No clock. Just try it.", the camera (same stream), and 
 
 ## 8. Live — `/workouts/[id]/live`
 
-**Status:** Built as a standalone screen at `/` (to be moved here and connected to the server). **Navbar:** no. **Screen stays awake.** Must be readable from **3 m**.
-**Data:** `useWorkout(id)` → `startedAtMs`, `timeCapSeconds`, `totalReps`, `score`, `reps`. `useCountdown(startedAtMs, timeCapSeconds)` → `secondsLeft`, `isOver`. `nextMovement(totalReps)` → `movement`, `label`, `repsIntoSet`, `repsRemaining`, `round`. `useLogRep(id)` → `logRep({ source, confidence })`. `useVoidRep(id)` → `undoLast()`.
+**Status:** Built. **Navbar:** no. **Screen stays awake.** Must be readable from **3 m**. **Portrait only.**
+**Data:** `useWorkout(id)` (start time, count, status), `useCountdown`, `nextMovement(totalReps)`, `useLogRep` / `useVoidRep` (optimistic, queued offline), `useSaveStatus`. Device: the camera **carries over from Start** (no second "Turn on camera"), pose detection, rep counter.
 
-### Layout, top to bottom (portrait)
-1. **Top bar** (small, out of the way):
-   - **Menu (⋯)** → sheet with: **Finish early**, **Abandon workout** (danger), **Sound on/off**, **Camera on/off** ❓.
-   - **Standard / Modified tag.**
-   - **Connection dot** ❓: grey when offline, with "Saving later" text.
-2. **Countdown** (very large): `19:42`, plus a thin **time progress bar** (`TimeProgress` exists).
-   - Normal: ink.
-   - Last minute (≤ 1:00): accent colour; spoken "One minute".
-   - Last 10 seconds: danger colour, blinking; spoken "Ten seconds", then a final beep.
-3. **Current movement** (very large): "Pull-ups" / "Push-ups" / "Air squats".
-4. **Rep counter** (the largest thing on screen): reps done in this set over the target, e.g. **3 / 5**. (`RepCounter` exists.)
-5. **Step strip:** the three movements of the round, with the current one highlighted and finished ones ticked. (`StepStrip` exists.)
-6. **Score so far:** "Round 4 · 13+8" (round in progress and the score).
-7. **Camera feed with skeleton overlay:** fills the background or a large panel ❓.
-8. **Hint line** (the next thing to do, from the camera): e.g. "Pull · chin over the bar", "Go down · chest to the floor", "Squat · hips below knees", "Can't see you · step back into frame".
-9. **−1 and +1 buttons:** large, at the **left and right screen edges**, away from where the body moves.
-   - **+1:** adds a manual rep of the current movement.
-   - **−1:** removes the last counted rep (camera or manual). Disabled at 0.
+Decided 2026-12-06: portrait; **tones only, nothing spoken**; no screen flashes for now; "Time!" goes to Review on its own 5 s after the workout is saved.
 
-### Feedback for each event
-| Event | Visual | Sound |
-| --- | --- | --- |
-| Rep counted | Green flash around the screen; the number "pops" | Short beep |
-| No rep (half rep) | Red flash, plus the reason for 1.5 s: "No rep · go lower", "No rep · keep your body straight", "No rep · chin over the bar", "No rep · straighten your arms at the bottom", "No rep · stand all the way up" | Low buzz |
-| Set done → next movement | The movement name changes; the step strip moves | Spoken "Push-ups!" / "Squats!" / "Pull-ups!" |
-| Round done | "Round 5" flash | Spoken "Round five" ❓ |
-| Manual +1 / −1 | Accent flash | Click |
-| Rep refused by the server | Count drops back by one, toast: see §0.6 | — |
-| Offline | The connection dot / banner | — |
+### Layout, top to bottom
+Everything down to the round chips sits where it was on Start, so at Go the same screen comes alive.
+1. **Dark top bar:** Standard / Modified tag · "Saved" (offline: "Saving later · 3 reps") · **⋯** menu.
+2. **Clock** (`19:42`) and **Score** (`3+3`), then the time bar. Last minute: copper + "1 min left". Last 10 s: red, blinking, "10 s".
+3. **"Round 4 · 3 rounds + 3 reps"**.
+4. **Camera card** (the rest of the height): skeleton overlay and one hint line at the bottom ("Pull · chin over the bar", …). The line also shows "No rep · go lower" (red) and "✓ Pull-ups done · push-ups now" (green). "Round 5 · 4 rounds done · pull-ups next" shows across the card when a round ends. No camera-switch button here.
+5. **Round chips**: current movement copper, finished ones ticked.
+6. **Count row:** **−1** (left edge) · movement name over the count, e.g. **3**/5 (the biggest thing on screen) · **+1** (right edge).
+   - **+1** adds a rep of the current movement by hand. **−1** removes the last counted rep (camera or by hand); it works across a set boundary.
+
+### Sounds (tones only)
+| Event | Tone |
+| --- | --- |
+| Rep counted (camera) | Short high beep |
+| No rep | Low buzz |
+| +1 / −1 by hand | Soft click |
+| Set done | Two rising notes |
+| Round done | Three rising notes |
+| 1:00 left | Two long notes |
+| Each of the last 10 s | Dry tick |
+| 0:00 | Long buzzer |
+| Rep refused, offline, camera lost | None (on screen only) |
+
+Sound on/off is in the ⋯ menu and is remembered on the phone. Tones play only for changes seen on this screen (opening it in the last minute doesn't play the 1:00 tone).
 
 ### Time's up
-1. At 0:00 counting stops (the camera stops counting; +1 is disabled).
-2. A **"Time!"** overlay: big "Time!", "Final score", the score (e.g. `14+12`).
-3. The app finishes the workout (`finish()`), then shows **Review reps** → `/workouts/[id]/review`. ❓ Go there automatically after a few seconds.
+1. At 0:00 counting stops (camera and ±1).
+2. Full-screen **"Time!"**, "Final score", the score (e.g. `14+12`, "14 rounds + 12 reps").
+3. The workout is finished after every queued rep is sent ("Saving your reps…"), then a 5 s bar fills and **Review** opens. **Review reps now** goes at once.
+
+### Menu (⋯)
+"The clock keeps running." · **Finish early** → "Finish now? Your score so far is 9+4." (**Keep going** / **Finish**, copper) → Review · **Sound** switch · **Abandon workout** → "Abandon this workout? It won't count towards your records." (red) → Dashboard. Counting doesn't pause while the menu is open.
 
 ### Other states
 | State | Show |
 | --- | --- |
-| Opened after a refresh | Same clock and count, from the server. The camera needs to start again (no new permission prompt on most browsers). |
-| Phone turned sideways (if portrait-only) | "Turn your phone upright · CindyTracker works in portrait for now." |
-| Camera lost (permission revoked, app switched) | "Camera paused" + **Turn on camera**. The clock keeps running. +1 / −1 still work. |
-| Workout not started yet | Go to Setup |
-| Workout finished or abandoned | Go to Summary or Dashboard |
-| Finish early | Confirm sheet "Finish now? Your score so far is 9+4." → finish → Review |
-| Abandon | Confirm sheet "Abandon this workout? It won't count towards your records." (danger) → abandon → Dashboard |
-
-### Test modes
-Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The movement tabs count one movement with no clock, to try the camera. ❓ Where do they go in v1: a "Practice" link on Setup, a section in Account, or dropped from the user-facing app (kept only for development)?
+| Opened after a refresh | Same clock and count, from the server. The camera card shows **Camera paused** + **Turn on camera**. |
+| Camera lost (another app, permission revoked, phone locked) | **Camera paused** ("The clock keeps running. Count with +1 until it's back.") + **Turn on camera**. ±1 still work. |
+| Rep refused by the server | The count drops back; a message over the bottom of the camera card for 3 s (§0.6). No sound. |
+| Offline | "Saving later · N reps" in the top bar; reps are sent when the connection is back. |
+| Workout not started yet | Go to `/start` |
+| Workout finished / abandoned | Go to its Summary / the Dashboard |
+| Phone turned sideways | "Turn your phone upright · CindyTracker works in portrait for now." |
 
 ---
 
@@ -405,7 +402,7 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
    - **Email:** shown, not editable in v1.
    - "Member since December 2026".
 3. **Workout settings:**
-   - **Sound cues:** on/off switch ("Beeps and spoken cues during the workout").
+   - **Sound cues:** on/off switch ("Tones during the workout").
    - ❓ **Countdown before start** (3-2-1) on/off.
    - ❓ **Default level** (Standard / Modified).
 4. **Camera tips:** link to a short guide on placement ❓.
@@ -437,7 +434,7 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
 
 ## 14. Open decisions (❓ summary)
 
-1. Portrait or landscape live screen (§0.2, Phase 6.5). For now: portrait, with the "Turn your phone upright" message.
+1. ~~Portrait or landscape live screen~~ Settled: portrait, with the "Turn your phone upright" message (decided 2026-12-06).
 2. ~~Where the test modes go~~ Settled: tabs in the Start screen's navbar (§6).
 3. ~~Centre Start button in the bottom nav~~ Settled: no bottom nav; Start is the Dashboard's first tile and a menu item (§0.4).
 4. ~~Bottom nav on Start, Review and Summary~~ Settled: the top navbar shows on all of them (§0.4).

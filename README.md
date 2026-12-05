@@ -52,7 +52,7 @@ CindyTracker counts for you so you can focus on moving. You prop your phone (or 
 
 **Auto-advance.** The screen and the counter switch movement as soon as a set is complete.
 
-**Live countdown.** A 20:00 countdown with spoken warnings at 1:00 and 0:10. Counting stops at the time cap.
+**Live countdown.** A 20:00 countdown with warning tones at 1:00 and in the last 10 seconds. Counting stops at the time cap.
 
 **Manual correction.** Big `+1` and `−1` buttons as a backup during the workout. Afterwards, a review screen lists every rep to confirm or void.
 
@@ -77,7 +77,7 @@ Each movement is a two-state machine (`up` ⇄ `down`). A rep is counted only on
 - Each rep event carries a `confidence` value (the lowest landmark visibility during the rep). Reps with low confidence are flagged on the review screen.
 - Detection is tested with **replay fixtures**: recorded landmark sequences stored as JSON in `src/lib/pose/__fixtures__/`, each with a known rep count. These tests never need a camera or video.
 
-> Camera placement matters more than anything else. In v1 you place the camera once, side-on, about 2–3 m away, in landscape, so that the pull-up bar *and* the floor space are both in frame. If one position can't cover both, the setup screen tells you so.
+> Camera placement matters more than anything else. In v1 you place the camera once, side-on, about 2–3 m away, upright, so that the pull-up bar *and* the floor space are both in frame. If one position can't cover both, the setup screen tells you so.
 
 ## Stack
 
@@ -89,7 +89,7 @@ Each movement is a two-state machine (`up` ⇄ `down`). A rep is counted only on
 | Auth | `@supabase/ssr` |
 | Pose detection | `@mediapipe/tasks-vision` (Pose Landmarker, WASM/GPU, in the browser) |
 | Camera | `getUserMedia` + Screen Wake Lock API |
-| Audio cues | Web Audio API + `speechSynthesis` |
+| Audio cues | Web Audio API (tones only, nothing spoken) |
 | Email | Resend + React Email — transactional (welcome) |
 | ORM | Drizzle ORM |
 | Migrations | `node-pg-migrate` (JS builder API) |
@@ -142,7 +142,7 @@ cindy-tracker/
 │   │       │       └── reps/               POST log rep(s) · PATCH void rep
 │   │       └── users/
 │   │           └── me/
-│   ├── components/                         Shared UI (CameraView, SkeletonOverlay, Countdown, RepCounter, ScoreBadge)
+│   ├── components/                         Shared UI (CameraView, SkeletonOverlay, Countdown, ScoreBadge); live/ and start/ hold each screen's parts
 │   ├── hooks/                              Client-side hooks (use-*.ts)
 │   │                                         TanStack Query: use-workout, use-log-rep, use-workout-stats
 │   │                                         Device: use-camera, use-pose-landmarker, use-rep-counter, use-countdown, use-wake-lock
@@ -159,7 +159,7 @@ cindy-tracker/
 │   │   │   ├── rep-counter.ts              up/down state machine → RepDetected | NoRep events
 │   │   │   ├── framing.ts                  "Is the full body (and bar) in frame?" check
 │   │   │   └── __fixtures__/               Recorded landmark sequences for replay tests
-│   │   ├── audio.ts                        Beeps + spoken cues
+│   │   ├── audio.ts                        Tones for reps, sets, rounds and the clock
 │   │   ├── resend/                         Resend client (lazy singleton)
 │   │   └── utils.ts                        Pure utility helpers
 │   ├── services/                           Business logic + DB access (*.service.ts), e.g. workout.service.ts
@@ -352,7 +352,7 @@ npm run db:migrate:down
 This is a **mobile-first web app**, running on a phone propped up 2–3 metres away while you work out.
 
 - Always design for mobile first. Tailwind: start with base (mobile) styles, add `md:` / `lg:` breakpoints only for desktop enhancement.
-- The live screen works in **landscape**: the camera feed with a skeleton overlay fills the screen, and huge high-contrast numbers show the time left, the current movement and the reps in the current set.
+- The live screen works in **portrait**, laid out like the start screen: the time left and score on top, the camera with a skeleton overlay in the middle, and the current movement with a huge rep count and big −1 / +1 buttons at the bottom. Sounds are short tones only.
 - Readable from 3 m: the rep count and timer use the largest type on the screen. Colour flashes show what happened (green = rep, red = no rep).
 - Sound cues carry the important information, because you won't be looking at the screen during a push-up.
 - Keep the screen awake during setup and the live workout (Screen Wake Lock API).

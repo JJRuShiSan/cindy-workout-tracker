@@ -19,3 +19,13 @@ body {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Live screen: the "Time!" bar that fills before Review opens (duration set inline). */
+@keyframes time-up-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

@@ -174,7 +174,7 @@ export function CameraView({
       ) : null}
 
       {finishedOverlay ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 text-surface">
+        <div className={cn("absolute inset-0 flex flex-col items-center justify-center text-surface", live ? "bg-black/60" : "bg-camera")}>
           {finishedOverlay}
         </div>
       ) : null}

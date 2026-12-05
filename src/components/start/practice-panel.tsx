@@ -7,35 +7,12 @@ import type { useCamera } from "@/hooks/use-camera";
 import { useLiveDetection } from "@/hooks/use-live-detection";
 import { playCue } from "@/lib/audio";
 import { ROUND, type Movement } from "@/lib/cindy";
-import type { NoRepReason, RepCounterEvent, RepHint } from "@/lib/pose/rep-counter";
+import type { NoRepReason, RepCounterEvent } from "@/lib/pose/rep-counter";
+import { HINT_TEXT, NO_REP_TEXT } from "@/lib/rep-messages";
 import { cn } from "@/lib/utils";
 
 const FLASH_MS = 300;
 const NO_REP_MS = 1500;
-
-const HINT_TEXT: Partial<Record<RepHint, string>> = {
-  cant_see_you: "Can't see you · step back into view",
-  get_in_position: "Get into a plank, side-on to the camera",
-  straighten_arms: "Straighten your arms to start",
-  go_down: "Go down · chest to the floor",
-  push_up: "Push back up",
-  get_on_bar: "Hang from the bar · hands and head in view",
-  hang_straight: "Hang with straight arms to start",
-  pull_up: "Pull · chin over the bar",
-  lower_down: "Lower to straight arms",
-  stand_side_on: "Stand up, side-on to the camera",
-  stand_tall_to_start: "Stand tall to start",
-  squat_down: "Squat · hips below knees",
-  stand_up: "Stand all the way up",
-};
-
-const NO_REP_TEXT: Record<NoRepReason, string> = {
-  go_lower: "No rep · go lower",
-  keep_body_straight: "No rep · keep your body straight",
-  chin_over_bar: "No rep · chin over the bar",
-  full_hang: "No rep · straighten your arms at the bottom",
-  stand_tall: "No rep · stand all the way up",
-};
 
 /**
  * Practice one movement: the camera counts, ±1 fixes it. No clock, nothing

@@ -1,9 +1,10 @@
-import { Placeholder } from "@/components/placeholder";
+import type { Metadata } from "next";
+import { LiveScreen } from "@/components/live/live-screen";
 
-export default function LivePage() {
-  return (
-    <main className="mx-auto max-w-lg px-6">
-      <Placeholder title="Live" todo="camera feed + skeleton, countdown, current movement, rep count, +1/−1" />
-    </main>
-  );
+export const metadata: Metadata = { title: "Workout" };
+
+/** The workout in progress: full screen, no navbar. */
+export default async function LivePage({ params }: { params: Promise<{ workoutId: string }> }) {
+  const { workoutId } = await params;
+  return <LiveScreen workoutId={workoutId} />;
 }
