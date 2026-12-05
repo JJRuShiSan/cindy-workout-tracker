@@ -120,14 +120,15 @@ cindy-tracker/
 │   │   │   ├── signup/                     incl. signup/confirm (check-your-email screen)
 │   │   │   └── actions.ts                  "use server" — Supabase auth SDK direct (the only exception)
 │   │   ├── (protected)/                    Auth-guarded — middleware redirects guests
-│   │   │   ├── start/                      Pick Standard or Modified, add a note, start the setup check
-│   │   │   ├── dashboard/                  Board of tiles: Start / open workout, last workout, best scores, history
-│   │   │   ├── history/                    All attempts for the signed-in user
-│   │   │   └── account/
+│   │   │   ├── start/                      Start + camera setup: level, note, framing check, get-ready countdown (full screen, tabs in the navbar)
+│   │   │   └── (app)/                      Pages with the top navbar (AppShell layout)
+│   │   │       ├── dashboard/              Board of tiles: Start / open workout, last workout, best scores, history
+│   │   │       ├── history/                All attempts for the signed-in user
+│   │   │       └── account/
 │   │   ├── workouts/[workoutId]/
 │   │   │   ├── layout.tsx                  Passthrough — no data fetch
 │   │   │   ├── (live)/                     Full-screen, no navbar
-│   │   │   │   ├── setup/                  Camera permission + framing check (skeleton overlay)
+│   │   │   │   ├── setup/                  Redirects to /start (camera setup lives there)
 │   │   │   │   └── live/                   Camera feed + skeleton, countdown, current movement, rep count
 │   │   │   └── (session)/                  Pages with the top navbar
 │   │   │       ├── layout.tsx              AppShell (top navbar)

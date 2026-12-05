@@ -1,9 +1,6 @@
-import { Placeholder } from "@/components/placeholder";
+import { redirect } from "next/navigation";
 
+/** Camera setup is part of the start screen now. */
 export default function SetupPage() {
-  return (
-    <main className="mx-auto max-w-lg px-6">
-      <Placeholder title="Camera setup" todo="camera permission + framing check with skeleton overlay" />
-    </main>
-  );
+  redirect("/start");
 }

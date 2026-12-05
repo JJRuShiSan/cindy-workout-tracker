@@ -31,6 +31,16 @@ export function useCamera(videoRef: RefObject<HTMLVideoElement | null>) {
     if (videoRef.current) videoRef.current.srcObject = null;
   }, [videoRef]);
 
+  // The video element can change (e.g. switching tabs remounts the camera card):
+  // keep the running stream attached to whichever element is current.
+  useEffect(() => {
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream || video.srcObject === stream) return;
+    video.srcObject = stream;
+    void video.play().catch(() => {});
+  });
+
   const stop = useCallback(() => {
     requestId.current++;
     releaseStream();

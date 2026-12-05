@@ -57,7 +57,7 @@ Top navbar menu: Dashboard · Start Cindy · History · Account · Sign out
 
 ### 0.4 Top navbar
 
-- Shown on: Dashboard, Start, History, Account, Review and Summary (`AppShell`). Hidden on: Landing, sign-in pages, Setup and Live.
+- Shown on: Dashboard, History, Account, Review and Summary (`AppShell`), and on Start in a compact form (logo mark · workout tabs · icon-only Menu, never hides). Hidden on: Landing, sign-in pages and Live.
 - Dark (`night`) bar: logo and wordmark on the left (tap → Dashboard), a **Menu** button on the right.
 - Hides after 12 px of scrolling down (once past the bar's height) and comes back after 12 px of scrolling up. Always shown near the top, while the menu is open, while focus is in it, and never hides with reduced motion.
 - **Menu** (a disclosure, not an ARIA menu): name and email, then **Dashboard · Start Cindy · History · Account**, then **Sign out** (no confirm). While a workout is open, Start Cindy becomes **Resume workout · 12:41 left** (or **Continue setup**). Current page: `sunken` background, bold, accent bar, `aria-current="page"`. Escape or tapping outside closes it and returns focus to the button.
@@ -223,75 +223,44 @@ The progress chart lives on History (❓6 settled).
 
 ---
 
-## 6. Start — `/start`
+## 6. Start and camera setup — `/start`
 
-**Status:** Placeholder. **Navbar:** yes.
-**Data:** `useCreateWorkout()`.
+**Status:** Built. **Navbar:** compact, with the workout tabs. **No page scroll** (fits 390 × 844 and 360 × 740).
+**Data:** `useWorkouts` (an open workout), `useCreateWorkout` + `useWorkoutAction` (via `useLaunchWorkout`). Device hooks: camera, pose landmarks, framing check. This is the **only screen that asks for the camera** (with Live after it).
 
-### Content
-1. **Back** arrow → Dashboard.
-2. **Title:** "Start Cindy".
-3. **The workout:** a small card: "20 minutes, as many rounds as you can · 5 pull-ups · 10 push-ups · 15 air squats".
-4. **Level choice** (radio cards, required, default Standard):
-   - **Standard:** "Every move as written: strict or kipping pull-ups, full push-ups, air squats."
-   - **Modified:** "Easier versions, e.g. ring rows or knee push-ups."
-   - (Radix RadioGroup is installed for this.)
-5. **Note field** (optional, up to 280 characters, with a counter): placeholder "e.g. ring rows instead of pull-ups". ❓ Show it only when Modified is picked.
-6. **Primary button:** **Next: set up camera**. While sending: "Getting ready…".
-   - Creates the workout (status `setup`) → `/workouts/[id]/setup`.
-7. **Privacy line:** "Next, we'll ask to use your camera. Video stays on this phone."
+Start and Setup are one screen (decided 2026-12-06): fewer taps, and leaving before Start costs nothing because no workout exists yet.
 
-### States
-- **Error creating:** banner "Couldn't start a workout. Try again."
-- If a workout is already in progress, this page shouldn't be reachable (see Dashboard). ❓ If someone lands here anyway: banner "You have a workout in progress" + **Resume**.
+### Navbar
+Logo mark (→ Dashboard) · tabs **Cindy · Pull-ups · Push-ups · Squats** · icon-only **Menu**. The tabs lock during the get-ready countdown.
+
+### Cindy tab, top to bottom
+1. **20:00** and **Score 0+0**, the time bar, "As many rounds as you can in 20 minutes".
+2. **Camera card** (takes the leftover height):
+   - Off: "Set up your camera" + tips (2–3 m away, side-on; bar and floor in view; propped upright) + "Video never leaves this phone".
+   - On: skeleton overlay, checks **Whole body** and **Bar in view** (hands seen above the head once), and a hint: "Step into view", "Move back · whole body in view", "Move the phone further away", "Hang from the bar for a second", "✓ Looking good" (green border).
+   - Blocked / missing / busy camera: the `CameraView` messages.
+3. Round chips: 5 Pull-ups · 10 Push-ups · 15 Squats.
+4. **Standard / Modified** (Radix RadioGroup, default Standard) + one `LEVEL_HINT` line.
+5. **Add a note** row, **Modified only** (≤ 280 characters, typed in a bottom sheet).
+6. **Main button** (one at a time): **Turn on camera** → **Start anyway** (outlined, checks not passed) → **Start workout** (checks passed) → **Cancel** during the countdown. Camera blocked: **Start without camera** ("You'll count every rep with +1").
+
+### Starting
+- **Start workout** → a **10 s get-ready countdown** over the camera ("Get to the bar · Pull-ups first · 5 reps"), with a **tick** each second and a tone at Go. **No speech.**
+- During it the workout is created (`setup`); at Go it is started (the server sets the start time) → `/workouts/[id]/live`.
+- **Cancel**, or leaving the page before Go, abandons the new workout. A workout left in `setup` from before is abandoned when a new one starts.
+- Error: "Couldn't start a workout. Check your connection and try again." + **Try again**. Another workout running: "You already have a workout in progress."
+
+### A workout already running
+The open-workout card (Resume / Abandon, or Finish and review when time ran out) replaces the camera card and the start controls.
+
+### Practice tabs (Pull-ups · Push-ups · Squats)
+Big count, "Not saved", "No clock. Just try it.", the camera (same stream), and −1 / +1. The measured angles are not shown to users. Nothing is saved.
 
 ---
 
-## 7. Setup (camera check) — `/workouts/[id]/setup`
+## 7. Setup — merged into Start
 
-**Status:** Placeholder (the camera and skeleton overlay already work on today's live screen). **Navbar:** no. **Screen stays awake.**
-**Data:** `useWorkout(id)` → `scaling`, `status`. Device hooks: camera, pose landmarks, framing check (`ok`, or `no_person` / `partial_body` / `bar_not_visible` / `too_close`). This is the **only screen that asks for the camera.**
-
-### Step A — Before camera permission
-1. **Close (✕)** → confirm "Cancel this workout?" → abandons it → Dashboard.
-2. **Title:** "Set up your camera".
-3. **Explanation:**
-   - "Your camera watches each rep. Video is processed on this phone and never uploaded or saved."
-   - "Only your rep count is saved."
-4. **Placement tips** (illustration ❓):
-   - Phone 2–3 m away, side-on to you.
-   - Pull-up bar **and** floor space in view.
-   - Phone propped steady, upright ❓ (or landscape, §0.2).
-5. **Primary button:** **Turn on camera** → browser permission prompt.
-
-### Step B — Camera on, framing check
-1. **Camera feed** fills most of the screen (dark `camera` background while loading).
-2. **Skeleton overlay** on the body: neutral colour while checking, **green** when framing is OK. (`SkeletonOverlay` exists.)
-3. **Status pill** on top of the feed:
-   - No one in view: "Step into view"
-   - Part of the body cut off: "Move back · whole body in view"
-   - Too close: "Move the phone further away"
-   - No bar visible: "Hang from the bar · hands and head in view"
-   - All good: "✓ Looking good"
-4. **Checklist** (ticks fill in as each check passes):
-   - ☐ Whole body in view
-   - ☐ Bar in view (hang from it for a second)
-5. **Front / back camera switch** button.
-6. **Sound check** ❓: "Turn your volume up" + a **Test sound** button (rep beep and spoken "push-ups").
-7. **Primary button:** **I'm ready** → enabled once all checks pass. ❓ An "Start anyway" link for when the check is wrong.
-   - Pressing it starts the workout (`start()`: status `in_progress`, the server sets the start time) → Live.
-   - ❓ A 3-2-1 countdown (spoken) before the clock starts, so they can walk to the bar. If so, the server start happens at "Go".
-
-### States
-| State | Show |
-| --- | --- |
-| Permission asked | The browser prompt; behind it, "Allow camera to continue" |
-| Permission denied | "Camera is blocked. Allow it in your browser settings, then try again." + **Try again**. Per-browser help ❓ |
-| No camera found | "We couldn't find a camera on this device." |
-| Camera in use | "Your camera is being used by another app." |
-| Loading the pose model | "Getting ready…" (first visit downloads the model: a few MB) |
-| Workout already started | Skip to Live |
-| Workout already finished or abandoned | Go to its Summary / Dashboard |
+`/workouts/[id]/setup` redirects to `/start`. Everything it was going to show is on the Start screen (§6).
 
 ---
 
@@ -468,15 +437,15 @@ Today's screen has tabs: **Cindy · Pull-ups · Push-ups · Squats**. The moveme
 
 ## 14. Open decisions (❓ summary)
 
-1. Portrait or landscape live screen (§0.2, Phase 6.5).
-2. Where the test modes go (§8).
+1. Portrait or landscape live screen (§0.2, Phase 6.5). For now: portrait, with the "Turn your phone upright" message.
+2. ~~Where the test modes go~~ Settled: tabs in the Start screen's navbar (§6).
 3. ~~Centre Start button in the bottom nav~~ Settled: no bottom nav; Start is the Dashboard's first tile and a menu item (§0.4).
 4. ~~Bottom nav on Start, Review and Summary~~ Settled: the top navbar shows on all of them (§0.4).
-5. A 3-2-1 countdown before the clock starts (§7).
+5. ~~A countdown before the clock starts~~ Settled: 10 s, ticks only, no speech (§6).
 6. Progress chart on the Dashboard or on History (§5, §11).
 7. The low-confidence threshold on Review (§9).
 8. Confirm before removing a rep on Review, and before signing out (§9, §12).
-9. Note field only for Modified, or always (§6).
+9. ~~Note field only for Modified~~ Settled: Modified only (§6).
 10. Summary page for abandoned workouts (§10).
-11. "Start anyway" when the framing check fails (§7).
+11. ~~"Start anyway"~~ Settled: always available once the camera is on; "Start without camera" when it's blocked (§6).
 12. Signed-in visitors on the Landing page (§1).

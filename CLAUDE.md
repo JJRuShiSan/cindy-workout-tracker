@@ -25,7 +25,7 @@ page / client component → hook (`src/hooks`) → api wrapper (`src/lib/api/cli
 
 - Video frames and landmarks never leave the device and never go through the api wrapper. Only rep events are sent.
 - No table stores video, images or landmarks.
-- Ask for camera permission only on the `setup` screen.
+- Ask for camera permission only on the start screen (`/start`, which includes camera setup) and the live screen it leads to.
 
 ## State
 

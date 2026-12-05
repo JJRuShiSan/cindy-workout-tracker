@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { WorkoutDto, WorkoutScaling, WorkoutStatus } from "@/types/api";
+import type { WorkoutAction, WorkoutDto, WorkoutScaling, WorkoutStatus } from "@/types/api";
 
 export interface WorkoutListFilter {
   status?: WorkoutStatus;
@@ -37,5 +37,21 @@ export function useCreateWorkout() {
     // Not idempotent: a blind retry could create two workouts.
     retry: false,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.workouts.lists() }),
+  });
+}
+
+/**
+ * Start, finish or abandon a workout chosen at call time (the start screen
+ * creates the workout and starts it a few seconds later). For a workout the
+ * screen already shows, prefer useWorkout(id), which also updates its detail.
+ */
+export function useWorkoutAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Retry-safe: repeating an action the server already applied is a no-op.
+    mutationFn: ({ workoutId, action }: { workoutId: string; action: WorkoutAction }) =>
+      api.patch<WorkoutDto>(`/api/workouts/${workoutId}`, { action }),
+    // Not awaited: the caller moves on (e.g. to the live screen) without waiting for the refetch.
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.workouts.all }),
   });
 }

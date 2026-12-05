@@ -20,6 +20,12 @@ interface CameraViewProps {
   message?: { text: string; tone: "neutral" | "good" | "bad" } | null;
   /** Shown over the video when the workout is over. */
   finishedOverlay?: ReactNode;
+  /** Replaces the default "Turn on camera" block while the camera is off. */
+  idleContent?: ReactNode;
+  /** The dashed "Fit your whole body here" guide. Default: on before the start. */
+  showGuide?: boolean;
+  /** Green border: the framing check passed. */
+  framed?: boolean;
 }
 
 const MESSAGES: Partial<Record<CameraState, { title: string; body: string }>> = {
@@ -52,8 +58,12 @@ export function CameraView({
   overlay,
   message: status,
   finishedOverlay,
+  idleContent,
+  showGuide,
+  framed = false,
 }: CameraViewProps) {
   const live = state === "ready";
+  const guide = showGuide ?? !started;
   const message = MESSAGES[state];
 
   return (
@@ -61,7 +71,7 @@ export function CameraView({
       aria-label="Camera"
       className={cn(
         "relative min-h-[160px] flex-1 overflow-hidden rounded-3xl bg-camera ring-0 ring-success transition-[box-shadow] duration-300",
-        repFlash && "ring-4",
+        (repFlash || framed) && "ring-4",
       )}
     >
       {/* Always mounted so the stream can attach before it becomes visible. */}
@@ -98,7 +108,7 @@ export function CameraView({
       ) : null}
 
       {/* Before the start: a faint full-body guide (a framing hint, not detection). */}
-      {live && !started ? (
+      {live && guide ? (
         <div className="pointer-events-none absolute inset-x-[22%] bottom-14 top-14 flex items-end justify-center rounded-[40%_40%_24px_24px] border-2 border-dashed border-surface/50">
           <span className="mb-3 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-surface">
             Fit your whole body here
@@ -123,7 +133,9 @@ export function CameraView({
       {/* Idle / requesting / error states */}
       {!live ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-surface">
-          {state === "idle" ? (
+          {state === "idle" && idleContent ? (
+            idleContent
+          ) : state === "idle" ? (
             <>
               <Camera size={32} strokeWidth={1.5} aria-hidden />
               <button

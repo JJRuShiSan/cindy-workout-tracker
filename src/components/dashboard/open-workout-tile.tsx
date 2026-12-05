@@ -65,7 +65,7 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
         <p className="mt-1.5 text-[15px] leading-snug text-night-muted">
           The clock hasn&apos;t started. Finish setting up your camera to begin.
         </p>
-        <Link href={`/workouts/${listed.id}/setup`} className={primaryClass}>
+        <Link href="/start" className={primaryClass}>
           Continue setup
           <ChevronRight size={20} strokeWidth={2.5} aria-hidden />
         </Link>
