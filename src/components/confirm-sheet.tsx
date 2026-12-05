@@ -1,6 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
+import { cn } from "@/lib/utils";
 
 interface ConfirmSheetProps {
   open: boolean;
@@ -9,10 +10,26 @@ interface ConfirmSheetProps {
   description: string;
   confirmLabel: string;
   onConfirm: () => void;
+  /** Default "Cancel". */
+  cancelLabel?: string;
+  /** Red for actions that lose something (default); copper for ones that don't. */
+  tone?: "danger" | "accent";
+  /** While the action runs: both buttons off. */
+  busy?: boolean;
 }
 
 /** Bottom sheet confirm, kept inside the phone frame (no portal). */
-export function ConfirmSheet({ open, onOpenChange, title, description, confirmLabel, onConfirm }: ConfirmSheetProps) {
+export function ConfirmSheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  cancelLabel = "Cancel",
+  tone = "danger",
+  busy = false,
+}: ConfirmSheetProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Overlay className="absolute inset-0 z-40 bg-ink/40" />
@@ -21,14 +38,24 @@ export function ConfirmSheet({ open, onOpenChange, title, description, confirmLa
         <Dialog.Description className="text-[15px] text-muted">{description}</Dialog.Description>
         <div className="grid grid-cols-2 gap-3 pt-1">
           <Dialog.Close asChild>
-            <button type="button" className="h-14 rounded-2xl bg-sunken text-base font-bold text-ink active:bg-line">
-              Cancel
+            <button
+              type="button"
+              disabled={busy}
+              className="h-14 rounded-2xl bg-sunken text-base font-bold text-ink active:bg-line disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {cancelLabel}
             </button>
           </Dialog.Close>
           <button
             type="button"
             onClick={onConfirm}
-            className="h-14 rounded-2xl bg-danger text-base font-bold text-surface active:opacity-90"
+            disabled={busy}
+            className={cn(
+              "h-14 rounded-2xl text-base font-bold active:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+              tone === "danger"
+                ? "bg-danger text-surface focus-visible:ring-danger"
+                : "bg-accent text-ink-strong focus-visible:ring-accent",
+            )}
           >
             {confirmLabel}
           </button>

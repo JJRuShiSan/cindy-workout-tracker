@@ -98,3 +98,14 @@ export const WARNING_SECONDS = { oneMinute: 60, final: 10 } as const;
 
 /** Seconds between pressing Start and the clock starting: time to walk to the bar. */
 export const GET_READY_SECONDS = 10;
+
+/**
+ * What the rep that brought the total to `totalReps` finished, if anything:
+ * the last rep of a round, of a movement's set, or nothing special.
+ */
+export function repMilestone(totalReps: number): "round" | "set" | null {
+  assertReps(totalReps);
+  if (totalReps === 0) return null;
+  if (totalReps % ROUND_REPS === 0) return "round";
+  return nextMovement(totalReps).repsIntoSet === 0 ? "set" : null;
+}

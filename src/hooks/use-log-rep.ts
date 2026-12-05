@@ -86,9 +86,9 @@ export function useLogRep(workoutId: string, options: RepHookOptions = {}) {
     onSettled: cache.settle,
   });
 
-  /** Returns the new rep, or null when the workout isn't loaded yet. */
+  /** Returns the new rep and the total it brings the count to, or null when the workout isn't loaded yet. */
   const logRep = useCallback(
-    (input: LogRepInput): NewRep | null => {
+    (input: LogRepInput): (NewRep & { totalAfter: number }) | null => {
       const detail = cache.get();
       if (!detail) return null;
       const rep: NewRep = {
@@ -101,7 +101,7 @@ export function useLogRep(workoutId: string, options: RepHookOptions = {}) {
       // No need to cancel a refetch in flight: it re-applies this rep when it lands.
       cache.update((d) => addOptimisticRep(d, rep));
       mutate(rep);
-      return rep;
+      return { ...rep, totalAfter: cache.get()?.totalReps ?? detail.totalReps + 1 };
     },
     [cache, mutate],
   );
