@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useRef } from "react";
 import { login } from "@/app/(auth)/actions";
+import { TextLink } from "@/components/button";
 import { EMPTY_AUTH_FORM } from "@/types/auth";
 import { FormMessage, PasswordField, SubmitButton, TextField, useFocusFirstInvalid } from "./form-fields";
 
@@ -13,7 +13,6 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
 
   return (
     <form ref={formRef} action={action} noValidate className="space-y-5">
-      <FormMessage>{state === EMPTY_AUTH_FORM ? notice : state.error}</FormMessage>
       {next && <input type="hidden" name="next" value={next} />}
       <TextField
         label="Email"
@@ -34,14 +33,15 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
         error={state.fieldErrors?.password}
         required
       />
-      <div className="pt-2">
+      <div className="space-y-4 pt-2">
+        <FormMessage>{state === EMPTY_AUTH_FORM ? notice : state.error}</FormMessage>
         <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
       </div>
-      <p className="text-center text-[15px] font-light text-muted">
+      <p className="text-center text-[15px] font-light text-night-muted">
         New here?{" "}
-        <Link href="/signup" className="font-medium text-accent-text underline underline-offset-4">
-          Create an account
-        </Link>
+        <TextLink href="/signup" on="night">
+          Create account
+        </TextLink>
       </p>
     </form>
   );

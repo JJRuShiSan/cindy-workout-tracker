@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { PhoneFrame } from "@/components/phone-frame";
 import { Providers } from "@/components/providers";
+import { PAPER } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F6F1EC",
+  themeColor: PAPER,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

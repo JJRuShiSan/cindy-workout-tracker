@@ -1,33 +1,47 @@
 import { MailCheck } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ButtonLink } from "@/components/button";
+import { PillHeading } from "@/components/pill-heading";
+import { signupConfirmParamsSchema } from "@/validators/auth.validator";
 
 export const metadata: Metadata = { title: "Check your email · CindyTracker" };
 
-export default function SignupConfirmPage() {
+export default async function SignupConfirmPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  // Set by the sign-up action. Validated, and rendered as text only.
+  const parsed = signupConfirmParamsSchema.safeParse(await searchParams);
+  const email = parsed.success ? parsed.data.email : undefined;
+  const inThisBrowser = <strong className="font-bold text-surface">in this browser</strong>;
+
   return (
     <>
-      <div className="mb-6 grid size-16 place-items-center rounded-[20px] bg-sunken text-accent-text">
-        <MailCheck size={30} strokeWidth={1.75} aria-hidden />
+      <div className="px-6">
+        <div className="mb-6 grid size-16 place-items-center rounded-[20px] bg-white/10 text-accent-on-night short:hidden">
+          <MailCheck size={30} strokeWidth={1.75} aria-hidden />
+        </div>
       </div>
-      <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em] text-ink-strong">Check your email</h1>
-      <p className="mt-3 text-[17px] font-light leading-relaxed text-muted">
-        We sent you a link to confirm your account. Open it to finish signing up.
-      </p>
-      <ul className="mt-6 space-y-3 text-[15px] text-ink">
-        <li className="rounded-2xl bg-surface px-4 py-3 ring-1 ring-line">
-          Open the link <span className="font-medium">in this browser</span>, on this device.
-        </li>
-        <li className="rounded-2xl bg-surface px-4 py-3 ring-1 ring-line">
-          Nothing after a few minutes? Check your spam folder.
-        </li>
-      </ul>
-      <Link
-        href="/login"
-        className="mt-8 flex h-14 items-center justify-center rounded-[20px] bg-surface text-[17px] font-bold text-ink-strong ring-1 ring-line active:bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        Back to sign in
-      </Link>
+      <PillHeading as="h1">Check your email</PillHeading>
+      <div className="px-6">
+        <p className="mt-5 text-[17px] font-light leading-relaxed text-night-muted">
+          {email ? (
+            <>
+              We sent a link to <strong className="break-all font-bold text-surface">{email}</strong>. Open it{" "}
+              {inThisBrowser} to finish creating your account.
+            </>
+          ) : (
+            <>
+              We sent you a link. Open it {inThisBrowser} to finish creating your account.
+            </>
+          )}
+        </p>
+        <p className="mt-4 text-[15px] font-light text-night-muted">Can&apos;t find it? Check spam.</p>
+        <ButtonLink href="/login" variant="secondary" on="night" className="mt-8">
+          Back to sign in
+        </ButtonLink>
+      </div>
     </>
   );
 }

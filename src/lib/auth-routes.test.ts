@@ -23,6 +23,13 @@ describe("isGuestOnlyPath", () => {
     expect(isGuestOnlyPath("/loginx")).toBe(false);
     expect(isGuestOnlyPath("/dashboard")).toBe(false);
   });
+
+  it("covers the landing page as an exact match only", () => {
+    expect(isGuestOnlyPath("/")).toBe(true);
+    for (const p of ["/practice", "/dashboard", "/history", "/api/workouts", "/models/x.task", "/workouts/abc/live", "//"]) {
+      expect(isGuestOnlyPath(p), p).toBe(false);
+    }
+  });
 });
 
 describe("safeNextPath", () => {

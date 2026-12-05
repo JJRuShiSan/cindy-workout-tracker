@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { NIGHT, PAPER } from "./src/lib/theme";
 
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
@@ -6,19 +7,26 @@ const config: Config = {
     extend: {
       colors: {
         // Light neutrals (suggested; the brand palette has none).
-        paper: "#F6F1EC", // page background
+        paper: PAPER, // page background
         surface: "#FFFCF8", // tiles, buttons
         sunken: "#EFE6DD", // progress track, pills, secondary fills
         line: "#E3D7CB", // hairline borders (decorative only)
         backdrop: "#E6DCD2", // desktop area around the phone frame
+        // Dark sections (landing, sign-in screens).
+        night: { DEFAULT: NIGHT, muted: "#BFAFA2" }, // background; muted text on it (6.6:1)
         // Brand palette.
         ink: { DEFAULT: "#1A151B", strong: "#040303" },
         muted: "#5A4C43",
-        accent: { DEFAULT: "#BF6B35", pressed: "#93532D", text: "#93532D" },
+        accent: {
+          DEFAULT: "#BF6B35",
+          pressed: "#93532D",
+          text: "#93532D", // small accent text on light backgrounds
+          "on-night": "#E5935A", // links and small accent text on `night` (5.8:1)
+        },
         camera: "#1A151B",
         // States.
         success: { DEFAULT: "#2F7D4F", tint: "#E3F1E8" },
-        danger: { DEFAULT: "#B42318", tint: "#FBE9E6" },
+        danger: { DEFAULT: "#B42318", tint: "#FBE9E6", "on-night": "#FDA29B" }, // on-night: field errors on `night` (7.3:1)
       },
       fontFamily: {
         // Helvetica Neue is the main font. Weights used: 300, 400, 500, 700.

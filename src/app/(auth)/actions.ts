@@ -19,11 +19,15 @@ const field = (formData: FormData, name: string) => {
   return typeof value === "string" ? value : "";
 };
 
+type FieldKey = keyof NonNullable<AuthFormState["fieldErrors"]>;
+const FIELD_KEYS: readonly unknown[] = ["displayName", "email", "password", "confirmPassword"] satisfies FieldKey[];
+const isFieldKey = (key: unknown): key is FieldKey => FIELD_KEYS.includes(key);
+
 function fieldErrorsFrom(error: z.ZodError): AuthFormState["fieldErrors"] {
   const out: NonNullable<AuthFormState["fieldErrors"]> = {};
   for (const issue of error.issues) {
     const key = issue.path[0];
-    if ((key === "email" || key === "password" || key === "displayName") && !out[key]) out[key] = issue.message;
+    if (isFieldKey(key) && !out[key]) out[key] = issue.message;
   }
   return out;
 }
@@ -65,7 +69,11 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
 
 export async function signup(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const values = { displayName: field(formData, "displayName"), email: field(formData, "email") };
-  const parsed = signupSchema.safeParse({ ...values, password: field(formData, "password") });
+  const parsed = signupSchema.safeParse({
+    ...values,
+    password: field(formData, "password"),
+    confirmPassword: field(formData, "confirmPassword"),
+  });
   if (!parsed.success) return { values, fieldErrors: fieldErrorsFrom(parsed.error) };
 
   const { email, password, displayName } = parsed.data;
@@ -83,8 +91,9 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
   if (error) return { values, error: friendlyAuthError(error) };
 
   // Same screen whether or not the email already had an account, so sign-up
-  // can't be used to find out who is registered.
-  redirect("/signup/confirm");
+  // can't be used to find out who is registered. The address is only echoed
+  // back so people can spot a typo; the page validates it and shows it as text.
+  redirect(`/signup/confirm?${new URLSearchParams({ email })}`);
 }
 
 export async function logout(): Promise<void> {

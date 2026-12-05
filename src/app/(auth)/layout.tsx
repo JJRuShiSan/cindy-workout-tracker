@@ -1,17 +1,30 @@
+import type { Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LogoMark, Wordmark } from "@/components/brand/logo";
+import { NIGHT } from "@/lib/theme";
 
-/** Shared shell for sign-in screens. Scrolls if the keyboard needs the room. */
+/** Browser bar matches the dark screens. */
+export const viewport: Viewport = { themeColor: NIGHT };
+
+/**
+ * Shared dark shell for the sign-in screens. It is its own scroll container,
+ * so the form still scrolls when the keyboard takes half the screen. Pages
+ * render a PillHeading (flush left) and pad their own content.
+ */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-full flex-col overflow-y-auto px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(20px,env(safe-area-inset-top))]">
-      <Link
-        href="/"
-        className="self-start rounded-lg text-[17px] font-bold tracking-[-0.02em] text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        Cindy<span className="font-light text-accent-text">Tracker</span>
-      </Link>
-      <main className="flex flex-1 flex-col justify-center py-8">{children}</main>
+    <div className="flex h-full flex-col overflow-y-auto bg-night pb-[max(32px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))]">
+      <header className="flex justify-center px-6">
+        <Link
+          href="/"
+          className="flex min-h-11 flex-col items-center gap-2 rounded-xl px-2 py-1 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <LogoMark size="md" className="short:hidden" />
+          <Wordmark className="text-[20px]" />
+        </Link>
+      </header>
+      <main className="flex flex-1 flex-col pt-8 short:pt-4">{children}</main>
     </div>
   );
 }
