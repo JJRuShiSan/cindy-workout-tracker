@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
+import { AppShell } from "@/components/nav/app-shell";
 
-/** BottomNav wrapper for review + summary. */
+/** Review + summary: the top navbar, like the other signed-in screens. */
 export default function SessionLayout({ children }: { children: ReactNode }) {
-  // TODO: render <BottomNav /> once it's built.
-  return <main className="mx-auto max-w-lg px-6 pb-24">{children}</main>;
+  return (
+    <AppShell>
+      <main className="mx-auto max-w-lg px-6 pb-10">{children}</main>
+    </AppShell>
+  );
 }

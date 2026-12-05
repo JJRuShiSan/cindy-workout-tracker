@@ -44,4 +44,4 @@ See the README "Schema Highlights". Key ones: `total_reps` is trigger-maintained
 
 ## UI
 
-Mobile first, landscape live screen, readable from 3 m. Main font: **Helvetica Neue** (Tailwind `font-sans`), weights chosen per element. Bottom nav outside the live screens. No hover-only interactions.
+Mobile first, landscape live screen, readable from 3 m. Main font: **Helvetica Neue** (Tailwind `font-sans`), weights chosen per element. Top navbar (hides on scroll down, menu on the right) outside the setup and live screens; no bottom nav. Screens use everyday words, never gym jargon: `LEVEL_LABEL` in `src/lib/workout-labels.ts` (Rx → Standard, Scaled → Modified, PR → best score). No hover-only interactions.

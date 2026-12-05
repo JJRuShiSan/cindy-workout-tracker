@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { AppShell } from "@/components/nav/app-shell";
 
-/** Pure passthrough. No auth checks here: src/lib/supabase/proxy.ts enforces auth. */
+/** Top navbar + scroll area. No auth checks here: src/lib/supabase/proxy.ts enforces auth. */
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <AppShell>{children}</AppShell>;
 }

@@ -48,6 +48,11 @@ export function useWorkout(workoutId: string) {
       queryClient.setQueryData<WorkoutDetail>(detailKey, (old) =>
         old ? { ...old, status: w.status, startedAt: w.startedAt, endedAt: w.endedAt } : old,
       );
+      // Lists change at once too, so the dashboard doesn't show a finished or
+      // abandoned workout as still open while the refetch runs.
+      queryClient.setQueriesData<WorkoutDto[]>({ queryKey: queryKeys.workouts.lists() }, (list) =>
+        list?.map((item) => (item.id === w.id ? { ...item, status: w.status, startedAt: w.startedAt, endedAt: w.endedAt } : item)),
+      );
       void queryClient.invalidateQueries({ queryKey: queryKeys.workouts.all });
     },
   });
