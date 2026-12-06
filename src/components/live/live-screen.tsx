@@ -47,7 +47,7 @@ type Ending = "time" | "early" | "abandon";
  * - Reps are saved optimistically and queued when offline (useLogRep).
  * - Sounds are tones only; nothing is spoken.
  * - At 0:00 the workout is finished (after every queued rep), "Time!" shows,
- *   and Review opens on its own 5 s after it's saved.
+ *   and the summary opens on its own 5 s after it's saved.
  */
 export function LiveScreen({ workoutId }: { workoutId: string }) {
   const router = useRouter();
@@ -87,7 +87,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   const stepIndex = ROUND.findIndex((s) => s.movement === next.movement);
   const score = toScore(totalReps);
   const detectable = DETECTABLE_MOVEMENTS.includes(next.movement);
-  const review = `/workouts/${workoutId}/review`;
+  const summaryHref = `/workouts/${workoutId}/summary?from=live`;
 
   useWakeLock(running && !isOver);
 
@@ -220,14 +220,14 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   const finishEarly = async () => {
     setBusy(true);
     setEnding("early");
-    // Offline the finish waits in the queue with the reps; Review still opens.
+    // Offline the finish waits in the queue with the reps; the summary still opens.
     if (!save.online) {
       void finishOnce();
-      router.replace(review);
+      router.replace(summaryHref);
       return;
     }
     if (await finishOnce()) {
-      router.replace(review);
+      router.replace(summaryHref);
       return;
     }
     setFinishFailed(false);
@@ -387,7 +387,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
           saved={saved}
           failed={finishFailed}
           onRetry={retryFinish}
-          onContinue={() => router.replace(review)}
+          onContinue={() => router.replace(summaryHref)}
         /> : null}
 
       <ConfirmSheet

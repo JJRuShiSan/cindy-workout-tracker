@@ -117,7 +117,7 @@ export interface VoidRepInput {
 /**
  * Voids a rep, shown at once and rolled back if the server refuses.
  * `undoLast()` is the live −1 (manual_undo on the latest counted rep);
- * `voidRep({ clientEventId, reason: "review" })` is for the review screen.
+ * `voidRep({ clientEventId, reason: "review" })` is for checking reps after the workout (later).
  */
 export function useVoidRep(workoutId: string, options: RepHookOptions = {}) {
   const cache = useRepCache(workoutId);

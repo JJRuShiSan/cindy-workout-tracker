@@ -91,7 +91,7 @@ Voiding:
   (checked by `cindy_check_rep_sequence`). In practice this means removing reps from the end.
 
 Reps can be logged while `in_progress`, or after `completed` if they're still inside the
-60 s grace (reps queued offline). Reps cannot be added from the review screen after that.
+60 s grace (reps queued offline). Reps cannot be added after that (not even when checking reps after the workout).
 
 Helper: `cindy_expected_movement(reps_done)` must match `ROUND` in `src/lib/cindy.ts`.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatScore, nextMovement, repMilestone, ROUND, ROUND_REPS, toScore } from "./cindy";
+import { formatScore, nextMovement, repMilestone, ROUND, ROUND_REPS, roundSplits, toScore } from "./cindy";
 
 describe("cindy math", () => {
   it("has 30 reps per round", () => {
@@ -35,7 +35,29 @@ describe("cindy math", () => {
     expect(() => nextMovement(1.5)).toThrow();
   });
 
-  it.todo("roundSplits: ignores voided reps, one split per completed round");
+});
+
+describe("roundSplits", () => {
+  const start = "2026-12-05T18:00:00.000Z";
+  /** `count` reps, one every `gap` seconds from the start. */
+  const reps = (count: number, gap: number) =>
+    Array.from({ length: count }, (_, i) => ({ performedAt: new Date(Date.parse(start) + (i + 1) * gap * 1000).toISOString() }));
+
+  it("has one split per completed round, timed from the end of the one before", () => {
+    // 2 s per rep: each round takes 60 s.
+    expect(roundSplits(reps(ROUND_REPS * 2 + 7, 2), start)).toEqual([60, 60]);
+  });
+
+  it("has none before the first round is done", () => {
+    expect(roundSplits(reps(ROUND_REPS - 1, 2), start)).toEqual([]);
+    expect(roundSplits([], start)).toEqual([]);
+  });
+
+  it("ignores voided reps", () => {
+    const list = reps(ROUND_REPS + 1, 2).map((rep, i) => (i === 3 ? { ...rep, voidedAt: rep.performedAt } : rep));
+    // The void moves the end of round 1 to the rep after it.
+    expect(roundSplits(list, start)).toEqual([62]);
+  });
 });
 
 describe("repMilestone", () => {

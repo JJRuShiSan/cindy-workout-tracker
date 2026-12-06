@@ -37,10 +37,10 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
   const capClock = formatClock(listed.timeCapSeconds);
   const inSetup = listed.status === "setup";
 
-  const finishAndReview = async () => {
+  const finishAndSee = async () => {
     try {
       await finish();
-      router.push(`/workouts/${listed.id}/review`);
+      router.push(`/workouts/${listed.id}/summary?from=live`);
     } catch {
       // statusError shows the message below.
     }
@@ -87,8 +87,8 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
           </span>
           <span className="text-[17px] font-light text-night-muted">scored</span>
         </p>
-        <button type="button" onClick={finishAndReview} disabled={isChangingStatus} className={primaryClass}>
-          {isChangingStatus ? "Finishing…" : "Finish and review"}
+        <button type="button" onClick={finishAndSee} disabled={isChangingStatus} className={primaryClass}>
+          {isChangingStatus ? "Finishing…" : "Finish and see score"}
           <ChevronRight size={20} strokeWidth={2.5} aria-hidden />
         </button>
       </>

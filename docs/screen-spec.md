@@ -17,7 +17,7 @@ Landing ──► Sign up ──► Check your email ──► (email link) ─�
    │                                                            ▲
    └──► Sign in ────────────────────────────────────────────────┘
 
-Dashboard ──► Start ──► Setup ──► Live ──► Review ──► Summary ──► Dashboard
+Dashboard ──► Start ──► Live ──► Summary ("Check your reps") ──► Dashboard
    ▲                      │         │
    │                      └─ Cancel ┴─ Abandon ──► Dashboard
    │
@@ -28,7 +28,7 @@ Top navbar menu: Dashboard · Start Cindy · History · Account · Sign out
 
 - **Phone first.** Designs at 390 × 844 (iPhone 14/15). Also check 360 × 740 (small Android) and 430 × 932 (large iPhone).
 - **On desktop** (≥ 600 px wide) the app is shown inside a phone frame (`PhoneFrame`), centred on a `backdrop` background. No separate desktop layout is needed.
-- **The page never scrolls sideways.** Long lists (history, review) scroll vertically inside the page.
+- **The page never scrolls sideways.** Long lists (history) scroll vertically inside the page.
 - **Safe areas:** respect the notch and home bar (`viewport-fit=cover`). Leave room at the bottom for the home indicator.
 - **Short screens:** the code has `short` (≤ 720 px tall) and `tiny` (≤ 580 px) breakpoints for tightening spacing.
 - **Orientation:** portrait. The start and live screens show "Turn your phone upright" when turned sideways (decided 2026-12-06).
@@ -57,7 +57,7 @@ Top navbar menu: Dashboard · Start Cindy · History · Account · Sign out
 
 ### 0.4 Top navbar
 
-- Shown on: Dashboard, History, Account, Review and Summary (`AppShell`), and on Start in a compact form (logo mark · workout tabs · icon-only Menu, never hides). Hidden on: Landing, sign-in pages and Live.
+- Shown on: Dashboard, History, Account and Summary (`AppShell`), and on Start in a compact form (logo mark · workout tabs · icon-only Menu, never hides). Hidden on: Landing, sign-in pages and Live.
 - Dark (`night`) bar: logo and wordmark on the left (tap → Dashboard), a **Menu** button on the right.
 - Hides after 12 px of scrolling down (once past the bar's height) and comes back after 12 px of scrolling up. Always shown near the top, while the menu is open, while focus is in it, and never hides with reduced motion.
 - **Menu** (a disclosure, not an ARIA menu): name and email, then **Dashboard · Start Cindy · History · Account**, then **Sign out** (no confirm). While a workout is open, Start Cindy becomes **Resume workout · 12:41 left** (or **Continue setup**). Current page: `sunken` background, bold, accent bar, `aria-current="page"`. Escape or tapping outside closes it and returns focus to the button.
@@ -88,7 +88,7 @@ The screens show these in plain words (each comes from the API as a code):
 | `rep_out_of_order` | A rep doesn't match the expected movement | "That rep didn't fit the round order, so it wasn't saved." |
 | `time_cap_exceeded` | A rep after 20:00 (or sent more than 60 s late) | "Time was up, so that rep wasn't counted." |
 | `workout_not_live` | A rep on a workout that isn't running | "This workout isn't running." |
-| `rep_change_not_allowed` | An undo that isn't the latest rep, or a review void that breaks the order | "That rep can't be removed." (Review: "Removing it would break the round order.") |
+| `rep_change_not_allowed` | An undo that isn't the latest rep, or a review void that breaks the order | "That rep can't be removed." (Checking reps, later: "Removing it would break the round order.") |
 | `invalid_workout_change` | e.g. finishing a workout that never started | "That can't be done to this workout." |
 | `not_found` | A workout that isn't yours or doesn't exist | The Not found page (§13.1) |
 | `network_error`, `service_unavailable`, `internal_error` | Connection or server trouble | "Something went wrong. Try again." (retried automatically first) |
@@ -207,7 +207,7 @@ The screens show these in plain words (each comes from the API as a code):
 1. **Greeting:** "Hi, {displayName}." (or "Hi there."), and the date, or "Ready for your first Cindy?" for new users.
 2. **Start tile** (copper, full width) → `/start`. Replaced by the **open workout tile** while a workout is open:
    - Running: live countdown "12:41 left of 20:00", time bar, score so far, start time. **Resume workout** → live; **Abandon workout** (confirm sheet).
-   - Time ran out: "Your workout ran out of time", score so far, **Finish and review** (finish, then review); Abandon.
+   - Time ran out: "Your workout ran out of time", score so far, **Finish and see score** (finish, then the summary); Abandon.
    - Still in `setup`: "Camera setup not finished", **Continue setup** → setup; **Discard this workout** (confirm sheet).
 3. **Last workout** (full width, → its summary): score, level tag, and a ring with the score as a share of the best score at the same level ("90% of your best", "44 reps short of your best Standard score, 15+4"). A new best shows a green full ring and "New best score"; a tie says "Matched".
 4. **Best Standard** and **Best Modified** (half width each, → that summary). Empty: dashed card "No Modified score yet / Choose Modified when you start."
@@ -251,7 +251,7 @@ Logo mark (→ Dashboard) · tabs **Cindy · Pull-ups · Push-ups · Squats** ·
 - Error: "Couldn't start a workout. Check your connection and try again." + **Try again**. Another workout running: "You already have a workout in progress."
 
 ### A workout already running
-The open-workout card (Resume / Abandon, or Finish and review when time ran out) replaces the camera card and the start controls.
+The open-workout card (Resume / Abandon, or Finish and see score when time ran out) replaces the camera card and the start controls.
 
 ### Practice tabs (Pull-ups · Push-ups · Squats)
 Big count, "Not saved", "No clock. Just try it.", the camera (same stream), and −1 / +1. The measured angles are not shown to users. Nothing is saved.
@@ -269,7 +269,7 @@ Big count, "Not saved", "No clock. Just try it.", the camera (same stream), and 
 **Status:** Built. **Navbar:** no. **Screen stays awake.** Must be readable from **3 m**. **Portrait only.**
 **Data:** `useWorkout(id)` (start time, count, status), `useCountdown`, `nextMovement(totalReps)`, `useLogRep` / `useVoidRep` (optimistic, queued offline), `useSaveStatus`. Device: the camera **carries over from Start** (no second "Turn on camera"), pose detection, rep counter.
 
-Decided 2026-12-06: portrait; **tones only, nothing spoken**; no screen flashes for now; "Time!" goes to Review on its own 5 s after the workout is saved.
+Decided 2026-12-06: portrait; **tones only, nothing spoken**; no screen flashes for now; "Time!" goes to the summary on its own 5 s after the workout is saved.
 
 ### Layout, top to bottom
 Everything down to the round chips sits where it was on Start, so at Go the same screen comes alive.
@@ -299,10 +299,10 @@ Sound on/off is in the ⋯ menu and is remembered on the phone. Tones play only 
 ### Time's up
 1. At 0:00 counting stops (camera and ±1).
 2. Full-screen **"Time!"**, "Final score", the score (e.g. `14+12`, "14 rounds + 12 reps").
-3. The workout is finished after every queued rep is sent ("Saving your reps…"), then a 5 s bar fills and **Review** opens. **Review reps now** goes at once.
+3. The workout is finished after every queued rep is sent ("Saving your reps…"), then a 5 s bar fills ("Your summary opens in 5 seconds") and the summary (§9) opens. **See your score now** goes at once.
 
 ### Menu (⋯)
-"The clock keeps running." · **Finish early** → "Finish now? Your score so far is 9+4." (**Keep going** / **Finish**, copper) → Review · **Sound** switch · **Abandon workout** → "Abandon this workout? It won't count towards your records." (red) → Dashboard. Counting doesn't pause while the menu is open.
+"The clock keeps running." · **Finish early** → "Finish now? Your score so far is 9+4." (**Keep going** / **Finish**, copper) → Summary · **Sound** switch · **Abandon workout** → "Abandon this workout? It won't count towards your records." (red) → Dashboard. Counting doesn't pause while the menu is open.
 
 ### Other states
 | State | Show |
@@ -317,53 +317,49 @@ Sound on/off is in the ⋯ menu and is remembered on the phone. Tones play only 
 
 ---
 
-## 9. Review — `/workouts/[id]/review`
+## 9. After the workout ("Check your reps") — `/workouts/[id]/summary`
 
-**Status:** Placeholder. **Navbar:** yes, with a clear **Done** button.
-**Data:** `useWorkout(id)` → `reps` (every rep: `movement`, `source` camera/manual, `confidence`, `performedAt`, `voidedAt`, `voidedReason`), `totalReps`, `score`, `startedAt`. `useVoidRep(id)` → `voidRep({ clientEventId, reason: "review" })`.
+**Status:** Built (decided 2026-12-06: Review and Summary are one screen, from the user's sketch). **Navbar:** yes.
+**Data:** `useWorkout(id)` → `score`, `totalReps`, `scaling`, `notes`, `startedAt`, `endedAt`, `reps`. `useWorkoutStats()` → `prs` and `trend` for the comparison. `summarizeWorkout()` (`src/lib/workout-summary.ts`) and `roundSplits()` (`cindy.ts`) do the maths.
 
-### Content
-1. **Title:** "Check your reps".
-2. **Score at the top:** big `14+12`, updating as reps are removed.
-3. **Summary line:** "432 reps · 418 by camera · 14 by hand" and "6 low-confidence reps to check" (low = `confidence` under a threshold ❓, e.g. 0.6).
-4. **Filter chips:** All · Low confidence · Manual · Removed.
-5. **Rep list,** grouped by **round** (header "Round 1 · 1:48") and by movement inside each round:
-   - Each row: rep number in the workout (e.g. "#37"), movement icon, time into the workout ("3:41"), source tag (Camera / Hand), and a ⚠ warning for low confidence.
-   - **Remove** button per row (or swipe ❓, with a button as well, since swipe alone isn't accessible).
-   - Removed reps stay visible, struck through and faded, labelled "Removed" (or "Undone during workout" for live undos). They don't count.
-6. **Primary button:** **Done** → Summary.
+Time!, Finish early and the dashboard's **Finish and see score** open it with `?from=live`, which titles it **"Check your reps"**. Opened later (dashboard, history) it's titled **"Your workout"**.
 
-### Rules to show in the design
-- Removing a rep can break the round order (e.g. removing a pull-up in the middle of push-ups). The server refuses that: show "Removing it would break the round order" and keep the rep.
-- ❓ Adding a missed rep here isn't supported by the server in v1 (the README mentions "add", the API doesn't). Design it only as a later idea.
-- There's no "undo remove" in v1. Use a confirm sheet if removal should feel careful ❓.
+### Content, top to bottom
+1. **Pill heading** ("Check your reps" / "Your workout"), then the level tag and the date, e.g. "Standard · Today · 6:42 pm".
+2. **Score:** "Score:" on the left, a very large `14+12` on the right, "14 rounds · 12 reps" under it, then a dark rule.
+3. **Best-score card:**
+   - Below the best: "Your best Standard score is 15+3", a progress bar, "21 reps more to match it".
+   - Matched: "Matched your best Standard score".
+   - The best: right after the workout "New best Standard score!" (or "Your first Standard Cindy!"), later "Your best Standard score" (success colours).
+   - Abandoned: "Abandoned · not counted. This score doesn't count toward your best." (and an "Abandoned" tag by the date).
+4. **Summary** (cards):
+   - **Total reps**, with one bar split by movement and the counts under it (pull-ups · push-ups · air squats).
+   - **Time** ("20:00, the full 20 minutes" or "Finished early") and **Per round** (average of the completed rounds).
+   - **Round times:** a bar per round, the fastest green and the slowest copper (labelled with their times), the unfinished round striped. The key spells out fastest, slowest and "Round 15 · 12 of 30 reps".
+   - **How reps were counted:** by camera · by hand · removed.
+   - **Your note**, if there is one.
+5. A dark rule, then **Done** (primary) → Dashboard, with "Saved. Done takes you back home."
 
 ### States
-- **Zero reps:** "No reps were counted" + **Done**.
-- **Workout not finished yet:** go to Live.
+- **Zero reps:** `0+0` and "No reps were counted · Next time, make sure your whole body is in the picture before you start." instead of the summary.
+- **Finish still being sent** (finished early offline, or "See your score now" before it's saved): the screen shows, with "Saving your workout…" or "You're offline. Your workout is saved when you're back online."; Time shows "–" until the end time is known.
+- **Workout still running:** go to Live. **Still in setup:** go to Start.
+- **Loading:** skeleton blocks. **Error:** "Couldn't load your workout." + **Try again**, and a link to the dashboard.
+
+### Later: checking reps one by one (set aside for v1)
+v1 only counts reps. The approved design for checking them is kept in `docs/mockups/check-your-reps.html` and noted in `summary-screen.tsx`:
+- A "6 reps to check · Show" button in the counted card, and a **Your reps** section under the summary.
+- Filter chips All · To check · By hand · Removed, sticking to the top.
+- Reps grouped by round (newest round open, older rounds folded to one line each) and by movement. Each row: rep number, time into the workout, Camera/Hand, a "Check this one" tag for low camera confidence (threshold ❓, e.g. 0.6).
+- **Remove** behind a confirm sheet ("Remove rep #430? It won't count."). Removing is permanent: the server voids reps and can't bring them back, so there's no Undo.
+- The app checks the round order itself and says at once "Removing it would break the round order" when a later rep depends on it; the server refuses it anyway.
+- Adding a missed rep isn't supported by the server.
 
 ---
 
-## 10. Summary — `/workouts/[id]/summary`
+## 10. Summary — merged into §9
 
-**Status:** Placeholder. **Navbar:** yes.
-**Data:** `useWorkout(id)` → `score`, `totalReps`, `scaling`, `notes`, `startedAt`, `endedAt`, `reps`. `useWorkoutStats()` → `prs` for comparison. `roundSplits()` from `cindy.ts` (built in Phase 5) → seconds per completed round.
-
-### Content
-1. **Header:** "Cindy · Standard" (or Modified) and the date, e.g. "Fri 5 Dec · 6:42 pm".
-2. **Score hero:** very large `14+12`, with "14 rounds · 12 reps" under it.
-3. **Best-score badge:**
-   - New best: "🏆 New best Standard score!" (success colour). ❓ A confetti moment.
-   - Otherwise: "Your best Standard score is 15+3 · 21 reps more" or "Matched your best score".
-   - First attempt: "Your first Standard Cindy!"
-4. **Stats row:** total reps (432) · pull-ups / push-ups / squats counted · time (20:00, or "Finished early at 17:05").
-5. **Round splits:** a list or small bar chart: "Round 1 · 1:12", "Round 2 · 1:19" …, with the fastest and slowest marked. The last, unfinished round shows its partial reps.
-6. **Camera vs. hand:** "418 by camera · 14 by hand · 6 removed".
-7. **Note** (if any): "ring rows instead of pull-ups".
-8. **Buttons:** **Back to home** (primary) → Dashboard. **Review reps** → Review. ❓ **Share** (an image of the score).
-
-### States
-- Abandoned workout: "Abandoned · not counted" instead of the best-score badge. ❓ Should abandoned workouts have a summary at all?
+Review and Summary are one screen (§9), at `/workouts/[id]/summary`. `/workouts/[id]/review` no longer exists.
 
 ---
 
@@ -437,12 +433,12 @@ Sound on/off is in the ⋯ menu and is remembered on the phone. Tones play only 
 1. ~~Portrait or landscape live screen~~ Settled: portrait, with the "Turn your phone upright" message (decided 2026-12-06).
 2. ~~Where the test modes go~~ Settled: tabs in the Start screen's navbar (§6).
 3. ~~Centre Start button in the bottom nav~~ Settled: no bottom nav; Start is the Dashboard's first tile and a menu item (§0.4).
-4. ~~Bottom nav on Start, Review and Summary~~ Settled: the top navbar shows on all of them (§0.4).
+4. ~~Bottom nav on Start and Summary~~ Settled: the top navbar shows on all of them (§0.4).
 5. ~~A countdown before the clock starts~~ Settled: 10 s, ticks only, no speech (§6).
 6. Progress chart on the Dashboard or on History (§5, §11).
-7. The low-confidence threshold on Review (§9).
-8. Confirm before removing a rep on Review, and before signing out (§9, §12).
+7. The low-confidence threshold for checking reps (later, §9).
+8. ~~Confirm before removing a rep~~ Settled: yes, when checking reps comes (§9). Confirm before signing out (§12).
 9. ~~Note field only for Modified~~ Settled: Modified only (§6).
-10. Summary page for abandoned workouts (§10).
+10. ~~Summary page for abandoned workouts~~ Settled: yes, with "Abandoned · not counted" (§9).
 11. ~~"Start anyway"~~ Settled: always available once the camera is on; "Start without camera" when it's blocked (§6).
 12. Signed-in visitors on the Landing page (§1).

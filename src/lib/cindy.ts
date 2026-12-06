@@ -81,10 +81,24 @@ export interface SplitRep {
   voidedAt?: Date | string | null;
 }
 
-/** Seconds taken by each completed round. Voided reps are ignored. */
-export function roundSplits(_reps: readonly SplitRep[], _startedAt: Date | string): number[] {
-  // TODO: implement.
-  throw new Error("Not implemented: roundSplits");
+/**
+ * Seconds taken by each completed round. Voided reps are ignored. A round
+ * ends at the time of its last rep; the first one is timed from the start.
+ * Expects the reps in the order they count.
+ */
+export function roundSplits(reps: readonly SplitRep[], startedAt: Date | string): number[] {
+  const splits: number[] = [];
+  let roundStart = new Date(startedAt).getTime();
+  let counted = 0;
+  for (const rep of reps) {
+    if (rep.voidedAt) continue;
+    counted++;
+    if (counted % ROUND_REPS !== 0) continue;
+    const end = new Date(rep.performedAt).getTime();
+    splits.push(Math.max(0, (end - roundStart) / 1000));
+    roundStart = end;
+  }
+  return splits;
 }
 
 function assertReps(totalReps: number): void {
