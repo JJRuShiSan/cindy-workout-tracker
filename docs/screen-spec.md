@@ -365,24 +365,28 @@ Review and Summary are one screen (§9), at `/workouts/[id]/summary`. `/workouts
 
 ## 11. History — `/history`
 
-**Status:** Placeholder. **Navbar:** yes.
-**Data:** `useWorkouts()` → every workout (`status`, `scaling`, `score`, `totalReps`, `notes`, `startedAt`, `createdAt`), newest first, up to 100. `useWorkoutStats()` → `prs` (to highlight the best), `trend` (chart).
+**Status:** Built (from the user's sketch; decided 2026-12-06). **Navbar:** yes.
+**Data:** `useWorkouts({ limit: 100 })` → every workout (`status`, `scaling`, `score`, `totalReps`, `notes`, `startedAt`, `createdAt`), newest first. `useWorkoutStats()` → `prs` (the best at each level), `trend` (chart, latest 50 completed). `src/lib/history.ts` works out each card's progress and the month groups.
 
-### Content
-1. **Title:** "History".
-2. **Filter chips:** All · Standard · Modified. ❓ "Show abandoned" toggle (hidden by default).
-3. **Progress chart** (if it's not on the Dashboard): reps per attempt over time.
-4. **List**, grouped by month ("December 2026"):
-   - Each row: date, Standard/Modified tag, score (`14+12`), and a **🏆 Best** badge on the best one in each category.
-   - Note preview (one line, muted) if there's a note.
-   - Abandoned rows (if shown): faded, labelled "Abandoned".
-   - In progress: "In progress" tag + **Resume**.
-   - Tap → that workout's Summary.
+### Content, top to bottom
+1. **Pill heading** "History".
+2. **Filter** on the right: "Show" **All · Standard · Modified** (not by week or day: people do Cindy 1–3 times a week, and the month groups already sort by time). It filters the chart and the list.
+3. **"Your progress" chart:** score per completed workout over time, in rounds, one line per level (Standard dark with round dots, Modified copper with square dots), each level's best labelled "Best 15+3". Legend with each level's best; "Latest: Fri 4 Dec · Standard · 14+12" under it; a line explaining ▲/▼. No tapping on dots (too small to tap). A hidden table repeats the data for screen readers.
+4. **Open workout** (if any), on top: "In progress · Standard · 3+4 so far · Started 7:05 am" + **Resume** (or "Not started yet" + **Continue setup**). No Abandon here.
+5. **Finished workouts by month** ("December 2026 · 2 workouts"), each a tile like the dashboard's:
+   - Left: the day, the level tag and the time. Right: the score, and under it:
+     - **▲ 17 reps** (green) / **▼ 21 reps** (muted, not red): more or fewer than the last completed workout at the same level. "Same as last time" (muted) on a tie.
+     - **🏆 Best** on the best one at each level; "First Standard" on the first one.
+   - The note, one line, under a hairline.
+   - Tap → that workout's summary ("Your workout").
+6. **Show abandoned workouts** switch at the end (only when there are some; off by default): "1 hidden · never counted in your best". Abandoned cards: dashed border, no fill, muted score, "Abandoned" tag.
+7. **End line:** "That's everything · 12 workouts since Sat, Oct 10", or "Showing your latest 100 workouts" when there are more.
 
 ### States
-- **Empty:** "No workouts yet" + **Start Cindy**.
-- **Loading / error:** see §0.5.
-- ❓ More than 100 workouts needs "Load more" (the API allows up to 200 per request; paging isn't built).
+- **Empty:** "No workouts yet · Your scores and progress show up here after your first Cindy." + **Start Cindy**.
+- **Nothing at the chosen level:** "No Modified workouts finished yet."
+- **Loading:** skeleton (filter, chart, rows). **Error:** "Couldn't load your history" + **Try again**.
+- **More than 100 workouts:** only the latest 100 are listed for now; the oldest one's ▲/▼ isn't shown (its previous workout isn't loaded), and Best waits for the stats (the real best may be older). ❓ Later: "Show older workouts" (paging by date).
 
 ---
 
@@ -435,7 +439,7 @@ Review and Summary are one screen (§9), at `/workouts/[id]/summary`. `/workouts
 3. ~~Centre Start button in the bottom nav~~ Settled: no bottom nav; Start is the Dashboard's first tile and a menu item (§0.4).
 4. ~~Bottom nav on Start and Summary~~ Settled: the top navbar shows on all of them (§0.4).
 5. ~~A countdown before the clock starts~~ Settled: 10 s, ticks only, no speech (§6).
-6. Progress chart on the Dashboard or on History (§5, §11).
+6. ~~Progress chart on the Dashboard or on History~~ Settled: on History (§11).
 7. The low-confidence threshold for checking reps (later, §9).
 8. ~~Confirm before removing a rep~~ Settled: yes, when checking reps comes (§9). Confirm before signing out (§12).
 9. ~~Note field only for Modified~~ Settled: Modified only (§6).

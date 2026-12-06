@@ -108,7 +108,7 @@ Design spec for every page: [screen-spec.md](screen-spec.md).
 - [x] 5.6 Review merged into the summary (one screen, spec §9). Checking reps one by one (list, filters, remove, low-confidence flags) is set aside for later; the design is in `docs/mockups/check-your-reps.html`.
 - [x] 5.7 `/workouts/[id]/summary` ("Check your reps"): score, best-score comparison, reps per movement, time, round times (`roundSplits` in `cindy.ts`, tested), camera vs. hand, note.
 - [x] 5.8 `/dashboard`: built with 5.2.
-- [ ] 5.9 `/history`: all attempts, best score highlighted.
+- [x] 5.9 `/history`: level filter, progress chart, open workout (Resume), finished workouts by month with ▲/▼ against the last one at the same level and the best marked, abandoned ones behind a switch. Latest 100 for now ("Show older workouts" later).
 - [ ] 5.10 `/account`: display name, sound on/off, sign out.
 - [ ] 5.11 Remove `src/components/placeholder.tsx` once no page uses it.
 

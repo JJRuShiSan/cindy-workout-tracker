@@ -1,9 +1,8 @@
-import { Placeholder } from "@/components/placeholder";
+import type { Metadata } from "next";
+import { HistoryScreen } from "@/components/history/history-screen";
+
+export const metadata: Metadata = { title: "History" };
 
 export default function HistoryPage() {
-  return (
-    <main className="mx-auto max-w-lg px-6">
-      <Placeholder title="History" todo="all attempts for the signed-in user" />
-    </main>
-  );
+  return <HistoryScreen />;
 }
