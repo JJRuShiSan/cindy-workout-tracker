@@ -33,13 +33,23 @@ console.log(`Copied MediaPipe runtime → ${wasmDir}`);
 if (existsSync(modelFile) && !force) {
   console.log(`Model already present → ${modelFile} (use --force to re-download)`);
 } else {
-  console.log(`Downloading ${MODEL_URL}`);
-  const res = await fetch(MODEL_URL);
-  if (!res.ok) {
-    console.error(`Download failed: ${res.status} ${res.statusText}`);
-    process.exit(1);
+  // Runs on every deploy (prebuild): fail fast on a stalled connection, retry
+  // brief hiccups, and never save an error page as the model.
+  let bytes = null;
+  for (let attempt = 1; attempt <= 3 && !bytes; attempt++) {
+    console.log(`Downloading ${MODEL_URL}${attempt > 1 ? ` (try ${attempt})` : ""}`);
+    try {
+      const res = await fetch(MODEL_URL, { signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      const body = Buffer.from(await res.arrayBuffer());
+      if (body.length < 1024 * 1024) throw new Error(`only ${body.length} bytes, expected a few MB`);
+      bytes = body;
+    } catch (err) {
+      console.error(`Download failed: ${err instanceof Error ? err.message : err}`);
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 3000 * attempt));
+    }
   }
-  const bytes = Buffer.from(await res.arrayBuffer());
+  if (!bytes) process.exit(1);
   writeFileSync(modelFile, bytes);
   console.log(`Saved ${(bytes.length / 1024 / 1024).toFixed(1)} MB → ${modelFile}`);
 }
