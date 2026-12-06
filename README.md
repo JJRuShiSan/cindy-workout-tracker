@@ -123,7 +123,7 @@ cindy-tracker/
 │   │   │   ├── start/                      Start + camera setup: level, note, framing check, get-ready countdown (full screen, tabs in the navbar)
 │   │   │   └── (app)/                      Pages with the top navbar (AppShell layout)
 │   │   │       ├── dashboard/              Board of tiles: Start / open workout, last workout, best scores, history
-│   │   │       ├── history/                All attempts for the signed-in user
+│   │   │       ├── history/                All attempts: level filter, progress chart, by month, best marked
 │   │   │       └── account/
 │   │   ├── workouts/[workoutId]/
 │   │   │   ├── layout.tsx                  Passthrough — no data fetch
@@ -141,7 +141,7 @@ cindy-tracker/
 │   │       │       └── reps/               POST log rep(s) · PATCH void rep
 │   │       └── users/
 │   │           └── me/
-│   ├── components/                         Shared UI (CameraView, SkeletonOverlay, Countdown, ScoreBadge); live/, start/ and summary/ hold each screen's parts
+│   ├── components/                         Shared UI (CameraView, SkeletonOverlay, Countdown, ScoreBadge); live/, start/, summary/ and history/ hold each screen's parts
 │   ├── hooks/                              Client-side hooks (use-*.ts)
 │   │                                         TanStack Query: use-workout, use-log-rep, use-workout-stats
 │   │                                         Device: use-camera, use-pose-landmarker, use-rep-counter, use-countdown, use-wake-lock
