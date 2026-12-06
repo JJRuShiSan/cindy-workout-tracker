@@ -154,7 +154,7 @@ The detection is only tested on synthetic poses so far.
 - [ ] 7.4 Run migrations against the production database.
 - [ ] 7.5 Supabase Auth: set the production Site URL and **exact** redirect URLs (no `**` wildcards in production), and set `NEXT_PUBLIC_SITE_URL` (the app refuses to send sign-up emails in production without it). Give each environment (production, previews) its own `NEXT_PUBLIC_SITE_URL`, or email links from a preview land on production signed out.
 - [ ] 7.6 Headers: `Permissions-Policy: camera=(self)`, long cache for `/models/*`.
-- [ ] 7.7 App icons and favicon (the browser currently gets a 404 for `/favicon.ico`).
+- [x] 7.7 App icons and favicon from the real logo (2026-12-07): `src/app/favicon.ico` (16/32/48), `icon.svg` and `apple-icon.png` (180). Android 192/512 icons come with the install-to-home-screen manifest (optional, below).
 - [ ] 7.8 Fill in `docs/cindy-product-brief.md`. Check `README.md` and `CLAUDE.md` still match the code (e.g. the root `proxy.ts` the README lists does nothing in Next.js 15).
 
 ---

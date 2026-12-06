@@ -12,7 +12,7 @@ export function Hero() {
   return (
     <section className="flex min-h-[100cqh] flex-col items-center bg-night px-6 pb-3 pt-[max(40px,env(safe-area-inset-top))] text-center short:pt-[max(24px,env(safe-area-inset-top))]">
       <div className="flex w-full flex-1 flex-col items-center justify-center py-6">
-        <LogoMark size="lg" className="short:size-[72px] short:rounded-[22px]" />
+        <LogoMark size="lg" preload className="short:size-[72px] short:rounded-[22px]" />
         <Wordmark className="mt-4 text-[24px]" />
         <h1 className="mt-8 max-w-[14ch] text-[32px] font-bold leading-[1.1] tracking-[-0.03em] text-surface short:mt-6 short:text-[28px]">
           {HERO.headline}

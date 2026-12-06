@@ -1,28 +1,35 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
+import logo from "./logo.svg";
 
 const MARK_SIZES = {
-  sm: "size-10 rounded-xl text-[8px]",
-  md: "size-14 rounded-2xl text-[10px]",
-  lg: "size-24 rounded-[28px] text-[13px]",
+  sm: "size-10 rounded-xl",
+  md: "size-14 rounded-2xl",
+  lg: "size-24 rounded-[28px]",
 } as const;
 
 /**
- * Logo placeholder: a neutral tile marked "LOGO". When the real logo arrives,
- * replace the tile with `<Image src="/logo.svg" … />` here; every screen uses
- * this component. Decorative: the wordmark next to it carries the name.
+ * The CindyTracker logo (the copper C with the athlete), as a rounded tile.
+ * Every screen uses this component. Imported, so the build gives the file a
+ * hashed name and it can be cached for good. Decorative: the wordmark next to
+ * it carries the name. The browser icons are separate files in `src/app`
+ * (favicon.ico, icon.svg, apple-icon.png).
  */
-export function LogoMark({ size, className }: { size: keyof typeof MARK_SIZES; className?: string }) {
+export function LogoMark({
+  size,
+  className,
+  preload,
+}: {
+  size: keyof typeof MARK_SIZES;
+  className?: string;
+  /** Load it first (the landing hero, where it's part of the first screen). */
+  preload?: boolean;
+}) {
   return (
-    <div
-      aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center bg-white/10 font-bold tracking-[0.18em] text-night-muted ring-1 ring-inset ring-white/15",
-        MARK_SIZES[size],
-        className,
-      )}
-    >
-      LOGO
-    </div>
+    <span aria-hidden className={cn("relative block shrink-0 overflow-hidden", MARK_SIZES[size], className)}>
+      {/* SVG: served as is (no resizing), so no sizes/srcset. */}
+      <Image src={logo} alt="" fill preload={preload} unoptimized className="object-cover" />
+    </span>
   );
 }
 
