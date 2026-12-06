@@ -35,3 +35,18 @@ body {
     transform: scaleX(1);
   }
 }
+
+/*
+ * Desktop phone frame (the `frame` breakpoint, 600px, with a mouse or
+ * trackpad): hide the scrollbars inside it so it looks like a phone screen.
+ * Scrolling still works with the wheel, trackpad and keyboard. Touch screens
+ * (phones and tablets, even sideways) keep their own overlay bars.
+ */
+@media (min-width: 600px) and (hover: hover) and (pointer: fine) {
+  .phone-frame * {
+    scrollbar-width: none;
+  }
+  .phone-frame *::-webkit-scrollbar {
+    display: none;
+  }
+}
