@@ -427,7 +427,8 @@ Review and Summary are one screen (§9), at `/workouts/[id]/summary`. `/workouts
 - A one-time tip on the Dashboard: "Add CindyTracker to your home screen for a full-screen app."
 
 ### 13.5 App icon and favicon
-- Needed for Phase 7 (7.7): favicon, Apple touch icon (180 × 180), Android icons (192, 512).
+- Done (7.7): favicon, SVG icon and Apple touch icon (180 × 180), all from the logo (`src/components/brand/logo.svg`). Android icons (192, 512) come with the web app manifest (13.4).
+- The logo mark on screen is `LogoMark` (`src/components/brand/logo.tsx`), a rounded tile; the source SVG is square.
 
 ---
 
