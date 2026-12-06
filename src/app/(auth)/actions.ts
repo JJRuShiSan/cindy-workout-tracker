@@ -96,9 +96,14 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
   redirect(`/signup/confirm?${new URLSearchParams({ email })}`);
 }
 
-export async function logout(): Promise<void> {
+/** Ends the session on this device only: signing out on a gym phone shouldn't end the laptop session. */
+export async function endSession(): Promise<void> {
   const supabase = await createClient();
-  // This device only: signing out on a gym phone shouldn't end the laptop session.
   await supabase.auth.signOut({ scope: "local" });
+}
+
+/** Sign out from a plain form (works before JS loads). With JS, use `useSignOut`, which also clears what the browser holds. */
+export async function logout(): Promise<void> {
+  await endSession();
   redirect(SIGN_IN_PATH);
 }

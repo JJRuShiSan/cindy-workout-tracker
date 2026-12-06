@@ -2,7 +2,7 @@ import type { Viewport } from "next";
 import { GetStarted } from "@/components/landing/get-started";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
-import { LandingFooter } from "@/components/landing/landing-footer";
+import { SiteFooter } from "@/components/site-footer";
 import { WhatIsCindy } from "@/components/landing/what-is-cindy";
 import { NIGHT } from "@/lib/theme";
 
@@ -25,7 +25,7 @@ export default function LandingPage() {
         <HowItWorks />
         <GetStarted />
       </main>
-      <LandingFooter />
+      <SiteFooter />
     </div>
   );
 }
