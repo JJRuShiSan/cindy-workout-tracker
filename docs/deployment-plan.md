@@ -148,12 +148,12 @@ The detection is only tested on synthetic poses so far.
 
 ## Phase 7 — Production setup 🚩
 
-- [ ] 7.1 🚩 **Pose model on the server:** `public/models/` is gitignored, so a fresh deploy has no model. Run `npm run pose:model` during the build (e.g. a `prebuild` script), or commit the files.
+- [x] 7.1 🚩 **Pose model on the server:** a `prebuild` script runs `npm run pose:model`, so every build (Vercel included) copies the runtime from `node_modules` and downloads the model.
 - [ ] 7.2 Hosting: create the project (e.g. Vercel; its free Hobby plan is for non-commercial use) and connect the GitHub repo.
 - [ ] 7.3 Production env vars: Supabase URL and anon key, `DIRECT_URL`, Resend keys if used.
 - [ ] 7.4 Run migrations against the production database.
 - [ ] 7.5 Supabase Auth: set the production Site URL and **exact** redirect URLs (no `**` wildcards in production), and set `NEXT_PUBLIC_SITE_URL` (the app refuses to send sign-up emails in production without it). Give each environment (production, previews) its own `NEXT_PUBLIC_SITE_URL`, or email links from a preview land on production signed out.
-- [ ] 7.6 Headers: `Permissions-Policy: camera=(self)`, long cache for `/models/*`.
+- [x] 7.6 Headers in `next.config.ts`: `Permissions-Policy: camera=(self), microphone=(), geolocation=()` on every page; `/models/*` cached for a week, then refreshed in the background (names carry no version, so not `immutable`).
 - [x] 7.7 App icons and favicon from the real logo (2026-12-07): `src/app/favicon.ico` (16/32/48) and `icon.svg` from the transparent logo, `apple-icon.png` (180) from the main one. Android 192/512 icons come with the install-to-home-screen manifest (optional, below).
 - [ ] 7.8 Fill in `docs/cindy-product-brief.md`. Check `README.md` and `CLAUDE.md` still match the code (e.g. the root `proxy.ts` the README lists does nothing in Next.js 15).
 
