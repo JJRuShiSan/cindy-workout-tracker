@@ -11,7 +11,7 @@ Work top to bottom: each phase builds on the one before it. Tick items as they'r
 
 Built and tested:
 
-- [x] Next.js 15 project, Tailwind, Helvetica Neue, brand palette, phone-locked no-scroll layout
+- [x] Next.js 16 project, Tailwind, Figtree, brand palette, phone-locked no-scroll layout
 - [x] Camera (`use-camera`): front/back switch, permission and error states
 - [x] Pose detection on device (`use-pose-landmarker`, MediaPipe, self-hosted via `npm run pose:model`)
 - [x] Rep detection for pull-ups, push-ups and squats (`src/lib/pose/`), with no-reps and 49 tests
@@ -155,7 +155,7 @@ The detection is only tested on synthetic poses so far.
 - [ ] 💡 Welcome email with Resend (`src/emails/welcome.tsx`, `email.service.ts`, gated by `welcome_sent_at`). Needs a verified sending domain.
 - [ ] 💡 Install to home screen: web app manifest and icons, so it opens full-screen like an app.
 - [ ] 💡 Sound on/off and camera on/off toggles on the live screen.
-- [ ] 💡 Self-host Helvetica Neue (needs a licence) so Android and Windows don't fall back to Arial.
+- [x] 💡 Same font on every device: Figtree (free, self-hosted by `next/font`) instead of Helvetica Neue, which needs a paid licence.
 
 ## Later (README roadmap, not v1)
 

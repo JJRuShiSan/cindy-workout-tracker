@@ -50,7 +50,7 @@ Top navbar menu: Dashboard · Start Cindy · History · Account · Sign out
 | `success` | #2F7D4F (tint #E3F1E8; text on the tint: `success-text` #276B43, 5.5:1) | Counted rep, framing OK, best score |
 | `danger` | #B42318 (tint #FBE9E6) | No rep, errors, abandon, final 10 seconds |
 
-- **Font:** Helvetica Neue (Tailwind `font-sans`), weights 300, 400, 500 and 700, chosen per element. Android and Windows fall back to Arial unless the font is self-hosted (needs a licence).
+- **Font:** Figtree (free, self-hosted through `next/font`, so every device shows the same font), Tailwind `font-sans`, weights 300, 400, 500 and 700, chosen per element.
 - **Contrast:** body text at least 4.5:1, large numbers at least 3:1. Never use `accent` (#BF6B35) for small text on `paper`; use `accent-text`.
 - **Touch targets:** at least 44 × 44 px, and 64 px or more on the live screen.
 - **No hover-only interactions.** Every button needs a visible pressed state and a visible keyboard focus ring.
