@@ -29,8 +29,8 @@ const config: Config = {
         danger: { DEFAULT: "#B42318", tint: "#FBE9E6", "on-night": "#FDA29B" }, // on-night: field errors on `night` (7.3:1)
       },
       fontFamily: {
-        // Helvetica Neue is the main font. Weights used: 300, 400, 500, 700.
-        sans: ['"Helvetica Neue"', "Helvetica", "Arial", "sans-serif"],
+        // Figtree is the main font (loaded in app/layout.tsx). Weights used: 300, 400, 500, 700.
+        sans: ["var(--font-figtree)", "Helvetica", "Arial", "sans-serif"],
       },
       screens: {
         frame: "600px", // desktop: show the app inside a phone frame
