@@ -44,5 +44,5 @@ export const GET_STARTED = { text: "Save every attempt and track your best score
 
 export const FOOTER = {
   copyright: "© 2026 CindyTracker. All rights reserved.",
-  disclaimer: "Not affiliated with CrossFit®.",
+  // disclaimer: "Not affiliated with CrossFit®.",
 } as const;

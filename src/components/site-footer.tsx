@@ -14,7 +14,6 @@ export function SiteFooter({ version }: { version?: string }) {
       </div>
       <div aria-hidden className="mt-6 h-0.5 bg-accent" />
       <p className="mt-6 text-[14px] text-night-muted">{FOOTER.copyright}</p>
-      <p className="mt-1 text-[13px] font-light text-night-muted">{FOOTER.disclaimer}</p>
       {version ? <p className="mt-1 text-[13px] font-light tabular-nums text-night-muted">Version {version}</p> : null}
     </footer>
   );
