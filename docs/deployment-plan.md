@@ -109,8 +109,8 @@ Design spec for every page: [screen-spec.md](screen-spec.md).
 - [x] 5.7 `/workouts/[id]/summary` ("Check your reps"): score, best-score comparison, reps per movement, time, round times (`roundSplits` in `cindy.ts`, tested), camera vs. hand, note.
 - [x] 5.8 `/dashboard`: built with 5.2.
 - [x] 5.9 `/history`: level filter, progress chart, open workout (Resume), finished workouts by month with ▲/▼ against the last one at the same level and the best marked, abandoned ones behind a switch. Latest 100 for now ("Show older workouts" later).
-- [ ] 5.10 `/account`: display name, sound on/off, sign out.
-- [ ] 5.11 Remove `src/components/placeholder.tsx` once no page uses it.
+- [x] 5.10 `/account`: name (Save), Sound switch, privacy note, Sign out with a confirm (red warning when reps are still unsent), the dark footer with the app version. Delete account is not in v1.
+- [x] 5.11 Removed `src/components/placeholder.tsx` (and the old `SignOutButton`); every page is built.
 
 **Done when:** one full Cindy attempt can be done start to finish and shows up in history after a refresh.
 
@@ -124,7 +124,7 @@ The detection is only tested on synthetic poses so far.
 - [ ] 6.2 Do real reps of each movement in the test modes and tune `src/lib/pose/movements.ts` from the live readouts.
 - [ ] 6.3 Record landmark sequences of real reps as JSON fixtures in `src/lib/pose/__fixtures__/` and add replay tests (README "Rep Detection").
 - [ ] 6.4 Decide camera placement for a full round: one spot that sees the bar, the floor and a standing body. Document it in `docs/cindy-rep-standards.md`.
-- [ ] 6.5 Decide portrait vs. landscape for the live screen. The README says landscape; the build is portrait with a "turn your phone upright" message.
+- [x] 6.5 Portrait, decided 2026-12-06 (the start and live screens ask to turn the phone upright).
 
 ---
 
@@ -154,7 +154,7 @@ The detection is only tested on synthetic poses so far.
 
 - [ ] 💡 Welcome email with Resend (`src/emails/welcome.tsx`, `email.service.ts`, gated by `welcome_sent_at`). Needs a verified sending domain.
 - [ ] 💡 Install to home screen: web app manifest and icons, so it opens full-screen like an app.
-- [ ] 💡 Sound on/off and camera on/off toggles on the live screen.
+- [x] 💡 Sound on/off on the live screen (⋯ menu) and on Account. The camera turns off on its own when it's lost; there's no separate switch.
 - [x] 💡 Same font on every device: Figtree (free, self-hosted by `next/font`) instead of Helvetica Neue, which needs a paid licence.
 
 ## Later (README roadmap, not v1)

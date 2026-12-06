@@ -124,7 +124,7 @@ cindy-tracker/
 │   │   │   └── (app)/                      Pages with the top navbar (AppShell layout)
 │   │   │       ├── dashboard/              Board of tiles: Start / open workout, last workout, best scores, history
 │   │   │       ├── history/                All attempts: level filter, progress chart, by month, best marked
-│   │   │       └── account/
+│   │   │       └── account/                Name, Sound switch, privacy note, sign out (asks first)
 │   │   ├── workouts/[workoutId]/
 │   │   │   ├── layout.tsx                  Passthrough — no data fetch
 │   │   │   ├── (live)/                     Full-screen, no navbar
@@ -141,7 +141,7 @@ cindy-tracker/
 │   │       │       └── reps/               POST log rep(s) · PATCH void rep
 │   │       └── users/
 │   │           └── me/
-│   ├── components/                         Shared UI (CameraView, SkeletonOverlay, Countdown, ScoreBadge); live/, start/, summary/ and history/ hold each screen's parts
+│   ├── components/                         Shared UI (CameraView, SkeletonOverlay, Countdown, ScoreBadge); live/, start/, summary/, history/ and account/ hold each screen's parts; site-footer is the dark footer
 │   ├── hooks/                              Client-side hooks (use-*.ts)
 │   │                                         TanStack Query: use-workout, use-log-rep, use-workout-stats
 │   │                                         Device: use-camera, use-pose-landmarker, use-rep-counter, use-countdown, use-wake-lock

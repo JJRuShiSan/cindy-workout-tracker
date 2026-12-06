@@ -392,24 +392,23 @@ Review and Summary are one screen (§9), at `/workouts/[id]/summary`. `/workouts
 
 ## 12. Account — `/account`
 
-**Status:** Placeholder (shows the email and a sign-out button). **Navbar:** yes.
-**Data:** `useSessionUser()` → `displayName`, `email`, `createdAt`. `useUpdateProfile()` → save the name. Sound setting: kept on this phone (Zustand store), not on the server.
+**Status:** Built (from the user's sketch; decided 2026-12-06). **Navbar:** yes.
+**Data:** `useSessionUser()` → `displayName`, `email`, `createdAt`. `useUpdateProfile()` → save the name. Sound: kept on this phone (Zustand store, shared with the live screen's ⋯ menu), not on the server.
 
-### Content
-1. **Title:** "Account".
-2. **Profile:**
-   - **Name:** text field, up to 40 characters, **Save** button (or save on blur ❓). Empty clears it. Toast: "Name saved".
-   - **Email:** shown, not editable in v1.
-   - "Member since December 2026".
-3. **Workout settings:**
-   - **Sound cues:** on/off switch ("Tones during the workout").
-   - ❓ **Countdown before start** (3-2-1) on/off.
-   - ❓ **Default level** (Standard / Modified).
-4. **Camera tips:** link to a short guide on placement ❓.
-5. **Privacy:** "Video never leaves your phone. We store your account, your workouts and each rep's time and movement."
-6. **Sign out** button → confirm ❓ → `/login`.
-7. ❓ **Delete account** (not built; needs a server endpoint).
-8. App version, small and muted.
+### Content, top to bottom
+1. **Pill heading** "Account".
+2. **Who you are:** the name, large ("Hi there" when none is set), the email, "Member since December 2026", then a dark rule.
+3. **Settings:**
+   - "During a workout" card: the **Sound** switch ("Tones during the workout").
+   - Privacy card: "Video never leaves your phone · We store your account, your workouts and each rep's time and movement."
+4. A dark rule, then **Profile:** "Change your name" card: the Name field (up to 40 characters, with a counter), "Leave it empty and we'll just say 'Hi there'.", and a **Save** button that stays off until the name changed. Saved: a "Name saved" toast. Failed: "Couldn't save your name. Check your connection and try again." (the typing is kept).
+5. **Sign out** (outlined) → confirm sheet "Sign out? Your workouts stay saved. Sign in again to see them." (**Cancel** / **Sign out**, copper). When reps are still waiting to be sent: "3 reps haven't been saved yet. Signing out now loses them." with a red **Sign out**.
+6. The dark footer from the landing page, with the app version ("Version 0.1.0").
+
+### Not in v1
+- **Delete account** (no server endpoint yet). When it comes: a red button, set apart from Sign out, behind a confirm sheet.
+- Default level and the get-ready countdown setting (not wanted).
+- ❓ Camera tips: later, as a second row in the "During a workout" card.
 
 ---
 
@@ -441,7 +440,7 @@ Review and Summary are one screen (§9), at `/workouts/[id]/summary`. `/workouts
 5. ~~A countdown before the clock starts~~ Settled: 10 s, ticks only, no speech (§6).
 6. ~~Progress chart on the Dashboard or on History~~ Settled: on History (§11).
 7. The low-confidence threshold for checking reps (later, §9).
-8. ~~Confirm before removing a rep~~ Settled: yes, when checking reps comes (§9). Confirm before signing out (§12).
+8. ~~Confirm before removing a rep~~ Settled: yes, when checking reps comes (§9). ~~Confirm before signing out~~ Settled: yes (§12).
 9. ~~Note field only for Modified~~ Settled: Modified only (§6).
 10. ~~Summary page for abandoned workouts~~ Settled: yes, with "Abandoned · not counted" (§9).
 11. ~~"Start anyway"~~ Settled: always available once the camera is on; "Start without camera" when it's blocked (§6).

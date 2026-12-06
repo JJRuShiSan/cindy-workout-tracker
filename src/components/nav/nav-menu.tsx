@@ -18,6 +18,8 @@ interface NavMenuProps {
   id: string;
   onNavigate: () => void;
   onBlur: (e: FocusEvent<HTMLElement>) => void;
+  /** Sign out was chosen: TopNav closes the menu and asks first. */
+  onSignOut: () => void;
 }
 
 const itemClass = (current: boolean) =>
@@ -30,7 +32,7 @@ const itemClass = (current: boolean) =>
   );
 
 /** The navbar's dropdown: who is signed in, the main places, and Sign out. */
-export function NavMenu({ ref, id, onNavigate, onBlur }: NavMenuProps) {
+export function NavMenu({ ref, id, onNavigate, onBlur, onSignOut }: NavMenuProps) {
   const pathname = usePathname();
   const user = useSessionUser().data;
   // Same query as the dashboard; TopNav starts it on page load so it is usually ready.
@@ -80,8 +82,15 @@ export function NavMenu({ ref, id, onNavigate, onBlur }: NavMenuProps) {
         {item("/account", "Account", UserRound)}
       </ul>
       <hr className="mx-2 my-1.5 border-line" />
-      <form action={logout}>
-        <button type="submit" className={cn(itemClass(false), "text-muted")}>
+      {/* Posts the server action before JS loads; after that, asks first (SignOutSheet). */}
+      <form
+        action={logout}
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSignOut();
+        }}
+      >
+        <button type="submit" aria-haspopup="dialog" className={cn(itemClass(false), "text-muted")}>
           <LogOut size={22} aria-hidden />
           Sign out
         </button>

@@ -1,16 +1,15 @@
-import { SignOutButton } from "@/components/auth/sign-out-button";
-import { Placeholder } from "@/components/placeholder";
-import { getSignedInUser } from "@/lib/supabase/session";
+import type { Metadata } from "next";
+import { AccountScreen } from "@/components/account/account-screen";
+import { SiteFooter } from "@/components/site-footer";
+import { APP_VERSION } from "@/lib/app-version";
 
-export default async function AccountPage() {
-  const user = await getSignedInUser();
+export const metadata: Metadata = { title: "Account" };
+
+export default function AccountPage() {
   return (
-    <main className="mx-auto max-w-lg space-y-6 px-6">
-      <Placeholder title="Account" todo="profile, preferences" />
-      <p className="text-[15px] font-light text-muted">
-        Signed in as <span className="font-medium text-ink">{user?.email}</span>
-      </p>
-      <SignOutButton />
-    </main>
+    <>
+      <AccountScreen />
+      <SiteFooter version={APP_VERSION} />
+    </>
   );
 }
