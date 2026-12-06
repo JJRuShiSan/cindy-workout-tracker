@@ -125,6 +125,24 @@ The detection is only tested on synthetic poses so far.
 - [ ] 6.3 Record landmark sequences of real reps as JSON fixtures in `src/lib/pose/__fixtures__/` and add replay tests (README "Rep Detection").
 - [ ] 6.4 Decide camera placement for a full round: one spot that sees the bar, the floor and a standing body. Document it in `docs/cindy-rep-standards.md`.
 - [x] 6.5 Portrait, decided 2026-12-06 (the start and live screens ask to turn the phone upright).
+- [ ] 6.6 Stop false detections. Real use showed a hand close to the camera turning into a full skeleton. Today the tracker uses the lite model with its default confidence (0.5), the counter only checks landmark visibility, and nothing checks body proportions, sudden jumps or rep speed. Ideas, in the suggested order:
+  - **Round 1 (quick):**
+    - Raise the tracker's `minPoseDetectionConfidence`, `minPosePresenceConfidence` and `minTrackingConfidence` to about 0.7 (`use-pose-landmarker.ts`).
+    - Check each landmark's `presence` as well as `visibility`.
+    - Ask the camera for 30 fps.
+    - Require the counted joints to be inside the frame, and the body to be a sensible size.
+    - Set a minimum rep time (about 0.4–0.5 s, down and up) and a short pause after each counted rep.
+  - **Round 2:**
+    - A "Save replay" option in practice mode that saves landmarks only, never video, so real sets and the "hand" case become fixtures (6.3).
+    - A body-proportions check: arm and leg segment ratios, shoulder width vs torso, left vs right.
+    - A "no teleporting" filter: ignore frames where the skeleton's position or size jumps sharply.
+  - **Later, if still needed:**
+    - The `full` model instead of `lite` (on fast phones).
+    - Lock onto the person's size and position from the start screen's framing check.
+    - More movement shape checks (hips level in push-ups, feet planted in squats).
+    - Dim the drawn skeleton when a frame is ignored.
+    - Suggest the back camera when the phone is propped up.
+  - All thresholds go in `movements.ts`; every check stays pure and tested in `src/lib/pose/`.
 
 ---
 
