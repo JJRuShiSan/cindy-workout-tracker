@@ -22,7 +22,9 @@ const config: Config = {
           pressed: "#93532D",
           text: "#93532D", // small accent text on light backgrounds
           "on-night": "#E5935A", // links and small accent text on `night` (5.8:1)
+          soft: "#E2B58F", // light copper chart segment (decorative; values are written out)
         },
+        bar: "#D6C4B3", // plain chart bars (decorative; values are written out)
         camera: "#1A151B",
         // States.
         success: { DEFAULT: "#2F7D4F", tint: "#E3F1E8", text: "#276B43" }, // text: small text on the tint (5.5:1)

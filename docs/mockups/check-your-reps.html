@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check your reps · CindyTracker mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;700&display=swap" rel="stylesheet">
+<!--
+  CindyTracker · /workouts/[id]/summary · "Check your reps"
+  Merges spec §9 Review + §10 Summary into one screen.
+
+  States (add to the URL):  ?state=abandoned   ?state=empty
+  Best-score badge variants (spec §10), same slot under the score:
+    below   -> "Your best Standard score is 15+3 · 21 reps more"   (shown)
+    new     -> success tint card, trophy: "New best Standard score!"
+    equal   -> "Matched your best score" (success text, no tint)
+    first   -> "Your first Standard Cindy!" (success tint card)
+    abandoned -> neutral sunken chip "Abandoned · not counted" (replaces the badge)
+-->
+<style>
+  :root{
+    --paper:#F6F1EC; --surface:#FFFCF8; --sunken:#EFE6DD; --line:#E3D7CB;
+    --ink:#1A151B; --ink-strong:#040303; --muted:#5A4C43;
+    --accent:#BF6B35; --accent-pressed:#93532D; --accent-text:#93532D; --accent-on-night:#E5935A;
+    --night:#33292A; --night-muted:#BFAFA2;
+    --success:#2F7D4F; --success-tint:#E3F1E8; --success-text:#276B43;
+    --danger:#B42318; --danger-tint:#FBE9E6;
+    --bar:#D6C4B3;   /* neutral split bars (decorative; values are labelled) */
+    --copper-soft:#E2B58F; /* third movement segment (decorative; legend carries values) */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--paper)}
+  body{font-family:Figtree,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--paper);
+       -webkit-font-smoothing:antialiased;width:390px;margin:0}  /* fixed 390 so headless (min window ~500px) crops correctly */
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .num{font-variant-numeric:tabular-nums}
+  :focus-visible{outline:none}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+  /* ---------- Top navbar ---------- */
+  .nav{position:sticky;top:0;z-index:30;background:var(--night);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px}
+  .brand{text-decoration:none;display:flex;align-items:center;gap:10px;min-height:44px;border-radius:12px}
+  .brand:focus-visible{box-shadow:0 0 0 2px var(--accent-on-night)}
+  .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.1);
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);font-size:8px;font-weight:700;letter-spacing:.18em;color:var(--night-muted)}
+  .word{font-size:20px;font-weight:700;letter-spacing:-.02em;color:var(--surface)}
+  .word span{font-weight:300;color:var(--accent-on-night)}
+  .menu-btn{height:44px;display:flex;align-items:center;gap:8px;padding:0 14px 0 16px;border-radius:999px;color:var(--surface);
+            font-size:15px;font-weight:500;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25)}
+  .menu-btn:active{background:rgba(255,255,255,.1)}
+  .menu-btn:focus-visible{box-shadow:0 0 0 2px var(--night),0 0 0 4px var(--accent-on-night)}
+
+  /* ---------- Pill heading (matches src/components/pill-heading.tsx) ---------- */
+  .pill-row{display:flex;align-items:center;margin-top:24px}
+  .pill{height:60px;display:flex;align-items:center;white-space:nowrap;background:var(--accent);border-radius:0 999px 999px 0;
+        padding:0 32px 0 24px;font-size:28px;font-weight:700;letter-spacing:-.02em;color:#fff;line-height:1}
+  .pill-line{flex:1;min-width:24px;height:2px;background:var(--accent)}
+
+  .meta{display:flex;align-items:center;gap:10px;padding:16px 20px 0;font-size:15px;color:var(--muted)}
+  .level{display:inline-flex;height:24px;align-items:center;border-radius:999px;background:var(--sunken);padding:0 10px;
+         font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+  .level.abandoned{background:var(--night);color:var(--surface)}
+
+  /* ---------- Score hero ---------- */
+  .score{display:flex;justify-content:space-between;align-items:flex-end;padding:18px 20px 16px}
+  .score-label{font-size:22px;font-weight:500;color:var(--ink);padding-bottom:30px}
+  .score-big{text-align:right}
+  .score-big .val{display:block;font-size:84px;font-weight:700;letter-spacing:-.045em;line-height:.9;color:var(--ink-strong);transition:transform .2s}
+  .score-big .val.bump{transform:scale(.96)}
+  .score-big .sub{display:block;margin-top:8px;font-size:15px;color:var(--muted)}
+  .rule{height:3px;background:var(--night);margin:0 20px;border-radius:2px}
+
+  /* ---------- Cards ---------- */
+  .wrap{padding:0 16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text);display:flex;align-items:center;gap:6px}
+  .eyebrow .aside{margin-left:auto;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
+
+  .best{margin-top:16px;display:flex;gap:14px;align-items:center}
+  .best .ic{width:44px;height:44px;border-radius:999px;background:var(--sunken);display:grid;place-items:center;flex-shrink:0;color:var(--accent-text)}
+  .best p{font-size:15px;line-height:1.35;color:var(--muted)}
+  .best p b{color:var(--ink-strong);font-weight:700}
+  .track{height:8px;border-radius:99px;background:var(--sunken);margin-top:10px;overflow:hidden}
+  .track i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .chip-abandoned{margin-top:16px;display:flex;gap:12px;align-items:center;background:var(--sunken);border-radius:20px;padding:14px 16px;font-size:15px;color:var(--muted)}
+  .chip-abandoned b{color:var(--ink-strong)}
+
+  /* section headings: smaller sibling of the pill — text + hairline */
+  .sec{display:flex;align-items:center;gap:12px;padding:32px 20px 14px}
+  .sec h2{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink-strong);white-space:nowrap}
+  .sec span{flex:1;height:2px;background:var(--line)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .span2{grid-column:span 2}
+  .big{font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--ink-strong);margin-top:10px}
+  .mid{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--ink-strong);margin-top:10px}
+  .small{font-size:13px;color:var(--muted);margin-top:6px}
+
+  .stack{display:flex;height:14px;border-radius:99px;overflow:hidden;gap:3px;margin-top:16px}
+  .stack i{display:block;height:100%}
+  .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .legend div{display:flex;flex-direction:column;gap:2px}
+  .legend .k{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+  .legend .k i{width:10px;height:10px;border-radius:3px;display:block}
+  .legend .v{font-size:20px;font-weight:700;color:var(--ink-strong)}
+
+  /* splits chart */
+  .chart{display:flex;align-items:flex-end;gap:4px;height:132px;margin-top:30px;position:relative}
+  .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+  .barv{width:100%;border-radius:5px 5px 2px 2px;background:var(--bar)}
+  .barv.fast{background:var(--success)}
+  .barv.slow{background:var(--accent)}
+  .barv.part{background:repeating-linear-gradient(135deg,var(--sunken) 0 4px,var(--line) 4px 8px);box-shadow:inset 0 0 0 1.5px var(--muted)}
+  .flag{position:absolute;font-size:12px;font-weight:700;white-space:nowrap;transform:translateX(-50%);left:50%}
+  .axis{display:flex;gap:4px;margin-top:6px}
+  .axis span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+  .keys{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+  .keys b{color:var(--ink-strong);font-weight:700}
+  .keys i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+
+  .row2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .check-btn{margin-top:14px;width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:16px;
+             background:var(--sunken);font-size:15px;font-weight:700;color:var(--ink-strong);text-align:left}
+  .check-btn .w{color:var(--accent-text)}
+  .check-btn .go{margin-left:auto;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:2px}
+  .check-btn:active{background:var(--line)}
+  .check-btn:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+
+  .note{display:flex;gap:12px;align-items:flex-start}
+  .note p{font-size:16px;line-height:1.4;color:var(--ink)}
+
+  /* ---------- Filters ---------- */
+  .hint{padding:0 20px;font-size:15px;line-height:1.45;color:var(--muted)}
+  .filters{position:sticky;top:0;z-index:20;background:var(--paper);padding:14px 16px 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .fchip{height:44px;flex-shrink:0;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:999px;font-size:15px;font-weight:500;
+         color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
+  .fchip .n{font-size:13px;font-weight:700;color:var(--muted)}
+  .fchip:active{background:var(--sunken)}
+  .fchip[aria-pressed="true"]{background:var(--night);color:var(--surface);box-shadow:none}
+  .fchip[aria-pressed="true"] .n{color:var(--night-muted)}
+  .fchip:focus-visible{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+
+  /* ---------- Rep list ---------- */
+  .round{background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden;margin-top:12px}
+  .rhead{display:flex;align-items:baseline;gap:8px;padding:16px 16px 6px}
+  .rhead h3{font-size:19px;font-weight:700;color:var(--ink-strong);letter-spacing:-.01em}
+  .rhead .t{font-size:15px;color:var(--muted)}
+  .rhead .tag{margin-left:auto;align-self:center}
+  .mhead{display:flex;align-items:center;gap:8px;padding:12px 16px 6px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .rep{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;min-height:56px;border-top:1px solid var(--line)}
+  .mhead + .rep{border-top:0}
+  .mi{width:36px;height:36px;border-radius:12px;background:var(--sunken);display:grid;place-items:center;flex-shrink:0;color:var(--ink)}
+  .rep .body{flex:1;min-width:0}
+  .rep .l1{display:flex;align-items:baseline;gap:8px}
+  .rep .no{font-size:17px;font-weight:700;color:var(--ink-strong)}
+  .rep .at{font-size:15px;color:var(--muted)}
+  .rep .l2{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+  .rep .l1 .tag{align-self:center}
+  .cam{font-size:13px;color:var(--muted);align-self:center}
+  .tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em;background:var(--sunken);color:var(--ink)}
+  .tag.hand{background:var(--night);color:var(--surface)}
+  .tag.warn{background:#F7E4D3;color:var(--accent-text)}
+  .tag.removed{background:var(--danger-tint);color:var(--danger)}
+  .tag.ok{background:var(--success-tint);color:var(--success-text)}
+  .rep.flagged{background:linear-gradient(90deg,var(--accent) 0 4px,transparent 4px)}
+  /* quiet by default (30 per round would shout); outlined on reps flagged to check */
+  .rm{height:44px;padding:0 12px;border-radius:999px;font-size:15px;font-weight:500;color:var(--muted);flex-shrink:0;display:flex;align-items:center;gap:5px}
+  .rep.flagged .rm{font-weight:700;color:var(--ink-strong);box-shadow:inset 0 0 0 1.5px var(--accent);padding:0 14px}
+  .rm:active{background:var(--sunken)}
+  .rm:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+  .rm.undo{color:var(--accent-text);box-shadow:none;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;padding:0 10px}
+  .rep.is-removed .no,.rep.is-removed .at,.rep.is-removed .cam{text-decoration:line-through;text-decoration-thickness:1.5px}
+  .rep.is-removed .mi,.rep.is-removed .l1,.rep.is-removed .l2 .tag:not(.removed){opacity:.5}
+  .refuse{display:flex;gap:10px;margin:0 12px 12px 16px;padding:12px 14px;border-radius:14px;background:var(--danger-tint);font-size:14px;line-height:1.4;color:var(--ink)}
+  .refuse b{display:block;color:var(--danger);font-size:15px}
+  .refuse svg{flex-shrink:0;color:var(--danger);margin-top:2px}
+
+  .earlier{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+  .earlier h3{padding:16px 16px 6px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .rrow{width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:0 14px 0 16px;border-top:1px solid var(--line);text-align:left;font-size:16px}
+  .earlier h3 + .rrow{border-top:0}
+  .rrow b{font-weight:700;color:var(--ink-strong);min-width:76px}
+  .rrow .t{color:var(--muted);font-size:15px}
+  .rrow .end{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .rrow:active{background:var(--sunken)}
+  .rrow:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
+  .rrow .chev{color:var(--muted);transition:transform .15s}
+
+  .empty-filter{padding:22px 16px;text-align:center;font-size:15px;color:var(--muted)}
+  .hidden{display:none!important}
+
+  /* ---------- Done ---------- */
+  .foot{padding:28px 20px 40px}
+  .done{width:100%;height:64px;border-radius:999px;background:var(--accent);color:var(--ink-strong);font-size:18px;font-weight:700;
+        letter-spacing:.06em;margin-top:24px;transition:transform .1s}
+  .done:active{background:var(--accent-pressed);transform:scale(.98)}
+  .done:focus-visible{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+  .foot .fine{margin-top:14px;text-align:center;font-size:13px;color:var(--muted)}
+
+  /* empty state */
+  .empty{margin:20px 16px 0;text-align:center;padding:32px 22px}
+  .empty .ic{width:64px;height:64px;border-radius:999px;background:var(--sunken);display:grid;place-items:center;margin:0 auto;color:var(--muted)}
+  .empty h2{margin-top:16px;font-size:22px;font-weight:700;color:var(--ink-strong)}
+  .empty p{margin-top:8px;font-size:15px;line-height:1.45;color:var(--muted)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- movement glyphs (decorative; the group header names the movement) -->
+  <symbol id="m-pull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 3.5h18"/><path d="M8 3.5 10 9h4l2-5.5"/><circle cx="12" cy="11.5" r="2"/><path d="M12 13.5V18m0 0-2 3m2-3 2 3"/></symbol>
+  <symbol id="m-push" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="9" r="2"/><path d="M7 10.5 21 15"/><path d="M8.5 11v8"/><path d="M2 20h20"/></symbol>
+  <symbol id="m-squat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="4.5" r="2"/><path d="M10 7v6h6"/><path d="M16 13l-2 7"/><path d="M10 10h7"/><path d="M4 21h16"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.7V17c0 .6-.5 1-1 1.2C7.9 18.8 7 20.2 7 22"/><path d="M14 14.7V17c0 .6.5 1 1 1.2 1.1.6 2 2 2 3.8"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-zero" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+</svg>
+
+<header class="nav">
+  <a class="brand" href="#" aria-label="CindyTracker, go to Dashboard"><span class="logo" aria-hidden="true">LOGO</span><span class="word">Cindy<span>Tracker</span></span></a>
+  <button class="menu-btn" type="button" aria-expanded="false">Menu <svg width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button>
+</header>
+
+<main>
+  <div class="pill-row"><h1 class="pill">Check your reps</h1><span class="pill-line" aria-hidden="true"></span></div>
+  <p class="meta"><span class="level" id="levelTag">Standard</span><span>Fri 5 Dec · 6:42 pm</span></p>
+
+  <!-- 2. Score hero: live region so screen readers hear the new score after a removal -->
+  <section class="score" aria-label="Score">
+    <span class="score-label">Score:</span>
+    <p class="score-big" aria-live="polite">
+      <span class="val num" id="scoreVal">14+12</span>
+      <span class="sub" id="scoreSub">14 rounds · 12 reps</span>
+    </p>
+  </section>
+  <div class="rule" aria-hidden="true"></div>
+
+  <!-- 3. Best-score badge (variants listed in the header comment) -->
+  <div class="wrap" id="bestSlot">
+    <div class="card best">
+      <span class="ic"><svg width="22" height="22" aria-hidden="true"><use href="#i-trophy"/></svg></span>
+      <div style="flex:1">
+        <p>Your best Standard score is <b class="num">15+3</b></p>
+        <div class="track" aria-hidden="true"><i id="gapBar" style="width:95.4%"></i></div>
+        <p style="margin-top:6px;font-size:14px"><b class="num" id="gap">21 reps</b> more to match it</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="full">
+  <!-- 4–7. Summary -->
+  <div class="sec"><h2>Summary</h2><span aria-hidden="true"></span></div>
+  <div class="wrap grid">
+    <section class="card span2" aria-labelledby="tot">
+      <p class="eyebrow" id="tot">Total reps</p>
+      <p class="big num" id="totalVal">432</p>
+      <div class="stack" aria-hidden="true">
+        <i style="flex:75;background:var(--night)"></i><i style="flex:147;background:var(--accent)"></i><i style="flex:210;background:var(--copper-soft)"></i>
+      </div>
+      <div class="legend">
+        <div><span class="k"><i style="background:var(--night)"></i>Pull-ups</span><span class="v num" id="cPull">75</span></div>
+        <div><span class="k"><i style="background:var(--accent)"></i>Push-ups</span><span class="v num" id="cPush">147</span></div>
+        <div><span class="k"><i style="background:var(--copper-soft)"></i>Squats</span><span class="v num">210</span></div>
+      </div>
+    </section>
+    <section class="card">
+      <p class="eyebrow">Time</p>
+      <p class="mid num">20:00</p>
+      <p class="small">The full 20 minutes</p>
+      <!-- early finish: "17:05" + "Finished early" -->
+    </section>
+    <section class="card">
+      <p class="eyebrow">Per round</p>
+      <p class="mid num">1:22</p>
+      <p class="small">Average, rounds 1–14</p>
+    </section>
+
+    <!-- 5. Round splits -->
+    <section class="card span2" aria-labelledby="splitsT">
+      <p class="eyebrow" id="splitsT">Round times</p>
+      <div class="chart" id="chart" role="img" aria-label="Round times. Fastest: round 1, 1:12. Slowest: round 14, 1:31. Round 15 unfinished, 12 of 30 reps."></div>
+      <div class="axis" id="axis" aria-hidden="true"></div>
+      <div class="keys">
+        <span><i style="background:var(--success)"></i>Fastest <b class="num">R1 · 1:12</b></span>
+        <span><i style="background:var(--accent)"></i>Slowest <b class="num">R14 · 1:31</b></span>
+        <span><i style="background:repeating-linear-gradient(135deg,var(--sunken) 0 2px,var(--muted) 2px 3px)"></i>Round 15 <b class="num">12 of 30 reps</b></span>
+      </div>
+    </section>
+
+    <!-- 6. How reps were counted -->
+    <section class="card span2" aria-labelledby="howT">
+      <p class="eyebrow" id="howT">How reps were counted</p>
+      <div class="stack" aria-hidden="true" style="margin-top:14px">
+        <i style="flex:418;background:var(--night)"></i><i style="flex:14;background:var(--accent);min-width:8px"></i>
+      </div>
+      <div class="legend">
+        <div><span class="k"><i style="background:var(--night)"></i>By camera</span><span class="v num">418</span></div>
+        <div><span class="k"><i style="background:var(--accent)"></i>By hand</span><span class="v num">14</span></div>
+        <div><span class="k"><i style="background:var(--danger-tint);box-shadow:inset 0 0 0 1.5px var(--danger)"></i>Removed</span><span class="v num" id="cRemoved">6</span></div>
+      </div>
+      <button class="check-btn" type="button" data-jump="check">
+        <svg class="w" width="20" height="20" aria-hidden="true"><use href="#i-warn"/></svg>
+        <span><span class="num" id="checkCount">6</span> reps to check</span>
+        <span class="go">Show <svg width="18" height="18" aria-hidden="true"><use href="#i-right"/></svg></span>
+      </button>
+    </section>
+
+    <!-- 7. Note (only when there is one) -->
+    <section class="card span2 note" aria-label="Your note">
+      <span class="mi" style="color:var(--accent-text)"><svg width="20" height="20" aria-hidden="true"><use href="#i-note"/></svg></span>
+      <div><p class="eyebrow" style="color:var(--muted)">Your note</p><p style="margin-top:4px">Ring rows instead of pull-ups</p></div>
+    </section>
+  </div>
+
+  <!-- 8–9. Rep list -->
+  <div class="sec" id="repsSec"><h2>Your reps</h2><span aria-hidden="true"></span></div>
+  <p class="hint">Newest first. Remove any rep that shouldn't count. Reps you missed can't be added.</p>
+
+  <!-- Sticky under the (auto-hiding) navbar, so the filter stays in reach on a 400-row list. -->
+  <div class="filters" role="group" aria-label="Show reps">
+    <button class="fchip" type="button" data-filter="all" aria-pressed="true">All</button>
+    <button class="fchip" type="button" data-filter="check" aria-pressed="false">To check <span class="n num" id="fCheck">6</span></button>
+    <button class="fchip" type="button" data-filter="hand" aria-pressed="false">By hand <span class="n num">14</span></button>
+    <button class="fchip" type="button" data-filter="removed" aria-pressed="false">Removed <span class="n num" id="fRemoved">6</span></button>
+  </div>
+
+  <div class="wrap" id="list"></div>
+  </div>
+
+  <!-- Zero-reps state (?state=empty) -->
+  <div id="emptyState" class="hidden">
+    <div class="card empty">
+      <span class="ic"><svg width="30" height="30" aria-hidden="true"><use href="#i-zero"/></svg></span>
+      <h2>No reps were counted</h2>
+      <p>Nothing to check. Next time, make sure your whole body is in the picture before you start.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="rule" aria-hidden="true" style="margin:0"></div>
+    <button class="done" type="button">DONE</button>
+    <p class="fine">Saved. Done takes you back home.</p>
+  </div>
+</main>
+
+<script>
+/* ---------- data (Cindy-consistent: 14 rounds + 5 pull-ups + 7 push-ups = 432) ---------- */
+const splits=[72,74,76,78,79,80,82,83,85,86,88,89,89,91];
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+
+// Chart
+const chart=document.getElementById("chart"), axis=document.getElementById("axis");
+const max=100;
+splits.forEach((s,i)=>{
+  const c=document.createElement("div");c.className="col";
+  const fast=i===0, slow=i===13;
+  const h=(s/max*100);
+  c.innerHTML=(fast||slow?`<span class="flag num" style="bottom:calc(${h}% + 4px);color:${fast?"var(--success-text)":"var(--accent-text)"}">${fmt(s)}</span>`:"")+
+    `<div class="barv${fast?" fast":""}${slow?" slow":""}" style="height:${h}%"></div>`;
+  chart.appendChild(c);
+});
+{ const c=document.createElement("div");c.className="col";
+  c.innerHTML=`<span class="flag num" style="bottom:calc(${48/max*100}% + 4px);color:var(--muted);left:auto;right:0;transform:none">12/30</span><div class="barv part" style="height:${48/max*100}%"></div>`;
+  chart.appendChild(c);}
+for(let i=1;i<=15;i++){const s=document.createElement("span");s.className="num";s.textContent=(i===1||i%5===0||i===14)?i:"";axis.appendChild(s);}
+
+/* Reps. kind: counted | removed-workout | removed-review */
+const MV={pull:{n:"Pull-ups",i:"m-pull"},push:{n:"Push-ups",i:"m-push"},squat:{n:"Squats",i:"m-squat"}};
+const r15=[ // newest first
+ {mv:"push",no:432,at:"19:58"},{mv:"push",no:431,at:"19:55"},
+ {mv:"push",no:430,at:"19:51",check:true},
+ {mv:"push",no:null,at:"19:49",removed:"review"},
+ {mv:"push",no:429,at:"19:46"},{mv:"push",no:428,at:"19:43",hand:true},{mv:"push",no:427,at:"19:39"},
+ {mv:"push",no:null,at:"19:37",removed:"workout"},
+ {mv:"push",no:426,at:"19:33"},
+ {mv:"pull",no:425,at:"19:28"},{mv:"pull",no:424,at:"19:25"},
+ {mv:"pull",no:423,at:"19:22",check:true,refused:true},
+ {mv:"pull",no:422,at:"19:18"},{mv:"pull",no:421,at:"19:15"}];
+const r14=[];
+const sqT=["19:10","19:07","19:04","19:01","18:58","18:55","18:52","18:49","18:47","18:44","18:41","18:38","18:35","18:32","18:29"];
+for(let k=0;k<15;k++){const no=420-k;r14.push({mv:"squat",no,at:sqT[k],check:no===412});
+  if(no===416) r14.push({mv:"squat",no:null,at:"18:57",removed:"workout"});}
+const puT=["18:24","18:21","18:19","18:16","18:13","18:11","18:08","18:05","18:03","18:00"];
+for(let k=0;k<10;k++){const no=405-k;r14.push({mv:"push",no,at:puT[k],hand:no===399||no===400});}
+const plT=["17:56","17:53","17:50","17:47","17:44"];
+for(let k=0;k<5;k++){r14.push({mv:"pull",no:395-k,at:plT[k]});}
+
+const rounds=[
+ {n:15,time:"0:48 so far",tag:`<span class="tag">Unfinished · 12 of 30</span>`,reps:r15},
+ {n:14,time:"1:31",tag:`<span class="tag" style="background:#F7E4D3;color:var(--accent-text)">Slowest</span>`,reps:r14}];
+const earlier=[ // collapsed; counts only
+ {n:13,t:"1:29",check:0,hand:3,removed:0},{n:12,t:"1:28",check:0,hand:0,removed:2},{n:11,t:"1:28",check:2,hand:0,removed:0},
+ {n:10,t:"1:26",check:0,hand:4,removed:0},{n:9,t:"1:25",check:0,hand:0,removed:0},{n:8,t:"1:23",check:0,hand:0,removed:1},
+ {n:7,t:"1:22",check:0,hand:0,removed:0},{n:6,t:"1:20",check:1,hand:4,removed:0},{n:5,t:"1:19",check:0,hand:0,removed:0},
+ {n:4,t:"1:18",check:0,hand:1,removed:0},{n:3,t:"1:16",check:0,hand:0,removed:0},{n:2,t:"1:14",check:0,hand:0,removed:0},
+ {n:1,t:"1:12",check:0,hand:0,removed:0,fast:true}];
+
+const list=document.getElementById("list");
+function repHTML(r,id){
+  const removed=!!r.removed;
+  const tags=[], inl=[];
+  if(removed) tags.push(`<span class="tag removed">${r.removed==="workout"?"Undone during workout":"Removed"}</span>`);
+  inl.push(r.hand?`<span class="tag hand">Hand</span>`:`<span class="cam">Camera</span>`);
+  if(r.check&&!removed) tags.push(`<span class="tag warn"><svg width="13" height="13" aria-hidden="true"><use href="#i-warn"/></svg>Check this one</span>`);
+  let btn="";
+  if(r.removed==="review") btn=`<button class="rm undo" type="button" data-undo="${id}" aria-label="Undo remove, push-up at 19:49">Undo</button>`;
+  else if(!removed) btn=`<button class="rm" type="button" data-rm="${id}" aria-label="Remove rep ${r.no}, ${MV[r.mv].n.slice(0,-1).toLowerCase()} at ${r.at}">Remove</button>`;
+  const no=r.no?`#${r.no}`:MV[r.mv].n.slice(0,-1);
+  let h=`<div class="rep${removed?" is-removed":""}${r.check&&!removed?" flagged":""}" data-id="${id}" data-check="${r.check&&!removed?1:0}" data-hand="${r.hand?1:0}" data-removed="${removed?1:0}">
+    <span class="mi"><svg width="22" height="22" aria-hidden="true"><use href="#${MV[r.mv].i}"/></svg></span>
+    <div class="body"><div class="l1"><span class="no num">${no}</span><span class="at num">${r.at}</span>${inl.join("")}</div>${tags.length?`<div class="l2">${tags.join("")}</div>`:""}</div>${btn}</div>`;
+  if(r.refused) h+=`<div class="refuse hidden" id="ref-${id}" role="alert"><svg width="18" height="18" aria-hidden="true"><use href="#i-warn"/></svg><div><b>Can't remove this one</b>Removing it would break the round order. Push-ups came after it, so remove those first.</div></div>`;
+  return h;
+}
+let idc=0; const byId={};
+rounds.forEach(R=>{
+  let html=`<section class="round" aria-labelledby="r${R.n}"><div class="rhead"><h3 id="r${R.n}">Round ${R.n}</h3><span class="t num">· ${R.time}</span>${R.tag}</div>`;
+  let cur=null;
+  R.reps.forEach(r=>{
+    if(r.mv!==cur){cur=r.mv;const cnt=R.reps.filter(x=>x.mv===cur&&!x.removed).length;html+=`<h4 class="mhead">${MV[cur].n} <span class="num" style="font-weight:500;letter-spacing:0">· ${cnt}</span></h4>`;}
+    const id="x"+(idc++);byId[id]=r;html+=repHTML(r,id);
+  });
+  list.insertAdjacentHTML("beforeend",html+`<p class="empty-filter hidden">Nothing here in this round.</p></section>`);
+});
+let eh=`<section class="earlier" aria-labelledby="earlierT"><h3 id="earlierT">Earlier rounds</h3>`;
+earlier.forEach(e=>{
+  const bits=[];
+  if(e.check) bits.push(`<span class="tag warn"><svg width="13" height="13" aria-hidden="true"><use href="#i-warn"/></svg>${e.check} to check</span>`);
+  if(e.hand) bits.push(`<span class="tag hand">${e.hand} hand</span>`);
+  if(e.removed) bits.push(`<span class="tag removed">${e.removed} removed</span>`);
+  if(e.fast) bits.push(`<span class="tag ok">Fastest</span>`);
+  eh+=`<button class="rrow" type="button" aria-expanded="false" data-check="${e.check}" data-hand="${e.hand}" data-removed="${e.removed}"><b>Round ${e.n}</b><span class="t num">${e.t}</span><span class="end">${bits.join("")}<svg class="chev" width="20" height="20" aria-hidden="true"><use href="#i-chev"/></svg></span></button>`;
+});
+list.insertAdjacentHTML("beforeend",eh+"</section>");
+
+/* ---------- interactions ---------- */
+let total=432, removedN=6, checkN=6;
+function paintScore(){
+  const v=document.getElementById("scoreVal"); const rd=Math.floor(total/30), ex=total%30;
+  v.textContent=`${rd}+${ex}`; document.getElementById("scoreSub").textContent=`${rd} rounds · ${ex} reps`;
+  document.getElementById("totalVal").textContent=total;
+  document.getElementById("gap").textContent=`${453-total} reps`;
+  document.getElementById("gapBar").style.width=(total/453*100)+"%";
+  document.getElementById("cRemoved").textContent=removedN; document.getElementById("fRemoved").textContent=removedN;
+  document.getElementById("checkCount").textContent=checkN; document.getElementById("fCheck").textContent=checkN;
+  v.classList.add("bump"); setTimeout(()=>v.classList.remove("bump"),180);
+}
+// Safe to remove = the rep is in the newest run of the same movement (here: round-15 push-ups).
+const tailIds=Object.keys(byId).filter(id=>{const r=byId[id];return r.no>=426;});
+list.addEventListener("click",e=>{
+  const rm=e.target.closest("[data-rm]"), un=e.target.closest("[data-undo]"), rr=e.target.closest(".rrow");
+  if(rm){const id=rm.dataset.rm, r=byId[id];
+    if(!tailIds.includes(id)){const m=document.getElementById("ref-"+id); if(m){m.classList.remove("hidden");} return;}
+    const row=rm.closest(".rep"); if(r.check) checkN--; r.removed="review"; r.check=false; total--; removedN++;
+    row.outerHTML=repHTML(r,id).replace("push-up at 19:49",`push-up at ${r.at}`); paintScore();
+    const nb=list.querySelector(`[data-undo="${id}"]`); nb&&nb.focus();}
+  if(un){const id=un.dataset.undo,r=byId[id]; if(!r.no) return; r.removed=null; total++; removedN--;
+    un.closest(".rep").outerHTML=repHTML(r,id); paintScore();}
+  if(rr){const ex=rr.getAttribute("aria-expanded")==="true";rr.setAttribute("aria-expanded",!ex);rr.querySelector(".chev").style.transform=ex?"":"rotate(180deg)";}
+});
+function setFilter(f){
+  document.querySelectorAll(".fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.filter===f));
+  document.querySelectorAll(".round").forEach(sec=>{
+    let any=false;
+    sec.querySelectorAll(".rep").forEach(row=>{const ok=f==="all"||row.dataset[f]==="1";row.classList.toggle("hidden",!ok);any=any||ok;});
+    sec.querySelectorAll(".mhead").forEach(h=>{let n=h.nextElementSibling,vis=false;while(n&&!n.classList.contains("mhead")&&n.tagName!=="P"){if(n.classList.contains("rep")&&!n.classList.contains("hidden"))vis=true;n=n.nextElementSibling;}h.classList.toggle("hidden",!vis);});
+    sec.querySelector(".empty-filter").classList.toggle("hidden",any);
+  });
+  document.querySelectorAll(".rrow").forEach(r=>r.classList.toggle("hidden",f!=="all"&&r.dataset[f]==="0"));
+}
+document.querySelectorAll(".fchip").forEach(b=>b.addEventListener("click",()=>setFilter(b.dataset.filter)));
+document.querySelector("[data-jump]").addEventListener("click",()=>{setFilter("check");document.getElementById("repsSec").scrollIntoView({behavior:"smooth"});});
+
+/* ---------- states for screenshots ---------- */
+const q=new URLSearchParams(location.search);
+if(q.get("state")==="refused"){document.querySelector(".refuse").classList.remove("hidden");}
+if(q.get("state")==="check"){setFilter("check");}
+if(q.get("state")==="abandoned"){
+  const t=document.getElementById("levelTag"); t.insertAdjacentHTML("afterend",`<span class="level abandoned">Abandoned</span>`);
+  document.getElementById("bestSlot").innerHTML=`<div class="chip-abandoned"><svg width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg><span><b>Abandoned · not counted.</b> This score doesn't count toward your best.</span></div>`;
+}
+if(q.get("state")==="empty"){
+  document.getElementById("full").classList.add("hidden");document.getElementById("bestSlot").classList.add("hidden");
+  document.getElementById("emptyState").classList.remove("hidden");
+  document.getElementById("scoreVal").textContent="0+0";document.getElementById("scoreSub").textContent="0 rounds · 0 reps";
+  document.querySelector(".fine").textContent="Nothing was saved to your scores.";
+}
+</script>
+</body>
+</html>

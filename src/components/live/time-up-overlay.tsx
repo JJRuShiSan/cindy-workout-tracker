@@ -3,13 +3,13 @@
 import { useEffect, useRef } from "react";
 import { formatScore, toScore } from "@/lib/cindy";
 
-/** Seconds "Time!" stays up after the workout is saved, before Review opens on its own. */
+/** Seconds "Time!" stays up after the workout is saved, before the summary opens on its own. */
 export const TIME_UP_AUTO_SECONDS = 5;
 
 /**
  * Full-screen "Time!" with the final score. While the reps are still being
  * saved it says so; once saved, a bar fills for 5 s and then `onContinue`
- * runs. "Review reps now" doesn't wait. If saving the end failed, nothing
+ * runs. "See your score now" doesn't wait. If saving the end failed, nothing
  * moves on by itself: Try again.
  */
 export function TimeUpOverlay({
@@ -73,7 +73,7 @@ export function TimeUpOverlay({
           {failed
             ? "Couldn't save the end of your workout."
             : saved
-              ? `Checking your reps in ${TIME_UP_AUTO_SECONDS} seconds`
+              ? `Your summary opens in ${TIME_UP_AUTO_SECONDS} seconds`
               : "Saving your reps…"}
         </p>
         {failed ? (
@@ -91,7 +91,7 @@ export function TimeUpOverlay({
           onClick={onContinue}
           className="flex h-16 w-full items-center justify-center rounded-full bg-accent text-lg font-bold text-ink-strong active:bg-accent-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night focus-visible:ring-offset-2 focus-visible:ring-offset-night"
         >
-          Review reps now
+          See your score now
         </button>
       </div>
     </div>

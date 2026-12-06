@@ -54,7 +54,7 @@ CindyTracker counts for you so you can focus on moving. You prop your phone (or 
 
 **Live countdown.** A 20:00 countdown with warning tones at 1:00 and in the last 10 seconds. Counting stops at the time cap.
 
-**Manual correction.** Big `+1` and `−1` buttons as a backup during the workout. Afterwards, a review screen lists every rep to confirm or void.
+**Manual correction.** Big `+1` and `−1` buttons as a backup during the workout. Afterwards, the summary shows the score and how it was counted (checking reps one by one comes later).
 
 **Scaling.** Each attempt is marked `rx` or `scaled`, with an optional note (for example "ring rows instead of pull-ups"). PRs are tracked separately for `rx` and `scaled`.
 
@@ -74,7 +74,7 @@ Each movement is a two-state machine (`up` ⇄ `down`). A rep is counted only on
 
 - The thresholds live in one config (`src/lib/pose/movements.ts`). Never hard-code them in components.
 - Smoothing: landmarks go through a short moving average, and a state change needs a few frames in a row (debounce). This stops jitter from counting double reps.
-- Each rep event carries a `confidence` value (the lowest landmark visibility during the rep). Reps with low confidence are flagged on the review screen.
+- Each rep event carries a `confidence` value (the lowest landmark visibility during the rep). Reps with low confidence will be flagged when checking reps one by one comes (later).
 - Detection is tested with **replay fixtures**: recorded landmark sequences stored as JSON in `src/lib/pose/__fixtures__/`, each with a known rep count. These tests never need a camera or video.
 
 > Camera placement matters more than anything else. In v1 you place the camera once, side-on, about 2–3 m away, upright, so that the pull-up bar *and* the floor space are both in frame. If one position can't cover both, the setup screen tells you so.
@@ -132,8 +132,7 @@ cindy-tracker/
 │   │   │   │   └── live/                   Camera feed + skeleton, countdown, current movement, rep count
 │   │   │   └── (session)/                  Pages with the top navbar
 │   │   │       ├── layout.tsx              AppShell (top navbar)
-│   │   │       ├── review/                 Check the count: list reps, void or add, flag low confidence
-│   │   │       └── summary/                Score, round splits, camera vs manual, best-score comparison
+│   │   │       └── summary/                "Check your reps": score, best-score comparison, round times, camera vs hand
 │   │   └── api/                            All HTTP endpoints — thin: auth + Zod + delegate
 │   │       ├── auth/                       callback (PKCE) + confirm (email token-hash verify)
 │   │       ├── workouts/                   GET list · POST create workout
@@ -142,7 +141,7 @@ cindy-tracker/
 │   │       │       └── reps/               POST log rep(s) · PATCH void rep
 │   │       └── users/
 │   │           └── me/
-│   ├── components/                         Shared UI (CameraView, SkeletonOverlay, Countdown, ScoreBadge); live/ and start/ hold each screen's parts
+│   ├── components/                         Shared UI (CameraView, SkeletonOverlay, Countdown, ScoreBadge); live/, start/ and summary/ hold each screen's parts
 │   ├── hooks/                              Client-side hooks (use-*.ts)
 │   │                                         TanStack Query: use-workout, use-log-rep, use-workout-stats
 │   │                                         Device: use-camera, use-pose-landmarker, use-rep-counter, use-countdown, use-wake-lock
@@ -247,7 +246,7 @@ These invariants are enforced in the database and must be respected by applicati
 - **One rep = one row.** A `rep_events` row has a `movement` (`pull_up` | `push_up` | `squat`), a `source` (`camera` | `manual`), a `confidence` (null for manual reps) and a `performed_at` time.
 - **Movement order is enforced.** `trg_check_rep_order` rejects a rep whose `movement` is not the one `total_reps % 30` expects.
 - **Reps are idempotent.** `client_event_id` is unique per workout, so inserting the same rep twice does nothing.
-- **Corrections void, never delete.** Voiding sets `voided_at` and `voided_reason` (`manual_undo` | `review`). Voided rows are excluded from `total_reps`. Voiding is allowed only on the latest non-voided rep while the workout is live. On the review screen, any rep can be voided, and the order is re-checked.
+- **Corrections void, never delete.** Voiding sets `voided_at` and `voided_reason` (`manual_undo` | `review`). Voided rows are excluded from `total_reps`. Voiding is allowed only on the latest non-voided rep while the workout is live. After the workout (`review`), any rep can be voided, and the order is re-checked.
 - **The time cap is enforced on write.** A rep is rejected if `performed_at > started_at + time_cap_seconds`. It is also rejected if it arrives at the server more than 60 s after the cap (a grace period for flaky gym Wi-Fi).
 - **One open workout per user.** `uq_workouts_one_in_progress_per_user`: a user has at most one `in_progress` workout. Status goes `setup` → `in_progress` → `completed` | `abandoned`.
 - **No media columns.** No table stores video, images or landmarks. This is on purpose.

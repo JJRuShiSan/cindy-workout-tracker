@@ -96,7 +96,7 @@ Still to do: reps waiting to be sent while offline are lost if the page is refre
 
 ## Phase 5 — Screens (the full flow) 🚩
 
-Goal: landing → sign up → start → setup → live → review → summary → dashboard and history.
+Goal: landing → sign up → start → live → summary → dashboard and history.
 
 Design spec for every page: [screen-spec.md](screen-spec.md).
 
@@ -104,9 +104,9 @@ Design spec for every page: [screen-spec.md](screen-spec.md).
 - [x] 5.2 Top navbar (hides on scroll, Menu dropdown) replacing the bottom nav, in the `(protected)` and `(session)` layouts. Dashboard built: Start or open workout, last workout vs best, best scores, history. Screens say Standard / Modified instead of Rx / Scaled.
 - [x] 5.3 `/start`: Start and camera setup merged into one screen (no scroll). Workout tabs (Cindy · Pull-ups · Push-ups · Squats) in the navbar. Standard / Modified, note for Modified, camera tips, framing check, Start workout → 10 s get-ready countdown (ticks, no speech) → creates and starts the workout → live.
 - [x] 5.4 Camera setup: part of `/start` (5.3). `src/lib/pose/framing.ts` implemented and tested; `/workouts/[id]/setup` redirects to `/start`.
-- [x] 5.5 `/workouts/[id]/live`: built and connected to the server. Portrait, laid out like Start; the camera carries over from Start. Clock from the server's `started_at`, reps through `use-log-rep` (queued offline), −1 voids the last rep, tones only (no speech), Finish early / Abandon / Sound in the ⋯ menu, "Time!" then Review after 5 s. The old `/practice` prototype is removed (practice lives in Start's tabs).
-- [ ] 5.6 `/workouts/[id]/review`: list every rep, void reps (from the end, so the order stays valid), flag low-confidence reps.
-- [ ] 5.7 `/workouts/[id]/summary`: score, round splits (implement `roundSplits` in `cindy.ts` with a test), camera vs. manual counts, best-score comparison.
+- [x] 5.5 `/workouts/[id]/live`: built and connected to the server. Portrait, laid out like Start; the camera carries over from Start. Clock from the server's `started_at`, reps through `use-log-rep` (queued offline), −1 voids the last rep, tones only (no speech), Finish early / Abandon / Sound in the ⋯ menu, "Time!" then the summary after 5 s. The old `/practice` prototype is removed (practice lives in Start's tabs).
+- [x] 5.6 Review merged into the summary (one screen, spec §9). Checking reps one by one (list, filters, remove, low-confidence flags) is set aside for later; the design is in `docs/mockups/check-your-reps.html`.
+- [x] 5.7 `/workouts/[id]/summary` ("Check your reps"): score, best-score comparison, reps per movement, time, round times (`roundSplits` in `cindy.ts`, tested), camera vs. hand, note.
 - [x] 5.8 `/dashboard`: built with 5.2.
 - [ ] 5.9 `/history`: all attempts, best score highlighted.
 - [ ] 5.10 `/account`: display name, sound on/off, sign out.
@@ -144,7 +144,7 @@ The detection is only tested on synthetic poses so far.
 ## Phase 8 — Launch checks 🚩
 
 - [ ] 8.1 `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` all pass.
-- [ ] 8.2 On the deployed URL, with a fresh account on a real phone: sign up → confirm email → full Cindy → review → summary → history.
+- [ ] 8.2 On the deployed URL, with a fresh account on a real phone: sign up → confirm email → full Cindy → summary → history.
 - [ ] 8.3 Security pass: RLS checked with two accounts, no secrets in client code, no video or landmarks sent to the server (check the browser's network tab).
 - [ ] 8.4 Accessibility pass: contrast, focus states, screen reader labels on the live screen.
 

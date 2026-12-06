@@ -35,7 +35,7 @@ describe("isGuestOnlyPath", () => {
 describe("safeNextPath", () => {
   it("keeps same-site paths with their query", () => {
     expect(safeNextPath("/history")).toBe("/history");
-    expect(safeNextPath("/workouts/1/review?tab=reps")).toBe("/workouts/1/review?tab=reps");
+    expect(safeNextPath("/workouts/1/summary?from=live")).toBe("/workouts/1/summary?from=live");
   });
 
   it("falls back for missing or off-site targets", () => {
