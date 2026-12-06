@@ -12,8 +12,8 @@ export const viewport: Viewport = { themeColor: NIGHT };
 /**
  * Landing page for guests (signed-in visitors are sent to the dashboard by
  * the proxy). One long page; this div is its scroll container inside
- * PhoneFrame, and a size container so the hero can be sized to it (cqh)
- * rather than to the browser window. CSS smooth scroll covers the
+ * PhoneFrame, and a size container so every section can be one screen tall
+ * (100cqh) rather than sized to the browser window. CSS smooth scroll covers the
  * no-JavaScript case.
  */
 export default function LandingPage() {

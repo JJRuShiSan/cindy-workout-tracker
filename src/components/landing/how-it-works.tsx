@@ -12,7 +12,7 @@ function StepTile({ emoji }: { emoji: string }) {
 
 export function HowItWorks() {
   return (
-    <section aria-labelledby="how-it-works-title" className="bg-night pb-16 pt-12">
+    <section aria-labelledby="how-it-works-title" className="flex min-h-[100cqh] flex-col justify-center bg-night py-12">
       <PillHeading as="h2" id="how-it-works-title">
         How it works
       </PillHeading>

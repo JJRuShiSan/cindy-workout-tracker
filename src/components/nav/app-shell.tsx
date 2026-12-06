@@ -9,7 +9,8 @@ import { TopNav } from "./top-nav";
  * area. The outer div is `relative` so the menu scrim and confirm sheets
  * (which use `absolute`) cover the screen without scrolling with the page.
  * Keep everything between them and this div unpositioned, or they would be
- * trapped inside the scroll area.
+ * trapped inside the scroll area. The scroll area is a column, so a page
+ * footer (`mt-auto`) sits at the bottom even when the page is short.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -22,7 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative h-full">
-      <div ref={scrollerRef} className="h-full overflow-y-auto overscroll-contain">
+      <div ref={scrollerRef} className="flex h-full flex-col overflow-y-auto overscroll-contain">
         <TopNav scrollerRef={scrollerRef} />
         {children}
       </div>

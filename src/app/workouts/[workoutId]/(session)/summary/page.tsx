@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/site-footer";
 import { SummaryScreen } from "@/components/summary/summary-screen";
 
 export const metadata: Metadata = { title: "Your workout" };
@@ -15,5 +16,10 @@ export default async function SummaryPage({
   searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const [{ workoutId }, { from }] = await Promise.all([params, searchParams]);
-  return <SummaryScreen workoutId={workoutId} justFinished={from === "live"} />;
+  return (
+    <>
+      <SummaryScreen workoutId={workoutId} justFinished={from === "live"} />
+      <SiteFooter />
+    </>
+  );
 }

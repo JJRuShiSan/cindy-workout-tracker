@@ -2,12 +2,14 @@ import { LogoMark, Wordmark } from "@/components/brand/logo";
 import { FOOTER } from "@/components/landing/content";
 
 /**
- * The dark footer: logo, a copper line, copyright and disclaimer. Used on the
- * landing page and at the end of Account, where it also shows the app version.
+ * The dark footer: logo, a copper line and copyright. Used on the landing page
+ * and at the end of Dashboard, History, Summary and Account (which also shows
+ * the app version). `mt-auto` keeps it at the bottom of short pages inside
+ * AppShell's column.
  */
 export function SiteFooter({ version }: { version?: string }) {
   return (
-    <footer className="bg-night px-6 pb-[max(40px,env(safe-area-inset-bottom))] pt-10">
+    <footer className="mt-auto bg-night px-6 pb-[max(40px,env(safe-area-inset-bottom))] pt-10">
       <div className="flex items-center gap-3">
         <LogoMark size="sm" />
         <Wordmark className="text-[17px]" />
