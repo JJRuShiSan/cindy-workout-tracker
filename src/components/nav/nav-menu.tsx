@@ -7,7 +7,6 @@ import type { FocusEvent, Ref } from "react";
 import { logout } from "@/app/(auth)/actions";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useSessionUser } from "@/hooks/use-session-user";
-import { useSignOut } from "@/hooks/use-sign-out";
 import { useWorkout } from "@/hooks/use-workout";
 import { useWorkouts } from "@/hooks/use-workouts";
 import { findOpenWorkout, RECENT_WORKOUT_LIMIT } from "@/lib/dashboard";
@@ -19,6 +18,8 @@ interface NavMenuProps {
   id: string;
   onNavigate: () => void;
   onBlur: (e: FocusEvent<HTMLElement>) => void;
+  /** Sign out was chosen: TopNav closes the menu and asks first. */
+  onSignOut: () => void;
 }
 
 const itemClass = (current: boolean) =>
@@ -31,8 +32,7 @@ const itemClass = (current: boolean) =>
   );
 
 /** The navbar's dropdown: who is signed in, the main places, and Sign out. */
-export function NavMenu({ ref, id, onNavigate, onBlur }: NavMenuProps) {
-  const { signOut, pending: signingOut } = useSignOut();
+export function NavMenu({ ref, id, onNavigate, onBlur, onSignOut }: NavMenuProps) {
   const pathname = usePathname();
   const user = useSessionUser().data;
   // Same query as the dashboard; TopNav starts it on page load so it is usually ready.
@@ -82,15 +82,15 @@ export function NavMenu({ ref, id, onNavigate, onBlur }: NavMenuProps) {
         {item("/account", "Account", UserRound)}
       </ul>
       <hr className="mx-2 my-1.5 border-line" />
-      {/* Posts the server action before JS loads; after that, signs out and reloads fresh. */}
+      {/* Posts the server action before JS loads; after that, asks first (SignOutSheet). */}
       <form
         action={logout}
         onSubmit={(event) => {
           event.preventDefault();
-          void signOut();
+          onSignOut();
         }}
       >
-        <button type="submit" disabled={signingOut} className={cn(itemClass(false), "text-muted")}>
+        <button type="submit" aria-haspopup="dialog" className={cn(itemClass(false), "text-muted")}>
           <LogOut size={22} aria-hidden />
           Sign out
         </button>

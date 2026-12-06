@@ -1,13 +1,11 @@
 "use client";
 
-import { useIsMutating } from "@tanstack/react-query";
 import { Check, CircleAlert, LockKeyhole, LogOut, RotateCw, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useId, useState } from "react";
-import { ConfirmSheet } from "@/components/confirm-sheet";
+import { useEffect, useId, useRef, useState } from "react";
 import { cardClass, Eyebrow } from "@/components/dashboard/tile";
 import { PillHeading } from "@/components/pill-heading";
+import { SignOutSheet } from "@/components/sign-out-sheet";
 import { useSessionUser, useUpdateProfile } from "@/hooks/use-session-user";
-import { useSignOut } from "@/hooks/use-sign-out";
 import { cn } from "@/lib/utils";
 import { useLiveWorkoutStore } from "@/stores/live-workout.store";
 import type { UserDto } from "@/types/api";
@@ -224,20 +222,14 @@ function NameForm({ saved, onSaved }: { saved: string; onSaved: () => void }) {
   );
 }
 
-/**
- * Sign out, after a confirm. Copper normally (nothing is lost); red with a
- * warning when reps from a workout are still waiting to be sent, because
- * signing out now would lose them.
- */
+/** Sign out, after a confirm (the shared sheet). */
 function SignOut() {
   const [open, setOpen] = useState(false);
-  const { signOut, pending } = useSignOut();
-  // Reps logged but not sent yet (an unsent −1 isn't a rep to lose).
-  const unsent = useIsMutating({ predicate: (m) => m.options.mutationKey?.[0] === "reps" && m.options.mutationKey?.[2] === "log" });
-
+  const buttonRef = useRef<HTMLButtonElement>(null);
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -246,20 +238,7 @@ function SignOut() {
         <LogOut size={22} aria-hidden />
         Sign out
       </button>
-      <ConfirmSheet
-        open={open}
-        onOpenChange={setOpen}
-        title="Sign out?"
-        description={
-          unsent > 0
-            ? `${unsent} ${unsent === 1 ? "rep hasn't" : "reps haven't"} been saved yet. Signing out now loses ${unsent === 1 ? "it" : "them"}.`
-            : "Your workouts stay saved. Sign in again to see them."
-        }
-        confirmLabel={pending ? "Signing out…" : "Sign out"}
-        tone={unsent > 0 ? "danger" : "accent"}
-        busy={pending}
-        onConfirm={() => void signOut()}
-      />
+      <SignOutSheet open={open} onOpenChange={setOpen} returnFocusRef={buttonRef} />
     </>
   );
 }
