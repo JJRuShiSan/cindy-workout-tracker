@@ -6,11 +6,11 @@ import { HERO } from "./content";
 
 /**
  * Fills the page's scroll container (100cqh, so it also works inside the
- * desktop PhoneFrame) minus 72 px, so the top of "What is Cindy?" peeks in below.
+ * desktop PhoneFrame): one full screen, like every landing section.
  */
 export function Hero() {
   return (
-    <section className="flex min-h-[calc(100cqh-72px)] flex-col items-center bg-night px-6 pb-3 pt-[max(40px,env(safe-area-inset-top))] text-center short:pt-[max(24px,env(safe-area-inset-top))]">
+    <section className="flex min-h-[100cqh] flex-col items-center bg-night px-6 pb-3 pt-[max(40px,env(safe-area-inset-top))] text-center short:pt-[max(24px,env(safe-area-inset-top))]">
       <div className="flex w-full flex-1 flex-col items-center justify-center py-6">
         <LogoMark size="lg" className="short:size-[72px] short:rounded-[22px]" />
         <Wordmark className="mt-4 text-[24px]" />

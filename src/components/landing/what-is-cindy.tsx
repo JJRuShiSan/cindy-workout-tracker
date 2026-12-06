@@ -22,7 +22,7 @@ function Row({ label, detail, children, aside }: { label: string; detail: ReactN
 export function WhatIsCindy() {
   const { format, round, score } = WHAT_IS_CINDY;
   return (
-    <section id="what-is-cindy" aria-labelledby="what-is-cindy-title" className="scroll-mt-0 bg-paper pb-16 pt-2">
+    <section id="what-is-cindy" aria-labelledby="what-is-cindy-title" className="flex min-h-[100cqh] scroll-mt-0 flex-col justify-center bg-paper py-12">
       <PillHeading as="h2" id="what-is-cindy-title" tabIndex={-1}>
         What is Cindy?
       </PillHeading>

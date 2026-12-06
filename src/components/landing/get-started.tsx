@@ -4,7 +4,7 @@ import { GET_STARTED } from "./content";
 
 export function GetStarted() {
   return (
-    <section id="get-started" aria-labelledby="get-started-title" className="scroll-mt-0 bg-paper pb-16 pt-12">
+    <section id="get-started" aria-labelledby="get-started-title" className="flex min-h-[100cqh] scroll-mt-0 flex-col justify-center bg-paper py-12">
       <PillHeading as="h2" id="get-started-title" tabIndex={-1}>
         Get started
       </PillHeading>
