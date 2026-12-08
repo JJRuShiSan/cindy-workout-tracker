@@ -100,7 +100,7 @@ Goal: landing → sign up → start → live → summary → dashboard and histo
 
 Design spec for every page: [screen-spec.md](screen-spec.md).
 
-- [x] 5.1 Landing page `/`: what Cindy is, how it works, Get started. The live screen (with test modes) moved to `/practice` for now. Sign in, Create account (with Confirm password) and Check your email restyled to match.
+- [x] 5.1 Landing page `/`: what Cindy is, how it works, Get started. Refreshed 2026-12-08: the live screen in a phone shape in the hero, "How it works" as a looping carousel of real screenshots (`public/landing/*.webp`, placeholder wording), plus "What counts as a rep?" and "What you need" (with the privacy note). The live screen (with test modes) moved to `/practice` for now. Sign in, Create account (with Confirm password) and Check your email restyled to match.
 - [x] 5.2 Top navbar (hides on scroll, Menu dropdown) replacing the bottom nav, in the `(protected)` and `(session)` layouts. Dashboard built: Start or open workout, last workout vs best, best scores, history. Screens say Standard / Modified instead of Rx / Scaled.
 - [x] 5.3 `/start`: Start and camera setup merged into one screen (no scroll). Workout tabs (Cindy · Pull-ups · Push-ups · Squats) in the navbar. Standard / Modified, note for Modified, camera tips, framing check, Start workout → 10 s get-ready countdown (ticks, no speech) → creates and starts the workout → live.
 - [x] 5.4 Camera setup: part of `/start` (5.3). `src/lib/pose/framing.ts` implemented and tested; `/workouts/[id]/setup` redirects to `/start`.
@@ -143,16 +143,21 @@ The detection is only tested on synthetic poses so far.
     - Dim the drawn skeleton when a frame is ignored.
     - Suggest the back camera when the phone is propped up.
   - All thresholds go in `movements.ts`; every check stays pure and tested in `src/lib/pose/`.
+- [ ] 6.7 First real Cindy on the deployed site (2026-12-07), phone on the floor. Detection works overall. Tune later:
+  - **Pull-ups:** after the first rep, one rep didn't count because the arms weren't seen as straight at the bottom, so it had to be redone. Check whether the "arms straight" angle is too strict, or whether the low camera angle makes the elbows look bent.
+  - **Squats:** some reps were rejected as "hips not low enough". Check the depth threshold, which from the floor may read differently than from hip height.
+  - **Push-ups:** counted correctly.
+  - **To find out:** how much the floor-level camera angle causes these misses. Test the same reps with the phone at waist height before changing thresholds, and record them as fixtures (6.3).
 
 ---
 
 ## Phase 7 — Production setup 🚩
 
 - [x] 7.1 🚩 **Pose model on the server:** a `prebuild` script runs `npm run pose:model`, so every build (Vercel included) copies the runtime from `node_modules` and downloads the model.
-- [ ] 7.2 Hosting: create the project (e.g. Vercel; its free Hobby plan is for non-commercial use) and connect the GitHub repo.
-- [ ] 7.3 Production env vars: Supabase URL and anon key, `DIRECT_URL`, Resend keys if used.
-- [ ] 7.4 Run migrations against the production database.
-- [ ] 7.5 Supabase Auth: set the production Site URL and **exact** redirect URLs (no `**` wildcards in production), and set `NEXT_PUBLIC_SITE_URL` (the app refuses to send sign-up emails in production without it). Give each environment (production, previews) its own `NEXT_PUBLIC_SITE_URL`, or email links from a preview land on production signed out.
+- [x] 7.2 Hosting: create the project (e.g. Vercel; its free Hobby plan is for non-commercial use) and connect the GitHub repo.
+- [x] 7.3 Production env vars: Supabase URL and anon key, `DIRECT_URL`, Resend keys if used.
+- [x] 7.4 Run migrations against the production database (same Supabase project as dev, so already done).
+- [x] 7.5 Supabase Auth: set the production Site URL and **exact** redirect URLs (no `**` wildcards in production), and set `NEXT_PUBLIC_SITE_URL` (the app refuses to send sign-up emails in production without it). Give each environment (production, previews) its own `NEXT_PUBLIC_SITE_URL`, or email links from a preview land on production signed out.
 - [x] 7.6 Headers in `next.config.ts`: `Permissions-Policy: camera=(self), microphone=(), geolocation=()` on every page; `/models/*` cached for a week, then refreshed in the background (names carry no version, so not `immutable`).
 - [x] 7.7 App icons and favicon from the real logo (2026-12-07): `src/app/favicon.ico` (16/32/48) and `icon.svg` from the transparent logo, `apple-icon.png` (180) from the main one. Android 192/512 icons come with the install-to-home-screen manifest (optional, below).
 - [ ] 7.8 Fill in `docs/cindy-product-brief.md`. Check `README.md` and `CLAUDE.md` still match the code (e.g. the root `proxy.ts` the README lists does nothing in Next.js 15).
