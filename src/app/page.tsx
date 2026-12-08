@@ -3,7 +3,9 @@ import { GetStarted } from "@/components/landing/get-started";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { SiteFooter } from "@/components/site-footer";
+import { WhatCounts } from "@/components/landing/what-counts";
 import { WhatIsCindy } from "@/components/landing/what-is-cindy";
+import { WhatYouNeed } from "@/components/landing/what-you-need";
 import { NIGHT } from "@/lib/theme";
 
 /** Browser bar matches the dark hero. */
@@ -23,6 +25,8 @@ export default function LandingPage() {
         <Hero />
         <WhatIsCindy />
         <HowItWorks />
+        <WhatCounts />
+        <WhatYouNeed />
         <GetStarted />
       </main>
       <SiteFooter />
