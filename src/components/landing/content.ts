@@ -106,7 +106,7 @@ export const NEEDS = [
 
 export const PRIVACY = {
   title: "Video never leaves your phone",
-  text: "Your video will not be recorded or kept after a workout session. Only your rep count is saved.",
+  text: "Your video is never recorded or sent anywhere. Only your rep count is saved.",
 } as const;
 
 export const GET_STARTED = { text: "Save every attempt and track your best score." } as const;
