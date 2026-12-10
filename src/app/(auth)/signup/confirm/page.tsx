@@ -1,47 +1,30 @@
-import { MailCheck } from "@/components/icons";
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/button";
-import { PillHeading } from "@/components/pill-heading";
-import { signupConfirmParamsSchema } from "@/validators/auth.validator";
+import Link from "next/link";
+import { AUTH_TAGLINE, authCardClass, AuthBrand } from "@/components/auth/auth-brand";
+import { pillButtonClass } from "@/components/pill-button";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Check your email · CindyScore" };
+export const metadata: Metadata = { title: "Verify your email · CindyScore" };
 
-export default async function SignupConfirmPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  // Set by the sign-up action. Validated, and rendered as text only.
-  const parsed = signupConfirmParamsSchema.safeParse(await searchParams);
-  const email = parsed.success ? parsed.data.email : undefined;
-  const inThisBrowser = <strong className="text-text">in this browser</strong>;
-
+/**
+ * After sign up (docs/design/verify-email.png): the sign-in top, then a card
+ * saying to check your email, and DONE back to sign in.
+ */
+export default function SignupConfirmPage() {
   return (
     <>
-      <div className="px-6">
-        <div className="mb-6 grid size-16 place-items-center rounded-[20px] bg-surface text-accent short:hidden">
-          <MailCheck size={30} strokeWidth={1.75} aria-hidden />
-        </div>
-      </div>
-      <PillHeading as="h1">Check your email</PillHeading>
-      <div className="px-6">
-        <p className="mt-5 text-[17px] leading-relaxed text-secondary">
-          {email ? (
-            <>
-              We sent a link to <strong className="break-all text-text">{email}</strong>. Open it{" "}
-              {inThisBrowser} to finish creating your account.
-            </>
-          ) : (
-            <>
-              We sent you a link. Open it {inThisBrowser} to finish creating your account.
-            </>
-          )}
+      <AuthBrand title="Verify your email">{AUTH_TAGLINE}</AuthBrand>
+      <section aria-labelledby="check-title" className={cn(authCardClass, "pb-6 pt-[13px] text-center text-text")}>
+        <h2 id="check-title" className="flex min-h-[50px] items-center justify-center text-h1 leading-6">
+          Check Your Email!
+        </h2>
+        <p className="mx-auto mt-[11px] flex min-h-[77px] max-w-[301px] items-center justify-center text-body">
+          We have sent an email address to you. Click verify to verify your email.
         </p>
-        <p className="mt-4 text-[15px] text-secondary">Can&apos;t find it? Check spam.</p>
-        <ButtonLink href="/login" variant="secondary" on="night" className="mt-8">
-          Back to sign in
-        </ButtonLink>
-      </div>
+        <Link href="/login" className={pillButtonClass("primary", "mt-[13px] w-[233px]")}>
+          Done
+        </Link>
+      </section>
     </>
   );
 }

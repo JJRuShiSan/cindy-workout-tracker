@@ -1,79 +1,54 @@
 "use client";
 
-import { Eye, EyeOff } from "@/components/icons";
+import Link from "next/link";
 import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { useFormStatus } from "react-dom";
-import { buttonClass } from "@/components/button";
+import { Eye, EyeOff } from "@/components/icons";
+import { pillButtonClass } from "@/components/pill-button";
+import { textFieldClass } from "@/components/text-field";
 import { cn } from "@/lib/utils";
 
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "className">;
 
 interface FieldProps extends InputProps {
   label: string;
-  /** Short note on the right of the label (e.g. "Optional"). */
-  note?: string;
-  /** Help under the field. An error replaces it. */
-  hint?: string;
   error?: string;
   /** Extra control inside the input box, on the right. */
   trailing?: ReactNode;
 }
 
 /**
- * Labelled input for the dark (`night`) auth screens: label above, field,
- * then hint or error under it. 17px text so iOS doesn't zoom on focus.
+ * Label (16 px) above the Figma input, the error under it (§5.5: accent
+ * outline and a caption in `text`). Fields after the first sit 10 px lower.
  */
-export function TextField({ label, note, hint, error, trailing, ...input }: FieldProps) {
+export function TextField({ label, error, trailing, ...input }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
-  const noteId = `${id}-note`;
-  const hintId = `${id}-hint`;
-  const below = error ? errorId : hint ? hintId : undefined;
-  const describedBy = [note && noteId, below].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[15px] text-text">
-          {label}
-        </label>
-        {note && (
-          <span id={noteId} className="text-[14px] text-secondary">
-            {note}
-          </span>
-        )}
-      </div>
-      <div className="relative">
+    <div className="[&+&]:mt-[10px]">
+      <label htmlFor={id} className="block text-body text-text">
+        {label}
+      </label>
+      <div className="relative mt-[3px]">
         <input
           id={id}
           aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={cn(
-            "h-14 w-full rounded-md bg-surface px-4 text-[17px] text-text outline-hidden transition motion-reduce:transition-none",
-            " placeholder:text-secondary",
-            error ? "ring-2 ring-accent" : undefined,
-            "focus-visible:ring-2 focus-visible:ring-accent",
-            trailing ? "pr-14" : undefined,
-          )}
+          aria-describedby={error ? errorId : undefined}
+          className={textFieldClass(Boolean(error), trailing ? "pr-11" : undefined)}
           {...input}
         />
-        {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
+        {trailing ? <div className="absolute inset-y-0 right-0 flex items-center">{trailing}</div> : null}
       </div>
       {error ? (
-        <p id={errorId} className="text-[14px] text-accent">
+        <p id={errorId} className="mt-1.5 text-caption text-text">
           {error}
         </p>
-      ) : (
-        hint && (
-          <p id={hintId} className="text-[14px] text-secondary">
-            {hint}
-          </p>
-        )
-      )}
+      ) : null}
     </div>
   );
 }
 
-/** Password input with a show/hide button (tap, not hover). */
+/** Password input with a show/hide eye (tap, not hover). */
 export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
   const [visible, setVisible] = useState(false);
   return (
@@ -86,20 +61,20 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
           onClick={() => setVisible((v) => !v)}
           aria-label={`Show ${props.label.toLowerCase()}`}
           aria-pressed={visible}
-          className="grid size-12 place-items-center rounded-md text-secondary active:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          className="-mr-0.5 grid size-11 place-items-center rounded-md text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
-          {visible ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+          {visible ? <EyeOff size={22} aria-hidden /> : <Eye size={22} aria-hidden />}
         </button>
       }
     />
   );
 }
 
-/** Primary submit button (shared button look, on `night`); shows `pendingLabel` while the action runs. */
+/** The 233 px pill submit (SIGN IN / SIGN UP); shows `pendingLabel` while the action runs. */
 export function SubmitButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={buttonClass("primary", "night")}>
+    <button type="submit" disabled={pending} className={pillButtonClass("primary", "mt-[25px] w-[233px] disabled:bg-primary")}>
       {pending ? pendingLabel : children}
     </button>
   );
@@ -116,18 +91,30 @@ export function useFocusFirstInvalid(form: RefObject<HTMLFormElement | null>, st
   }, [form, state]);
 }
 
-/** Whole-form message (e.g. wrong password). Announced to screen readers. */
+/** Whole-form message (e.g. wrong password), on `primary` inside the card for contrast. Announced to screen readers. */
 export function FormMessage({ children, tone = "bad" }: { children?: ReactNode; tone?: "bad" | "neutral" }) {
   if (!children) return null;
   return (
     <p
       role="alert"
-      className={cn(
-        "rounded-md px-4 py-3 text-[15px]",
-        tone === "bad" ? "bg-accent-tint text-accent" : "bg-surface text-text",
-      )}
+      className={cn("mt-[14px] rounded-md bg-primary px-3 py-2 text-caption", tone === "bad" ? "text-accent" : "text-text")}
     >
       {children}
+    </p>
+  );
+}
+
+/** "Don't have an account? Sign Up" under the card. */
+export function SwitchLine({ question, href, link }: { question: string; href: string; link: string }) {
+  return (
+    <p className="mt-6 text-center text-body text-text">
+      {question}{" "}
+      <Link
+        href={href}
+        className="rounded-md text-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {link}
+      </Link>
     </p>
   );
 }

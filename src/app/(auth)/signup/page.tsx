@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
+import { AUTH_TAGLINE, AuthBrand } from "@/components/auth/auth-brand";
 import { SignupForm } from "@/components/auth/signup-form";
-import { PillHeading } from "@/components/pill-heading";
 
-export const metadata: Metadata = { title: "Create account · CindyScore" };
+export const metadata: Metadata = { title: "Sign up · CindyScore" };
 
 export default function SignupPage() {
   return (
     <>
-      <PillHeading as="h1">Create account</PillHeading>
-      <div className="px-6">
-        <p className="mb-7 mt-4 text-[17px] text-secondary">Save every attempt and track your best score.</p>
-        <SignupForm />
-      </div>
+      <AuthBrand title="Sign up">{AUTH_TAGLINE}</AuthBrand>
+      <SignupForm />
     </>
   );
 }

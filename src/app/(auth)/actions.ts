@@ -91,9 +91,8 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
   if (error) return { values, error: friendlyAuthError(error) };
 
   // Same screen whether or not the email already had an account, so sign-up
-  // can't be used to find out who is registered. The address is only echoed
-  // back so people can spot a typo; the page validates it and shows it as text.
-  redirect(`/signup/confirm?${new URLSearchParams({ email })}`);
+  // can't be used to find out who is registered.
+  redirect("/signup/confirm");
 }
 
 /** Ends the session on this device only: signing out on a gym phone shouldn't end the laptop session. */

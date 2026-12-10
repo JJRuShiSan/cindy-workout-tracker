@@ -26,7 +26,6 @@ const ICONS = {
   History: "history-rounded",
   House: "home-rounded",
   Lock: "lock-rounded",
-  MailCheck: "mark-email-read-rounded",
   Menu: "menu-rounded",
   MoreHorizontal: "more-horiz-rounded",
   MoveHorizontal: "arrow-range-rounded",

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { pillButtonClass } from "@/components/pill-button";
 import { ScreenHeader, SectionTitle } from "@/components/screen-parts";
 import { SignOutSheet } from "@/components/sign-out-sheet";
+import { textFieldClass } from "@/components/text-field";
 import { useSessionUser, useUpdateProfile } from "@/hooks/use-session-user";
 import { cn } from "@/lib/utils";
 import type { UserDto } from "@/types/api";
@@ -125,11 +126,7 @@ function NameForm({ labelledBy, onSaved }: { labelledBy: string; onSaved: () => 
           setEmpty(false);
           if (update.isError) update.reset();
         }}
-        className={cn(
-          "mt-[3px] h-10 w-full rounded-md bg-secondary px-[14px] text-body text-primary outline-hidden placeholder:text-surface",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-          failed && "outline-2 outline-offset-2 outline-accent",
-        )}
+        className={textFieldClass(failed, "mt-[3px]")}
       />
       {failed ? (
         <p id={`${id}-error`} role="alert" className="mt-3 text-caption text-text">
