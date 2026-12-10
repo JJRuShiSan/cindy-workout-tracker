@@ -222,7 +222,7 @@ export function HowItWorksCarousel({ slides, labelledBy }: { slides: readonly Sl
               <span
                 className={cn(
                   "block h-2 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-250",
-                  i === active ? "w-5 bg-accent" : "w-2 bg-surface/30",
+                  i === active ? "w-5 bg-accent" : "w-2 bg-secondary",
                 )}
               />
             </button>
@@ -242,7 +242,7 @@ function ArrowButton({ label, onClick, children }: { label: string; onClick: () 
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-12 place-items-center rounded-full text-text ring-[1.5px] ring-inset ring-secondary/25 active:bg-surface/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+      className="grid size-12 place-items-center rounded-full text-text ring-[1.5px] ring-inset ring-secondary active:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
     >
       {children}
     </button>

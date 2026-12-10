@@ -43,7 +43,7 @@ export function Hero() {
       <ScrollLink
         href="#what-is-cindy"
         aria-label="Scroll to What is Cindy?"
-        className="mt-1 grid size-11 shrink-0 place-items-center rounded-full text-text active:bg-surface/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+        className="mt-1 grid size-11 shrink-0 place-items-center rounded-full text-text active:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
       >
         <ArrowDown size={24} strokeWidth={2.25} aria-hidden />
       </ScrollLink>

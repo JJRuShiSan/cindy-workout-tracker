@@ -29,7 +29,7 @@ export function WhatYouNeed() {
             const Icon = ICONS[need.icon];
             return (
               <li key={need.title} className="flex items-start gap-4">
-                <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-md bg-surface/10 text-accent">
+                <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-md bg-surface text-accent">
                   <Icon size={26} />
                 </span>
                 <div className="min-w-0 pt-1">
@@ -40,7 +40,7 @@ export function WhatYouNeed() {
             );
           })}
         </ul>
-        <div className="mt-8 flex items-start gap-3.5 rounded-[20px] bg-surface/6 py-[18px] pl-4 pr-[18px] ring-1 ring-inset ring-secondary/15 short:mt-[22px]">
+        <div className="mt-8 flex items-start gap-3.5 rounded-[20px] bg-surface py-[18px] pl-4 pr-[18px] ring-1 ring-inset ring-secondary short:mt-[22px]">
           <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-accent text-primary">
             <Lock size={22} strokeWidth={2.25} />
           </span>

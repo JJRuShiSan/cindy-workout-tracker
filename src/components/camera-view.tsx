@@ -92,7 +92,7 @@ export function CameraView({
 
       {/* Status pill */}
       <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-scrim px-3 py-1.5 text-caption text-text">
-        <span className={cn("h-2 w-2 rounded-full", live ? "bg-accent" : "bg-surface/50")} aria-hidden />
+        <span className={cn("h-2 w-2 rounded-full", live ? "bg-accent" : "bg-surface")} aria-hidden />
         {live ? "Camera on" : "Camera off"}
       </div>
 
@@ -109,7 +109,7 @@ export function CameraView({
 
       {/* Before the start: a faint full-body guide (a framing hint, not detection). */}
       {live && guide ? (
-        <div className="pointer-events-none absolute inset-x-[22%] bottom-14 top-14 flex items-end justify-center rounded-[40%_40%_24px_24px] border-2 border-dashed border-secondary/50">
+        <div className="pointer-events-none absolute inset-x-[22%] bottom-14 top-14 flex items-end justify-center rounded-[40%_40%_24px_24px] border-2 border-dashed border-secondary">
           <span className="mb-3 rounded-full bg-scrim px-3 py-1 text-caption text-text">
             Fit your whole body here
           </span>
@@ -145,7 +145,7 @@ export function CameraView({
               >
                 Turn on camera
               </button>
-              <p className="text-[15px] text-text/80">Video stays on this phone</p>
+              <p className="text-[15px] text-secondary">Video stays on this phone</p>
             </>
           ) : state === "requesting" ? (
             <>
@@ -158,7 +158,7 @@ export function CameraView({
                 <CameraOff size={24} aria-hidden />
               </span>
               <p className="text-h2">{message.title}</p>
-              <p className="max-w-[280px] text-[15px] text-text/80">{message.body}</p>
+              <p className="max-w-[280px] text-[15px] text-secondary">{message.body}</p>
               {state !== "unavailable" && state !== "insecure" ? (
                 <button
                   type="button"
