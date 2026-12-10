@@ -17,7 +17,7 @@ import { Eyebrow, cardClass } from "./tile";
 const primaryClass =
   "mt-[18px] flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent text-[17px]  text-primary active:bg-accent disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary";
 const quietClass =
-  "mt-2 flex h-12 w-full items-center justify-center rounded-full text-[17px]  text-text ring-[1.5px] ring-inset ring-secondary/25 active:bg-surface/10 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+  "mt-2 flex h-12 w-full items-center justify-center rounded-full text-[17px]  text-text ring-[1.5px] ring-inset ring-secondary active:bg-surface disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 
 /**
  * Takes the Start tile's place while a workout is open, in one of three
@@ -108,7 +108,7 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
           </span>
           <span className="text-[17px] text-secondary">left of {capClock}</span>
         </p>
-        <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-surface/15">
+        <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-surface">
           <div className="h-full rounded-full bg-accent" style={{ width: `${elapsed * 100}%` }} />
         </div>
         <p className="mt-3 flex flex-wrap gap-x-4 text-[15px] text-secondary">
