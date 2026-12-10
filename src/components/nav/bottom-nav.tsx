@@ -38,7 +38,7 @@ export function BottomNav({ locked = false }: { locked?: boolean }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="absolute inset-x-0 bottom-0 z-30 bg-primary pb-[env(safe-area-inset-bottom)]">
-      <div aria-hidden className="mx-3 h-px bg-accent" />
+      <div aria-hidden className="mx-6 h-px bg-accent" />
       <ul className="flex h-[93px] items-center px-5 pb-[3px]">
         {TABS.map(({ href, label, Icon, iconSize, match }) => {
           const current = match(pathname);

@@ -23,6 +23,3 @@ export const JUST_DO = {
 
 export const GET_STARTED = { text: "Start tracking now!", cta: "Get started" } as const;
 
-export const FOOTER = {
-  copyright: "© 2026 CindyScore. All rights reserved.",
-} as const;

@@ -10,8 +10,7 @@ import { BOTTOM_NAV_PADDING, BottomNav } from "./bottom-nav";
  * tab bar over it. The outer div is `relative` so the tab bar, toasts and confirm sheets
  * (which use `absolute`) cover the screen without scrolling with the page.
  * Keep everything between them and this div unpositioned, or they would be
- * trapped inside the scroll area. The scroll area is a column, so a page
- * footer (`mt-auto`) sits at the bottom even when the page is short.
+ * trapped inside the scroll area.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const scrollerRef = useRef<HTMLDivElement>(null);

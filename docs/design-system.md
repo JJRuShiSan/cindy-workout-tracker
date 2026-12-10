@@ -244,4 +244,6 @@ Where the Figma screens and this file disagree, the owner chose the screens. The
 - **Two extra colours** from the Figma screens: `camera` `#304555` (the camera area before the picture arrives) and `stop` `#B25353` (the stop button on the live screen).
 - **Live screen text.** The clock is 36px, the rep count 64px and the ±1 labels 36px, all above the 32px cap. "Round 1" and the move name are `text` at 50% opacity, as in Figma (about 4.4:1 contrast, just under AA for 16px; 55% would pass). On phones narrower than 380px the live card shrinks: count 48px, clock 30px, ±1 buttons 64px.
 - **Live and Start camera messages** use the Figma status bar: `accent-tint` background, `accent` text, 36px tall, `text-h2`.
-
+- **Profile name field** (Figma): `secondary` background with `primary` text, 40px tall, and a 16px `text` label "New Username" (§5.5 says `surface`, 45px and a 14px `secondary` label).
+- **Short pill buttons.** BACK, SAVE, SIGN OUT and Try again are 233px wide (Figma), the same pill as the 293px landing button.
+- **Tab bar line** stops 24px from each side (Figma navbar X24, W354).

@@ -1,18 +1,20 @@
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { ProgressRing } from "@/components/progress-ring";
+import { cn } from "@/lib/utils";
 
 /**
  * Shared pieces of the Home and Summary screens (Figma: 24 px sides).
  *
- * ScreenHeader: title (24 px) and a line under it, the logo at the right.
+ * ScreenHeader: title (24 px) and an optional line under it, the logo at the
+ * right. Without the line, the title sits level with the logo (Profile).
  */
-export function ScreenHeader({ title, children }: { title: string; children: ReactNode }) {
+export function ScreenHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="flex items-start justify-between pt-7">
-      <div className="pl-3">
+      <div className={cn("pl-3", children ? null : "pt-4")}>
         <h1 className="text-h1 leading-[30px] text-text">{title}</h1>
-        <p className="text-body text-text">{children}</p>
+        {children ? <p className="text-body text-text">{children}</p> : null}
       </div>
       <LogoMark size="md" className="size-12" />
     </header>
@@ -20,9 +22,9 @@ export function ScreenHeader({ title, children }: { title: string; children: Rea
 }
 
 /** Section heading in a 79 px band (Figma), so the card after it starts 76 px below the one before. */
-export function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
+export function SectionTitle({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="flex h-[76px] items-center pt-[3px] text-h1 text-text">
+    <h2 id={id} className={cn("flex h-[76px] items-center pt-[3px] text-h1 text-text", className)}>
       {children}
     </h2>
   );
