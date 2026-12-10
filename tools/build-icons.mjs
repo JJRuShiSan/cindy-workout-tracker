@@ -9,7 +9,6 @@ const set = require("@iconify-json/material-symbols/icons.json");
 
 /** Component name → Material Symbols name (https://icon-sets.iconify.design/material-symbols/). */
 const ICONS = {
-  ArrowDown: "arrow-downward-rounded",
   ArrowRight: "arrow-forward-rounded",
   Ban: "block-rounded",
   CalendarDays: "calendar-month-rounded",
@@ -18,18 +17,15 @@ const ICONS = {
   Check: "check-rounded",
   ChevronLeft: "chevron-left-rounded",
   ChevronRight: "chevron-right-rounded",
-  CircleAlert: "error-rounded",
   CircleSlash: "do-not-disturb-on-rounded",
   CloudOff: "cloud-off-rounded",
+  DirectionsRun: "directions-run-rounded",
   Eye: "visibility-rounded",
   EyeOff: "visibility-off-rounded",
   Flag: "flag-rounded",
   History: "history-rounded",
   House: "home-rounded",
   Lock: "lock-rounded",
-  LockKeyhole: "lock-rounded",
-  LogOut: "logout-rounded",
-  MailCheck: "mark-email-read-rounded",
   Menu: "menu-rounded",
   MoreHorizontal: "more-horiz-rounded",
   MoveHorizontal: "arrow-range-rounded",
@@ -37,14 +33,12 @@ const ICONS = {
   Pencil: "edit-rounded",
   Play: "play-arrow-rounded",
   RefreshCw: "refresh-rounded",
-  RotateCw: "rotate-right-rounded",
   Smartphone: "mobile-rounded",
+  Stop: "stop-rounded",
   SwitchCamera: "cameraswitch-rounded",
   TriangleAlert: "warning-rounded",
   Trophy: "trophy-rounded",
   UserRound: "person-rounded",
-  Volume2: "volume-up-rounded",
-  VolumeX: "volume-off-rounded",
   X: "close-rounded",
 };
 

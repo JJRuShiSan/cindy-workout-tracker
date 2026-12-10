@@ -6,7 +6,7 @@ import { ConfirmSheet } from "@/components/confirm-sheet";
 import { useSignOut } from "@/hooks/use-sign-out";
 
 /**
- * "Sign out?" confirm, used by the navbar menu and Account. Copper normally
+ * "Sign out?" confirm, used by Profile. Accent normally
  * (nothing is lost); red with a warning when reps are still waiting to be
  * sent, because signing out now would lose them. Render it outside any
  * positioned element but inside the screen's `relative` root (it's `absolute`).

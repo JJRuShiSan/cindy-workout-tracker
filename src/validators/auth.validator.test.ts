@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signupConfirmParamsSchema, signupSchema } from "./auth.validator";
+import { signupSchema } from "./auth.validator";
 
 const valid = { displayName: "", email: "Sam@Example.com ", password: "hunter2hunter2", confirmPassword: "hunter2hunter2" };
 
@@ -43,14 +43,3 @@ describe("signupSchema", () => {
   });
 });
 
-describe("signupConfirmParamsSchema", () => {
-  it("keeps a valid email", () => {
-    expect(signupConfirmParamsSchema.parse({ email: "sam@example.com" }).email).toBe("sam@example.com");
-  });
-
-  it("drops a missing, malformed or repeated email", () => {
-    for (const email of [undefined, "", "not-an-email", "<script>@x", ["a@b.co", "c@d.co"]]) {
-      expect(signupConfirmParamsSchema.parse({ email }).email, String(email)).toBeUndefined();
-    }
-  });
-});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay } from "./dates";
+import { formatDay, formatShortDate } from "./dates";
 
 // Local times, so the tests pass in any time zone.
 const now = new Date(2026, 11, 5, 9, 30);
@@ -20,4 +20,11 @@ describe("formatDay", () => {
   it("adds the year for other years", () => {
     expect(formatDay(new Date(2025, 10, 22, 18, 0), now, "en-GB")).toContain("2025");
   });
+});
+
+describe("formatShortDate", () => {
+  const now = new Date(2026, 11, 10, 12);
+  it("shows the weekday this year", () => expect(formatShortDate(new Date(2026, 11, 6, 0, 50), now, "en-US")).toBe("Sun, Dec 6"));
+  it("shows the year instead of the weekday for other years", () =>
+    expect(formatShortDate(new Date(2025, 11, 6, 0, 50), now, "en-US")).toBe("Dec 6, 2025"));
 });

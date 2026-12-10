@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { HistoryScreen } from "@/components/history/history-screen";
-import { SiteFooter } from "@/components/site-footer";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "History" };
-
+/** History now lives on Home. Old links and bookmarks land there. */
 export default function HistoryPage() {
-  return (
-    <>
-      <HistoryScreen />
-      <SiteFooter />
-    </>
-  );
+  redirect("/dashboard");
 }

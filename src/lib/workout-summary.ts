@@ -78,3 +78,23 @@ export function fastestAndSlowest(splits: readonly number[]): { fastest: number;
   });
   return splits[fastest] === splits[slowest] ? null : { fastest, slowest };
 }
+
+export interface RoundTimes {
+  /** Mean seconds per completed round. */
+  average: number;
+  /** 1-based rounds with their seconds; null with fewer than two rounds or when they all took the same time. */
+  fastest: { round: number; seconds: number } | null;
+  slowest: { round: number; seconds: number } | null;
+}
+
+/** Average, fastest and slowest of the completed rounds; null before the first round is finished. */
+export function roundTimes(splits: readonly number[]): RoundTimes | null {
+  if (splits.length === 0) return null;
+  const average = splits.reduce((sum, s) => sum + s, 0) / splits.length;
+  const extremes = fastestAndSlowest(splits);
+  return {
+    average,
+    fastest: extremes ? { round: extremes.fastest + 1, seconds: splits[extremes.fastest]! } : null,
+    slowest: extremes ? { round: extremes.slowest + 1, seconds: splits[extremes.slowest]! } : null,
+  };
+}

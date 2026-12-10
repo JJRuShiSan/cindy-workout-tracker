@@ -65,11 +65,6 @@ export const loginPageParamsSchema = z.object({
   error: z.string().optional().catch(undefined),
 });
 
-/** /signup/confirm?email= : shown as text; anything missing or malformed is dropped. */
-export const signupConfirmParamsSchema = z.object({
-  email: email.optional().catch(undefined),
-});
-
 /** `?code=` from the default confirmation email (PKCE), plus Supabase's own error params. */
 export const authCallbackSchema = z.object({
   code: z.string().min(1).optional(),

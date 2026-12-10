@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/login-form";
-import { PillHeading } from "@/components/pill-heading";
+import { AUTH_TAGLINE, AuthBrand } from "@/components/auth/auth-brand";
 import { safeNextPath } from "@/lib/auth-routes";
 import { loginPageParamsSchema } from "@/validators/auth.validator";
 
@@ -21,11 +21,8 @@ export default async function LoginPage({
   const { next, error } = parsed.success ? parsed.data : {};
   return (
     <>
-      <PillHeading as="h1">Sign in</PillHeading>
-      <div className="px-6">
-        <p className="mb-7 mt-4 text-[17px] text-secondary">Welcome back. Ready for another Cindy?</p>
-        <LoginForm next={next ? safeNextPath(next) : undefined} notice={error ? NOTICES.get(error) : undefined} />
-      </div>
+      <AuthBrand title="Sign in">{AUTH_TAGLINE}</AuthBrand>
+      <LoginForm next={next ? safeNextPath(next) : undefined} notice={error ? NOTICES.get(error) : undefined} />
     </>
   );
 }

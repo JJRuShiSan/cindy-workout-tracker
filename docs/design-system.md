@@ -151,7 +151,7 @@ Every component **MUST** define all of the states below using only palette token
 
 ### 5.4 Navbar (bottom tab bar)
 - Fixed to the bottom, `primary` background, 1px top border in `accent`.
-- Tabs: icon (24px) + label (`text-caption`), gap `space-1`, evenly distributed.
+- Tabs: icon (28px, measured from the Figma screens; see Deviations) + label (`text-caption`), gap `space-1`, evenly distributed across the bar inside 20px side padding.
 - Active tab: `accent` icon + label. Inactive: `secondary`.
 - Tabs: **Home, Start, Profile** (do not add tabs that aren't in Figma).
 
@@ -230,3 +230,21 @@ Every component **MUST** define all of the states below using only palette token
 
 Do not add visual elements outside this typography, color, spacing, radius and icon system.
 If a design need cannot be met with these tokens, **raise it with design — do not invent a value.**
+
+## Deviations (owner-approved, 2026-12-10)
+
+Where the Figma screens and this file disagree, the owner chose the screens. These are the known differences:
+
+- **Landing text sizes.** `text-hero` (65px) and `text-hero-sm` (36px), landing page only, so above the 32px cap. They scale down on phones narrower than 402px.
+- **Landing button.** 293 × 45, 24px corners, padding 18px, from the Figma frame.
+- **"CindyScore" in `accent` on `secondary`** (landing), though the contrast is low.
+- **Exact pixel spacing.** Margins and offsets measured from the screens (e.g. 19px, 21px, 29px) instead of the nearest spacing token.
+- **Line heights.** "Welcome Back!" uses 30px (Figma 24/24 in a taller frame); Home's time and "reps remaining" lines use 14/24 as in Figma.
+- **Tab bar icons** are 28px, not 24px.
+- **Two extra colours** from the Figma screens: `camera` `#304555` (the camera area before the picture arrives) and `stop` `#B25353` (the stop button on the live screen).
+- **Live screen text.** The clock is 36px, the rep count 64px and the ±1 labels 36px, all above the 32px cap. "Round 1" and the move name are `text` at 50% opacity, as in Figma (about 4.4:1 contrast, just under AA for 16px; 55% would pass). On phones narrower than 380px the live card shrinks: count 48px, clock 30px, ±1 buttons 64px.
+- **Live and Start camera messages** use the Figma status bar: `accent-tint` background, `accent` text, 36px tall, `text-h2`.
+- **Input fields** (Figma: Profile, sign in, sign up): `secondary` background with `primary` text, 40px tall, and a 16px `text` label "New Username" (§5.5 says `surface`, 45px and a 14px `secondary` label).
+- **Short pill buttons.** BACK, SAVE, SIGN OUT, SIGN IN, SIGN UP, DONE and Try again are 233px wide (Figma), the same pill as the 293px landing button.
+- **Tab bar line** stops 24px from each side (Figma navbar X24, W354).
+- **Sign-in screens.** A disabled button on a `surface` card uses `primary` (a `surface` button would vanish), and whole-form messages sit on `primary` inside the card (`accent-tint` there fails contrast). Field errors are `text-caption` in `text`.
