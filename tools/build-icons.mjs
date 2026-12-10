@@ -9,7 +9,6 @@ const set = require("@iconify-json/material-symbols/icons.json");
 
 /** Component name → Material Symbols name (https://icon-sets.iconify.design/material-symbols/). */
 const ICONS = {
-  ArrowDown: "arrow-downward-rounded",
   ArrowRight: "arrow-forward-rounded",
   Ban: "block-rounded",
   CalendarDays: "calendar-month-rounded",

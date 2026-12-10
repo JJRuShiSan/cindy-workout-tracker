@@ -32,6 +32,13 @@
   --text-body--line-height: 24px;
   --text-caption: 14px;
   --text-caption--line-height: 20px;
+  /* Landing page only (owner's choice, 2026-12-10: match the landing design).
+     Design size at the 402px column; shrinks with narrower columns (cqw of the
+     landing scroller) so the longest line never overflows. */
+  --text-hero: min(65px, 16.17cqw);
+  --text-hero--line-height: 1;
+  --text-hero-sm: min(36px, 8.96cqw);
+  --text-hero-sm--line-height: 1;
 
   /* Not in the doc's token list, but the doc allows one weight and no shadows. */
   --font-weight-*: initial;
