@@ -11,7 +11,7 @@ export function HowItWorks() {
   return (
     <section
       aria-labelledby="how-it-works-title"
-      className="flex h-[100cqh] flex-col overflow-hidden bg-night pb-[max(24px,env(safe-area-inset-bottom))] pt-8 short:pb-[max(16px,env(safe-area-inset-bottom))] short:pt-5 tiny:h-auto tiny:min-h-[100cqh] sideways:h-auto sideways:min-h-[100cqh]"
+      className="flex h-[100cqh] flex-col overflow-hidden bg-primary pb-[max(24px,env(safe-area-inset-bottom))] pt-8 short:pb-[max(16px,env(safe-area-inset-bottom))] short:pt-5 tiny:h-auto tiny:min-h-[100cqh] sideways:h-auto sideways:min-h-[100cqh]"
     >
       <PillHeading as="h2" id="how-it-works-title">
         How it works

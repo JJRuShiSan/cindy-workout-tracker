@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { ROUND } from "@/lib/cindy";
 import { cn } from "@/lib/utils";
 
@@ -14,12 +14,12 @@ export function StepStrip({ activeIndex, started }: { activeIndex: number; start
             key={step.movement}
             aria-current={active ? "step" : undefined}
             className={cn(
-              "flex items-center justify-center gap-1.5 rounded-full text-xs font-medium transition-colors duration-150",
-              active ? "bg-accent text-ink-strong" : "bg-sunken text-muted",
+              "flex items-center justify-center gap-1.5 rounded-full text-caption  transition-colors duration-150",
+              active ? "bg-accent text-primary" : "bg-surface text-secondary",
             )}
           >
             {done ? <Check size={13} strokeWidth={2.5} aria-hidden /> : null}
-            <span className="font-bold tabular-nums">{step.reps}</span>
+            <span className="tabular-nums">{step.reps}</span>
             {step.label.replace("Air squats", "Squats")}
           </li>
         );

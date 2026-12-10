@@ -14,7 +14,8 @@
     "pose:model": "node tools/download-pose-model.mjs",
     "db:migrate": "node tools/run-pg-migrate.mjs up",
     "db:migrate:down": "node tools/run-pg-migrate.mjs down",
-    "db:migrate:create": "node tools/run-pg-migrate.mjs create"
+    "db:migrate:create": "node tools/run-pg-migrate.mjs create",
+    "icons": "node tools/build-icons.mjs"
   },
   "engines": {
     "node": ">=20.12"
@@ -28,7 +29,6 @@
     "@tanstack/react-query": "^5.108.4",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^1.87.0",
     "next": "^16.5.0",
     "postgres": "^3.4.10",
     "react": "^19.3.1",
@@ -41,16 +41,17 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@iconify-json/material-symbols": "^1.2.102",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "autoprefixer": "^10.7.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.0",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1",
     "postcss": "^8.5.34",
-    "tailwindcss": "^3.4.19",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

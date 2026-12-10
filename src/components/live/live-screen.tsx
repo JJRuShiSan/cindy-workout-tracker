@@ -1,6 +1,6 @@
 "use client";
 
-import { CameraOff, Smartphone } from "lucide-react";
+import { CameraOff, Smartphone } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -260,7 +260,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   if (!workout && isPending) {
     return (
       <Centered>
-        <p className="text-[17px] text-muted">Getting your workout…</p>
+        <p className="text-[17px] text-secondary">Getting your workout…</p>
       </Centered>
     );
   }
@@ -269,17 +269,17 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
     const missing = error instanceof ApiError && error.code === "not_found";
     return (
       <Centered>
-        <p className="text-xl font-bold text-ink-strong">{missing ? "We couldn't find this workout." : "Couldn't load your workout."}</p>
+        <p className="text-h2 text-text">{missing ? "We couldn't find this workout." : "Couldn't load your workout."}</p>
         {missing ? null : (
           <button
             type="button"
             onClick={() => void refetch()}
-            className="h-12 rounded-full bg-accent px-6 text-base font-bold text-ink-strong active:bg-accent-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+            className="h-12 rounded-full bg-accent px-6 text-body text-primary active:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
           >
             Try again
           </button>
         )}
-        <Link href="/dashboard" className="flex min-h-11 items-center text-base font-bold text-accent-text underline underline-offset-4">
+        <Link href="/dashboard" className="flex min-h-11 items-center text-body text-accent underline underline-offset-4">
           Back to Dashboard
         </Link>
       </Centered>
@@ -301,7 +301,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   })();
 
   return (
-    <div className="relative flex h-full flex-col bg-paper">
+    <div className="relative flex h-full flex-col bg-primary">
       <LiveTopBar
         scaling={workout.scaling}
         online={save.online}
@@ -328,8 +328,8 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
             <ScoreBadge totalReps={totalReps} />
           </div>
           <TimeProgress fraction={1 - secondsLeft / cap} phase={phase} />
-          <p className="text-sm text-muted tiny:hidden">
-            <span className="font-bold text-ink">Round {next.round}</span> · {score.rounds} {score.rounds === 1 ? "round" : "rounds"} +{" "}
+          <p className="text-caption text-secondary tiny:hidden">
+            <span className="text-text">Round {next.round}</span> · {score.rounds} {score.rounds === 1 ? "round" : "rounds"} +{" "}
             {score.extraReps} {score.extraReps === 1 ? "rep" : "reps"}
           </p>
         </section>
@@ -351,8 +351,8 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
             finishedOverlay={
               notice?.kind === "round" ? (
                 <div className="text-center">
-                  <p className="text-[64px] font-bold leading-none tracking-[-0.03em]">Round {notice.round}</p>
-                  <p className="mt-2 text-[17px] text-surface/85">
+                  <p className="text-[64px] leading-none tracking-[-0.03em]">Round {notice.round}</p>
+                  <p className="mt-2 text-[17px] text-text/85">
                     {notice.round - 1} {notice.round - 1 === 1 ? "round" : "rounds"} done · {ROUND[0]!.label.toLowerCase()} next
                   </p>
                 </div>
@@ -362,7 +362,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
           {refused ? (
             <p
               role="alert"
-              className="absolute inset-x-3 bottom-3 z-10 rounded-2xl bg-ink-strong px-4 py-3 text-center text-[15px] font-medium text-surface"
+              className="absolute inset-x-3 bottom-3 z-10 rounded-md bg-primary px-4 py-3 text-center text-[15px] text-text"
             >
               {refused.text}
             </p>
@@ -413,10 +413,10 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
       />
 
       {/* Phones turned sideways: ask to rotate back (portrait only for now). */}
-      <div className="absolute inset-0 z-[60] hidden flex-col items-center justify-center gap-3 bg-paper text-center sideways:flex">
+      <div className="absolute inset-0 z-60 hidden flex-col items-center justify-center gap-3 bg-primary text-center sideways:flex">
         <Smartphone size={36} strokeWidth={1.5} className="text-accent" aria-hidden />
-        <p className="text-lg font-bold text-ink-strong">Turn your phone upright</p>
-        <p className="text-[15px] text-muted">CindyTracker works in portrait for now.</p>
+        <p className="text-h2 text-text">Turn your phone upright</p>
+        <p className="text-[15px] text-secondary">CindyScore works in portrait for now.</p>
       </div>
     </div>
   );
@@ -426,15 +426,15 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
 function CameraPaused({ onTurnOn }: { onTurnOn: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <span aria-hidden className="grid size-12 place-items-center rounded-full bg-white/10">
+      <span aria-hidden className="grid size-12 place-items-center rounded-full bg-surface/10">
         <CameraOff size={22} strokeWidth={1.75} />
       </span>
-      <p className="text-xl font-bold">Camera paused</p>
-      <p className="max-w-[260px] text-[15px] text-surface/80">The clock keeps running. Count with +1 until it&apos;s back.</p>
+      <p className="text-h2">Camera paused</p>
+      <p className="max-w-[260px] text-[15px] text-text/80">The clock keeps running. Count with +1 until it&apos;s back.</p>
       <button
         type="button"
         onClick={onTurnOn}
-        className="mt-1 h-12 rounded-full bg-surface px-6 text-base font-bold text-ink-strong active:bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night"
+        className="mt-1 h-12 rounded-full bg-surface px-6 text-body text-text active:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
       >
         Turn on camera
       </button>
@@ -443,5 +443,5 @@ function CameraPaused({ onTurnOn }: { onTurnOn: () => void }) {
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <main className="flex h-full flex-col items-center justify-center gap-4 bg-paper px-6 text-center">{children}</main>;
+  return <main className="flex h-full flex-col items-center justify-center gap-4 bg-primary px-6 text-center">{children}</main>;
 }

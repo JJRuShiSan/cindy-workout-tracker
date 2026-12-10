@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Play } from "lucide-react";
+import { ChevronRight, Play } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -15,9 +15,9 @@ import type { WorkoutDto } from "@/types/api";
 import { Eyebrow, cardClass } from "./tile";
 
 const primaryClass =
-  "mt-[18px] flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent text-[17px] font-bold text-ink-strong active:bg-accent-pressed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night focus-visible:ring-offset-2 focus-visible:ring-offset-night";
+  "mt-[18px] flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent text-[17px]  text-primary active:bg-accent disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary";
 const quietClass =
-  "mt-2 flex h-12 w-full items-center justify-center rounded-full text-[17px] font-medium text-surface ring-[1.5px] ring-inset ring-white/25 active:bg-white/10 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night";
+  "mt-2 flex h-12 w-full items-center justify-center rounded-full text-[17px]  text-text ring-[1.5px] ring-inset ring-secondary/25 active:bg-surface/10 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 
 /**
  * Takes the Start tile's place while a workout is open, in one of three
@@ -58,11 +58,11 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
   if (inSetup) {
     body = (
       <>
-        <Eyebrow className="text-accent-on-night">Not started yet · {level}</Eyebrow>
-        <h2 className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.02em] text-surface">
+        <Eyebrow className="text-accent">Not started yet · {level}</Eyebrow>
+        <h2 className="mt-1.5 text-[22px] leading-tight tracking-[-0.02em] text-text">
           Camera setup not finished
         </h2>
-        <p className="mt-1.5 text-[15px] leading-snug text-night-muted">
+        <p className="mt-1.5 text-[15px] leading-snug text-secondary">
           The clock hasn&apos;t started. Finish setting up your camera to begin.
         </p>
         <Link href="/start" className={primaryClass}>
@@ -74,18 +74,18 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
   } else if (isOver) {
     body = (
       <>
-        <Eyebrow className="text-accent-on-night">Time&apos;s up · {level}</Eyebrow>
-        <h2 className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.02em] text-surface">
+        <Eyebrow className="text-accent">Time&apos;s up · {level}</Eyebrow>
+        <h2 className="mt-1.5 text-[22px] leading-tight tracking-[-0.02em] text-text">
           Your workout ran out of time
         </h2>
-        <p className="mt-1.5 text-[15px] leading-snug text-night-muted">
+        <p className="mt-1.5 text-[15px] leading-snug text-secondary">
           The {capClock} ended while you were away. Your reps are saved.
         </p>
         <p className="mt-3.5 flex items-baseline gap-2.5">
-          <span className="text-[56px] font-bold leading-none tracking-[-0.03em] tabular-nums text-surface">
+          <span className="text-[56px] leading-none tracking-[-0.03em] tabular-nums text-text">
             {formatScore(totalReps)}
           </span>
-          <span className="text-[17px] font-light text-night-muted">scored</span>
+          <span className="text-[17px] text-secondary">scored</span>
         </p>
         <button type="button" onClick={finishAndSee} disabled={isChangingStatus} className={primaryClass}>
           {isChangingStatus ? "Finishing…" : "Finish and see score"}
@@ -97,27 +97,27 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
     const elapsed = startMs === null ? 0 : 1 - secondsLeft / listed.timeCapSeconds;
     body = (
       <>
-        <Eyebrow className="text-accent-on-night">
-          <span aria-hidden className="size-2.5 rounded-full bg-accent-on-night motion-safe:animate-blink" />
+        <Eyebrow className="text-accent">
+          <span aria-hidden className="size-2.5 rounded-full bg-accent motion-safe:animate-blink" />
           Workout in progress · {level}
         </Eyebrow>
         <h2 className="sr-only">Workout in progress</h2>
         <p className="mt-2.5 flex items-baseline gap-2.5">
-          <span role="timer" className="text-[56px] font-bold leading-none tracking-[-0.03em] tabular-nums text-surface">
+          <span role="timer" className="text-[56px] leading-none tracking-[-0.03em] tabular-nums text-text">
             {formatClock(secondsLeft)}
           </span>
-          <span className="text-[17px] font-light text-night-muted">left of {capClock}</span>
+          <span className="text-[17px] text-secondary">left of {capClock}</span>
         </p>
-        <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-white/15">
-          <div className="h-full rounded-full bg-accent-on-night" style={{ width: `${elapsed * 100}%` }} />
+        <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-surface/15">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${elapsed * 100}%` }} />
         </div>
-        <p className="mt-3 flex flex-wrap gap-x-4 text-[15px] text-night-muted">
+        <p className="mt-3 flex flex-wrap gap-x-4 text-[15px] text-secondary">
           <span>
-            So far <b className="font-bold tabular-nums text-surface">{formatScore(totalReps)}</b>
+            So far <b className="tabular-nums text-text">{formatScore(totalReps)}</b>
           </span>
           {listed.startedAt ? (
             <span>
-              Started <b className="font-bold text-surface">{formatTime(listed.startedAt)}</b>
+              Started <b className="text-text">{formatTime(listed.startedAt)}</b>
             </span>
           ) : null}
         </p>
@@ -130,13 +130,13 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
   }
 
   return (
-    <section className={cardClass("col-span-2 border-2 border-night bg-night")}>
+    <section className={cardClass("col-span-2 border-2 border-primary bg-primary")}>
       {body}
       <button type="button" onClick={() => setConfirming(true)} disabled={isChangingStatus} className={quietClass}>
         {inSetup ? "Discard this workout" : "Abandon workout"}
       </button>
       {statusError ? (
-        <p role="alert" className={cn("mt-3 text-[15px] font-medium text-danger-on-night")}>
+        <p role="alert" className={cn("mt-3 text-[15px]  text-accent")}>
           That didn&apos;t work. Check your connection and try again.
         </p>
       ) : null}

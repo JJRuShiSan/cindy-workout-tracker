@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, CameraOff, RefreshCw, SwitchCamera } from "lucide-react";
+import { Camera, CameraOff, RefreshCw, SwitchCamera } from "@/components/icons";
 import type { ReactNode, RefObject } from "react";
 import type { CameraState, FacingMode } from "@/hooks/use-camera";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,7 @@ export function CameraView({
     <section
       aria-label="Camera"
       className={cn(
-        "relative min-h-[160px] flex-1 overflow-hidden rounded-3xl bg-camera ring-0 ring-success transition-[box-shadow] duration-300",
+        "relative min-h-[160px] flex-1 overflow-hidden rounded-md bg-primary ring-0 ring-accent transition-shadow duration-300",
         (repFlash || framed) && "ring-4",
       )}
     >
@@ -91,7 +91,7 @@ export function CameraView({
       {live ? overlay : null}
 
       {/* Status pill */}
-      <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-surface">
+      <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-scrim px-3 py-1.5 text-caption text-text">
         <span className={cn("h-2 w-2 rounded-full", live ? "bg-accent" : "bg-surface/50")} aria-hidden />
         {live ? "Camera on" : "Camera off"}
       </div>
@@ -101,7 +101,7 @@ export function CameraView({
           type="button"
           onClick={onSwitch}
           aria-label="Switch camera"
-          className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-surface active:bg-black/80"
+          className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-scrim text-text active:bg-scrim"
         >
           <SwitchCamera size={20} aria-hidden />
         </button>
@@ -109,8 +109,8 @@ export function CameraView({
 
       {/* Before the start: a faint full-body guide (a framing hint, not detection). */}
       {live && guide ? (
-        <div className="pointer-events-none absolute inset-x-[22%] bottom-14 top-14 flex items-end justify-center rounded-[40%_40%_24px_24px] border-2 border-dashed border-surface/50">
-          <span className="mb-3 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-surface">
+        <div className="pointer-events-none absolute inset-x-[22%] bottom-14 top-14 flex items-end justify-center rounded-[40%_40%_24px_24px] border-2 border-dashed border-secondary/50">
+          <span className="mb-3 rounded-full bg-scrim px-3 py-1 text-caption text-text">
             Fit your whole body here
           </span>
         </div>
@@ -120,10 +120,10 @@ export function CameraView({
         <p
           aria-live="polite"
           className={cn(
-            "absolute inset-x-3 bottom-3 rounded-2xl px-3 py-2 text-center text-[15px] font-medium transition-colors",
-            status.tone === "bad" && "bg-danger text-surface",
-            status.tone === "good" && "bg-success text-surface",
-            status.tone === "neutral" && "bg-black/60 text-surface",
+            "absolute inset-x-3 bottom-3 rounded-md px-3 py-2 text-center text-[15px]  transition-colors",
+            status.tone === "bad" && "bg-accent text-primary",
+            status.tone === "good" && "bg-accent text-primary",
+            status.tone === "neutral" && "bg-scrim text-text",
           )}
         >
           {status.text}
@@ -132,7 +132,7 @@ export function CameraView({
 
       {/* Idle / requesting / error states */}
       {!live ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-surface">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-text">
           {state === "idle" && idleContent ? (
             idleContent
           ) : state === "idle" ? (
@@ -141,29 +141,29 @@ export function CameraView({
               <button
                 type="button"
                 onClick={onStart}
-                className="h-12 rounded-full bg-surface px-6 text-base font-bold text-ink-strong active:bg-sunken"
+                className="h-12 rounded-full bg-surface px-6 text-body text-text active:bg-surface"
               >
                 Turn on camera
               </button>
-              <p className="text-[15px] font-normal text-surface/80">Video stays on this phone</p>
+              <p className="text-[15px] text-text/80">Video stays on this phone</p>
             </>
           ) : state === "requesting" ? (
             <>
               <Camera size={32} strokeWidth={1.5} aria-hidden />
-              <p className="text-[15px] font-medium">Waiting for permission…</p>
+              <p className="text-[15px]">Waiting for permission…</p>
             </>
           ) : message ? (
             <>
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-danger-tint text-danger">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-tint text-accent">
                 <CameraOff size={24} aria-hidden />
               </span>
-              <p className="text-lg font-bold">{message.title}</p>
-              <p className="max-w-[280px] text-[15px] text-surface/80">{message.body}</p>
+              <p className="text-h2">{message.title}</p>
+              <p className="max-w-[280px] text-[15px] text-text/80">{message.body}</p>
               {state !== "unavailable" && state !== "insecure" ? (
                 <button
                   type="button"
                   onClick={onStart}
-                  className="mt-1 flex h-11 items-center gap-2 rounded-full bg-surface px-5 text-[15px] font-bold text-ink-strong active:bg-sunken"
+                  className="mt-1 flex h-11 items-center gap-2 rounded-full bg-surface px-5 text-[15px] text-text active:bg-surface"
                 >
                   <RefreshCw size={16} aria-hidden /> Try again
                 </button>
@@ -174,7 +174,7 @@ export function CameraView({
       ) : null}
 
       {finishedOverlay ? (
-        <div className={cn("absolute inset-0 flex flex-col items-center justify-center text-surface", live ? "bg-black/60" : "bg-camera")}>
+        <div className={cn("absolute inset-0 flex flex-col items-center justify-center text-text", live ? "bg-scrim" : "bg-primary")}>
           {finishedOverlay}
         </div>
       ) : null}

@@ -1,10 +1,10 @@
-import { MailCheck } from "lucide-react";
+import { MailCheck } from "@/components/icons";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/button";
 import { PillHeading } from "@/components/pill-heading";
 import { signupConfirmParamsSchema } from "@/validators/auth.validator";
 
-export const metadata: Metadata = { title: "Check your email · CindyTracker" };
+export const metadata: Metadata = { title: "Check your email · CindyScore" };
 
 export default async function SignupConfirmPage({
   searchParams,
@@ -14,21 +14,21 @@ export default async function SignupConfirmPage({
   // Set by the sign-up action. Validated, and rendered as text only.
   const parsed = signupConfirmParamsSchema.safeParse(await searchParams);
   const email = parsed.success ? parsed.data.email : undefined;
-  const inThisBrowser = <strong className="font-bold text-surface">in this browser</strong>;
+  const inThisBrowser = <strong className="text-text">in this browser</strong>;
 
   return (
     <>
       <div className="px-6">
-        <div className="mb-6 grid size-16 place-items-center rounded-[20px] bg-white/10 text-accent-on-night short:hidden">
+        <div className="mb-6 grid size-16 place-items-center rounded-[20px] bg-surface/10 text-accent short:hidden">
           <MailCheck size={30} strokeWidth={1.75} aria-hidden />
         </div>
       </div>
       <PillHeading as="h1">Check your email</PillHeading>
       <div className="px-6">
-        <p className="mt-5 text-[17px] font-light leading-relaxed text-night-muted">
+        <p className="mt-5 text-[17px] leading-relaxed text-secondary">
           {email ? (
             <>
-              We sent a link to <strong className="break-all font-bold text-surface">{email}</strong>. Open it{" "}
+              We sent a link to <strong className="break-all text-text">{email}</strong>. Open it{" "}
               {inThisBrowser} to finish creating your account.
             </>
           ) : (
@@ -37,7 +37,7 @@ export default async function SignupConfirmPage({
             </>
           )}
         </p>
-        <p className="mt-4 text-[15px] font-light text-night-muted">Can&apos;t find it? Check spam.</p>
+        <p className="mt-4 text-[15px] text-secondary">Can&apos;t find it? Check spam.</p>
         <ButtonLink href="/login" variant="secondary" on="night" className="mt-8">
           Back to sign in
         </ButtonLink>

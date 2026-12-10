@@ -4,7 +4,7 @@ import { PillHeading } from "@/components/pill-heading";
 import { safeNextPath } from "@/lib/auth-routes";
 import { loginPageParamsSchema } from "@/validators/auth.validator";
 
-export const metadata: Metadata = { title: "Sign in · CindyTracker" };
+export const metadata: Metadata = { title: "Sign in · CindyScore" };
 
 const NOTICES = new Map<string, string>(Object.entries({
   link_expired: "That confirmation link has expired. Sign in, or sign up again to get a new one.",
@@ -23,7 +23,7 @@ export default async function LoginPage({
     <>
       <PillHeading as="h1">Sign in</PillHeading>
       <div className="px-6">
-        <p className="mb-7 mt-4 text-[17px] font-light text-night-muted">Welcome back. Ready for another Cindy?</p>
+        <p className="mb-7 mt-4 text-[17px] text-secondary">Welcome back. Ready for another Cindy?</p>
         <LoginForm next={next ? safeNextPath(next) : undefined} notice={error ? NOTICES.get(error) : undefined} />
       </div>
     </>

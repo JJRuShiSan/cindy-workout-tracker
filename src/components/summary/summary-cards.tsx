@@ -1,14 +1,14 @@
-import { NotebookPen } from "lucide-react";
+import { NotebookPen } from "@/components/icons";
 import type { ReactNode } from "react";
 import { ROUND, ROUND_REPS, type Movement } from "@/lib/cindy";
 import { cn, formatClock } from "@/lib/utils";
 import { fastestAndSlowest, type WorkoutSummary } from "@/lib/workout-summary";
 import { cardClass, Eyebrow } from "@/components/dashboard/tile";
 
-const card = (className?: string) => cardClass(cn("border border-line bg-surface", className));
+const card = (className?: string) => cardClass(cn("border border-surface bg-surface", className));
 
 /** Movement colours in the total-reps bar, in round order. */
-const MOVEMENT_SWATCH: Record<Movement, string> = { pull_up: "bg-night", push_up: "bg-accent", squat: "bg-accent-soft" };
+const MOVEMENT_SWATCH: Record<Movement, string> = { pull_up: "bg-primary", push_up: "bg-accent", squat: "bg-secondary" };
 
 /** Total reps, and one bar split by movement with the numbers written under it. */
 export function TotalRepsCard({ totalReps, summary }: { totalReps: number; summary: WorkoutSummary }) {
@@ -17,7 +17,7 @@ export function TotalRepsCard({ totalReps, summary }: { totalReps: number; summa
       <Eyebrow>
         <span id="total-title">Total reps</span>
       </Eyebrow>
-      <p className="mt-2.5 text-[40px] font-bold leading-none tracking-[-0.03em] tabular-nums text-ink-strong">{totalReps}</p>
+      <p className="mt-2.5 text-[40px] leading-none tracking-[-0.03em] tabular-nums text-text">{totalReps}</p>
       {totalReps > 0 ? (
         <div aria-hidden className="mt-4 flex h-3.5 gap-[3px] overflow-hidden rounded-full">
           {ROUND.map((step) =>
@@ -50,10 +50,10 @@ export function TimeCard({ summary, abandoned, timeCapSeconds }: { summary: Work
   return (
     <section className={card()}>
       <Eyebrow>Time</Eyebrow>
-      <p className="mt-2.5 text-[30px] font-bold leading-none tracking-[-0.03em] tabular-nums text-ink-strong">
+      <p className="mt-2.5 text-[30px] leading-none tracking-[-0.03em] tabular-nums text-text">
         {durationSeconds === null ? "–" : formatClock(durationSeconds)}
       </p>
-      <p className="mt-1.5 text-[13px] text-muted">{note}</p>
+      <p className="mt-1.5 text-[13px] text-secondary">{note}</p>
     </section>
   );
 }
@@ -64,10 +64,10 @@ export function PerRoundCard({ splits }: { splits: readonly number[] }) {
   return (
     <section className={card()}>
       <Eyebrow>Per round</Eyebrow>
-      <p className="mt-2.5 text-[30px] font-bold leading-none tracking-[-0.03em] tabular-nums text-ink-strong">
+      <p className="mt-2.5 text-[30px] leading-none tracking-[-0.03em] tabular-nums text-text">
         {average === null ? "–" : formatClock(average)}
       </p>
-      <p className="mt-1.5 text-[13px] text-muted">
+      <p className="mt-1.5 text-[13px] text-secondary">
         {splits.length === 0 ? "No full round yet" : `Over ${splits.length} ${splits.length === 1 ? "round" : "rounds"}`}
       </p>
     </section>
@@ -104,17 +104,17 @@ export function RoundTimesCard({ summary }: { summary: WorkoutSummary }) {
               <div
                 className={cn(
                   "w-full rounded-t-[5px] rounded-b-[2px]",
-                  bar.partial ? "bar-partial" : fastest ? "bg-success" : slowest ? "bg-accent" : "bg-bar",
+                  bar.partial ? "bar-partial" : fastest ? "bg-accent" : slowest ? "bg-accent" : "bg-secondary",
                 )}
                 style={{ height: `${height}%` }}
               />
               {flag ? (
                 <span
                   className={cn(
-                    "absolute whitespace-nowrap text-xs font-bold tabular-nums",
+                    "absolute whitespace-nowrap text-caption  tabular-nums",
                     // Keep the labels of the edge bars inside the card.
                     i === 0 && bars.length > 1 ? "left-0" : i === bars.length - 1 && bars.length > 1 ? "right-0" : "left-1/2 -translate-x-1/2",
-                    fastest ? "text-success-text" : "text-accent-text",
+                    fastest ? "text-accent" : "text-accent",
                   )}
                   style={{ bottom: `calc(${height}% + 4px)` }}
                 >
@@ -127,7 +127,7 @@ export function RoundTimesCard({ summary }: { summary: WorkoutSummary }) {
       </div>
       <div aria-hidden className="mt-1.5 flex gap-1">
         {bars.map((_, i) => (
-          <span key={i} className="flex-1 text-center text-[11px] tabular-nums text-muted">
+          <span key={i} className="flex-1 text-center text-[11px] tabular-nums text-secondary">
             {showAxis(i) ? i + 1 : ""}
           </span>
         ))}
@@ -146,21 +146,21 @@ export function RoundTimesCard({ summary }: { summary: WorkoutSummary }) {
         ) : null}
       </ul>
 
-      <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3.5 text-sm text-muted">
+      <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-surface pt-3.5 text-caption text-secondary">
         {marks ? (
           <>
-            <Key swatch="bg-success">
-              Fastest <b className="font-bold tabular-nums text-ink-strong">Round {marks.fastest + 1} · {formatClock(splits[marks.fastest]!)}</b>
+            <Key swatch="bg-accent">
+              Fastest <b className="tabular-nums text-text">Round {marks.fastest + 1} · {formatClock(splits[marks.fastest]!)}</b>
             </Key>
             <Key swatch="bg-accent">
-              Slowest <b className="font-bold tabular-nums text-ink-strong">Round {marks.slowest + 1} · {formatClock(splits[marks.slowest]!)}</b>
+              Slowest <b className="tabular-nums text-text">Round {marks.slowest + 1} · {formatClock(splits[marks.slowest]!)}</b>
             </Key>
           </>
         ) : null}
         {partial ? (
           <Key swatch="bar-partial">
             Round {partial.round}{" "}
-            <b className="font-bold tabular-nums text-ink-strong">
+            <b className="tabular-nums text-text">
               {partial.reps} of {ROUND_REPS} reps
             </b>
           </Key>
@@ -180,14 +180,14 @@ export function CountedCard({ summary }: { summary: WorkoutSummary }) {
       </Eyebrow>
       {camera + manual > 0 ? (
         <div aria-hidden className="mt-3.5 flex h-3.5 gap-[3px] overflow-hidden rounded-full">
-          {camera > 0 ? <i className="block h-full bg-night" style={{ flex: camera }} /> : null}
+          {camera > 0 ? <i className="block h-full bg-primary" style={{ flex: camera }} /> : null}
           {manual > 0 ? <i className="block h-full min-w-2 bg-accent" style={{ flex: manual }} /> : null}
         </div>
       ) : null}
       <dl className="mt-3.5 grid grid-cols-3 gap-2">
-        <Legend swatch="bg-night" label="By camera" value={camera} />
+        <Legend swatch="bg-primary" label="By camera" value={camera} />
         <Legend swatch="bg-accent" label="By hand" value={manual} />
-        <Legend swatch="bg-danger-tint ring-[1.5px] ring-inset ring-danger" label="Removed" value={summary.removed} />
+        <Legend swatch="bg-accent-tint ring-[1.5px] ring-inset ring-accent" label="Removed" value={summary.removed} />
       </dl>
       {/*
         Later: checking reps one by one. A "6 reps to check · Show" button went
@@ -203,12 +203,12 @@ export function CountedCard({ summary }: { summary: WorkoutSummary }) {
 export function NoteCard({ note }: { note: string }) {
   return (
     <section aria-label="Your note" className={card("col-span-2 flex-row items-start gap-3")}>
-      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-sunken text-accent-text">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-md bg-surface text-accent">
         <NotebookPen size={20} strokeWidth={2.2} />
       </span>
       <div className="min-w-0">
-        <Eyebrow className="text-muted">Your note</Eyebrow>
-        <p className="mt-1 break-words text-base leading-snug text-ink">{note}</p>
+        <Eyebrow className="text-secondary">Your note</Eyebrow>
+        <p className="mt-1 wrap-break-word text-body leading-snug text-text">{note}</p>
       </div>
     </section>
   );
@@ -217,11 +217,11 @@ export function NoteCard({ note }: { note: string }) {
 function Legend({ swatch, label, value }: { swatch: string; label: string; value: number }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="flex items-center gap-1.5 text-[13px] text-muted">
+      <dt className="flex items-center gap-1.5 text-[13px] text-secondary">
         <i aria-hidden className={cn("block size-2.5 shrink-0 rounded-[3px]", swatch)} />
         {label}
       </dt>
-      <dd className="text-xl font-bold tabular-nums text-ink-strong">{value}</dd>
+      <dd className="text-h2 tabular-nums text-text">{value}</dd>
     </div>
   );
 }

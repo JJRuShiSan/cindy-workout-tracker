@@ -49,19 +49,19 @@ export function TimeUpOverlay({
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="time-up-title"
-      className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-night px-6 pb-[max(env(safe-area-inset-bottom),24px)] text-center text-surface"
+      className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-primary px-6 pb-[max(env(safe-area-inset-bottom),24px)] text-center text-text"
     >
-      <p id="time-up-title" className="text-[128px] font-bold leading-none tracking-[-0.05em] short:text-[104px]">
+      <p id="time-up-title" className="text-[128px] leading-none tracking-tighter short:text-[104px]">
         {title}
       </p>
-      <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.1em] text-night-muted">Final score</p>
-      <p className="text-[84px] font-bold leading-none tracking-[-0.03em] tabular-nums short:text-[72px]">{formatScore(totalReps)}</p>
-      <p className="text-[17px] text-night-muted">
+      <p className="mt-4 text-[13px] uppercase tracking-widest text-secondary">Final score</p>
+      <p className="text-[84px] leading-none tracking-[-0.03em] tabular-nums short:text-[72px]">{formatScore(totalReps)}</p>
+      <p className="text-[17px] text-secondary">
         {rounds} {rounds === 1 ? "round" : "rounds"} + {extraReps} {extraReps === 1 ? "rep" : "reps"}
       </p>
 
       <div className="mt-8 w-full max-w-[340px] space-y-3">
-        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-white/15">
+        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface/15">
           {saved ? (
             <div
               className="h-full origin-left rounded-full bg-accent motion-reduce:hidden"
@@ -69,7 +69,7 @@ export function TimeUpOverlay({
             />
           ) : null}
         </div>
-        <p role="status" className="text-[15px] text-night-muted">
+        <p role="status" className="text-[15px] text-secondary">
           {failed
             ? "Couldn't save the end of your workout."
             : saved
@@ -80,7 +80,7 @@ export function TimeUpOverlay({
           <button
             type="button"
             onClick={onRetry}
-            className="flex h-14 w-full items-center justify-center rounded-full text-base font-bold text-surface ring-[1.5px] ring-inset ring-white/40 active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night"
+            className="flex h-14 w-full items-center justify-center rounded-full text-body text-text ring-[1.5px] ring-inset ring-secondary/40 active:bg-surface/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
           >
             Try again
           </button>
@@ -89,7 +89,7 @@ export function TimeUpOverlay({
           ref={buttonRef}
           type="button"
           onClick={onContinue}
-          className="flex h-16 w-full items-center justify-center rounded-full bg-accent text-lg font-bold text-ink-strong active:bg-accent-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night focus-visible:ring-offset-2 focus-visible:ring-offset-night"
+          className="flex h-16 w-full items-center justify-center rounded-full bg-accent text-h2 text-primary active:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
         >
           See your score now
         </button>

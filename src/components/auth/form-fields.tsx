@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "@/components/icons";
 import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { useFormStatus } from "react-dom";
 import { buttonClass } from "@/components/button";
@@ -33,11 +33,11 @@ export function TextField({ label, note, hint, error, trailing, ...input }: Fiel
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[15px] font-medium text-surface">
+        <label htmlFor={id} className="text-[15px] text-text">
           {label}
         </label>
         {note && (
-          <span id={noteId} className="text-[14px] font-light text-night-muted">
+          <span id={noteId} className="text-[14px] text-secondary">
             {note}
           </span>
         )}
@@ -48,9 +48,9 @@ export function TextField({ label, note, hint, error, trailing, ...input }: Fiel
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "h-14 w-full rounded-2xl bg-surface px-4 text-[17px] text-ink-strong outline-none transition motion-reduce:transition-none",
-            "placeholder:font-light placeholder:text-muted",
-            error ? "ring-2 ring-danger-on-night" : undefined,
+            "h-14 w-full rounded-md bg-surface px-4 text-[17px] text-text outline-hidden transition motion-reduce:transition-none",
+            " placeholder:text-secondary",
+            error ? "ring-2 ring-accent" : undefined,
             "focus-visible:ring-2 focus-visible:ring-accent",
             trailing ? "pr-14" : undefined,
           )}
@@ -59,12 +59,12 @@ export function TextField({ label, note, hint, error, trailing, ...input }: Fiel
         {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
       </div>
       {error ? (
-        <p id={errorId} className="text-[14px] font-medium text-danger-on-night">
+        <p id={errorId} className="text-[14px] text-accent">
           {error}
         </p>
       ) : (
         hint && (
-          <p id={hintId} className="text-[14px] font-light text-night-muted">
+          <p id={hintId} className="text-[14px] text-secondary">
             {hint}
           </p>
         )
@@ -86,7 +86,7 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
           onClick={() => setVisible((v) => !v)}
           aria-label={`Show ${props.label.toLowerCase()}`}
           aria-pressed={visible}
-          className="grid size-12 place-items-center rounded-xl text-muted active:bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="grid size-12 place-items-center rounded-md text-secondary active:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
         >
           {visible ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
         </button>
@@ -123,8 +123,8 @@ export function FormMessage({ children, tone = "bad" }: { children?: ReactNode; 
     <p
       role="alert"
       className={cn(
-        "rounded-2xl px-4 py-3 text-[15px]",
-        tone === "bad" ? "bg-danger-tint text-danger" : "bg-sunken text-ink",
+        "rounded-md px-4 py-3 text-[15px]",
+        tone === "bad" ? "bg-accent-tint text-accent" : "bg-surface text-text",
       )}
     >
       {children}

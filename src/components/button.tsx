@@ -13,13 +13,13 @@ export type ButtonBackdrop = "paper" | "night";
  */
 export function buttonClass(variant: ButtonVariant, on: ButtonBackdrop, className?: string): string {
   return cn(
-    "flex h-16 w-full items-center justify-center gap-2 rounded-full px-6 text-lg font-bold tracking-[-0.01em]",
+    "flex h-16 w-full items-center justify-center gap-2 rounded-full px-6 text-h2  tracking-[-0.01em]",
     "transition active:scale-[.98] disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
-    on === "night" ? "focus-visible:ring-offset-night" : "focus-visible:ring-offset-paper",
-    variant === "primary" && "bg-accent text-ink-strong active:bg-accent-pressed",
+    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+    on === "night" ? "focus-visible:ring-offset-primary" : "focus-visible:ring-offset-primary",
+    variant === "primary" && "bg-accent text-primary active:bg-accent",
     variant === "secondary" && "border-2 border-accent",
-    variant === "secondary" && (on === "night" ? "text-surface active:bg-white/10" : "text-ink-strong active:bg-sunken"),
+    variant === "secondary" && (on === "night" ? "text-text active:bg-surface/10" : "text-text active:bg-surface"),
     className,
   );
 }
@@ -37,9 +37,9 @@ export function ButtonLink({ variant, on, className, ...props }: ButtonLinkProps
  */
 export function textLinkClass(on: ButtonBackdrop, className?: string): string {
   return cn(
-    "inline-flex min-h-11 items-center rounded-md px-1 font-medium underline decoration-2 underline-offset-4 active:opacity-70",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-    on === "night" ? "text-accent-on-night" : "text-accent-text",
+    "inline-flex min-h-11 items-center rounded-md px-1  underline decoration-2 underline-offset-4 active:opacity-70",
+    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
+    on === "night" ? "text-accent" : "text-accent",
     className,
   );
 }

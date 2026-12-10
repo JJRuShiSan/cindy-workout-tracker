@@ -6,8 +6,8 @@ import type { PersonalRecordDto, TrendPointDto, WorkoutScaling } from "@/types/a
 
 const LEVELS: WorkoutScaling[] = ["rx", "scaled"];
 /** Line colours: Standard dark with round dots, Modified copper with square dots (shape, not only colour). */
-const STROKE: Record<WorkoutScaling, string> = { rx: "stroke-night", scaled: "stroke-accent" };
-const FILL: Record<WorkoutScaling, string> = { rx: "fill-night", scaled: "fill-accent" };
+const STROKE: Record<WorkoutScaling, string> = { rx: "stroke-primary", scaled: "stroke-accent" };
+const FILL: Record<WorkoutScaling, string> = { rx: "fill-primary", scaled: "fill-accent" };
 
 // Drawing area, in SVG units; the SVG scales to the card's width.
 const VW = 318;
@@ -43,20 +43,20 @@ export function ProgressChart({
   const latest = points.at(-1);
 
   return (
-    <section aria-labelledby="progress-title" className={cardClass("border border-line bg-surface")}>
+    <section aria-labelledby="progress-title" className={cardClass("border border-surface bg-surface")}>
       <Eyebrow aside={trend.length < completedCount ? `Latest ${points.length}` : `${points.length} completed`}>
         <span id="progress-title">Your progress</span>
       </Eyebrow>
 
       {points.length === 0 ? (
-        <p className="mt-3 text-[15px] text-muted">
+        <p className="mt-3 text-[15px] text-secondary">
           No finished {levels.length === 1 ? `${LEVEL_LABEL[levels[0]!]} ` : ""}workouts yet. Your scores will show here.
         </p>
       ) : (
         <>
           <p className="mt-3 flex flex-wrap gap-x-[18px] gap-y-1.5">
             {shownLevels.map((level) => (
-              <span key={level} className="flex items-center gap-2 text-sm text-muted">
+              <span key={level} className="flex items-center gap-2 text-caption text-secondary">
                 <svg aria-hidden width="18" height="10" viewBox="0 0 18 10">
                   <line x1="0" x2="18" y1="5" y2="5" strokeWidth="2" className={STROKE[level]} />
                   {level === "rx" ? (
@@ -69,7 +69,7 @@ export function ProgressChart({
                 {prs[level] ? (
                   <>
                     {" "}
-                    · best <b className="font-bold tabular-nums text-ink-strong">{formatScore(prs[level].totalReps)}</b>
+                    · best <b className="tabular-nums text-text">{formatScore(prs[level].totalReps)}</b>
                   </>
                 ) : null}
               </span>
@@ -79,9 +79,9 @@ export function ProgressChart({
           <Plot points={points} levels={shownLevels} prs={prs} />
 
           {latest ? (
-            <p className="mt-1.5 rounded-[14px] bg-sunken px-3 py-2 text-sm text-muted">
-              Latest: <b className="font-bold text-ink-strong">{formatDay(latest.startedAt, now)}</b> · {LEVEL_LABEL[latest.scaling]} ·{" "}
-              <b className="font-bold tabular-nums text-ink-strong">{formatScore(latest.totalReps)}</b>
+            <p className="mt-1.5 rounded-[14px] bg-surface px-3 py-2 text-caption text-secondary">
+              Latest: <b className="text-text">{formatDay(latest.startedAt, now)}</b> · {LEVEL_LABEL[latest.scaling]} ·{" "}
+              <b className="tabular-nums text-text">{formatScore(latest.totalReps)}</b>
             </p>
           ) : null}
 
@@ -107,8 +107,8 @@ export function ProgressChart({
         </>
       )}
 
-      <p className="mt-3 border-t border-line pt-3 text-[13px] leading-normal text-muted">
-        <span className="font-bold text-success-text">▲</span> / ▼ on a workout: how many reps more or fewer than your last one at the same
+      <p className="mt-3 border-t border-surface pt-3 text-[13px] leading-normal text-secondary">
+        <span className="text-accent">▲</span> / ▼ on a workout: how many reps more or fewer than your last one at the same
         level.
       </p>
     </section>
@@ -160,19 +160,19 @@ function Plot({
 
   return (
     <svg aria-hidden viewBox={`0 0 ${VW} ${VH}`} className="mt-1.5 block h-auto w-full overflow-visible">
-      <text x="0" y="10" className="fill-muted text-[11px]">
+      <text x="0" y="10" className="fill-secondary text-[11px]">
         Rounds
       </text>
       {gridLines.map((v) => (
         <g key={v}>
-          <line x1="26" x2={VW} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth="1" />
-          <text x="18" y={y(v) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+          <line x1="26" x2={VW} y1={y(v)} y2={y(v)} className="stroke-surface" strokeWidth="1" />
+          <text x="18" y={y(v) + 4} textAnchor="end" className="fill-secondary text-[11px] tabular-nums">
             {v / ROUND_REPS}
           </text>
         </g>
       ))}
       {monthLabels.map((m) => (
-        <text key={m.key} x={m.x} y={VH - 4} textAnchor="middle" className="fill-muted text-xs font-medium">
+        <text key={m.key} x={m.x} y={VH - 4} textAnchor="middle" className="fill-secondary text-caption">
           {m.label}
         </text>
       ))}
@@ -209,7 +209,7 @@ function Plot({
                       x={cx}
                       y={cy - 12}
                       textAnchor={cx > VW - 40 ? "end" : cx < LEFT + 30 ? "start" : "middle"}
-                      className="fill-ink-strong text-xs font-bold tabular-nums"
+                      className="fill-text text-caption tabular-nums"
                     >
                       Best {formatScore(p.totalReps)}
                     </text>

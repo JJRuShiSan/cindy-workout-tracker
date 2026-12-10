@@ -36,22 +36,22 @@ export function ConfirmSheet({
 }: ConfirmSheetProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Overlay className="absolute inset-0 z-40 bg-ink/40" />
+      <Dialog.Overlay className="absolute inset-0 z-40 bg-scrim" />
       <Dialog.Content
         onCloseAutoFocus={(event) => {
           if (!returnFocusRef) return;
           event.preventDefault();
           returnFocusRef.current?.focus();
         }}
-        className="absolute inset-x-0 bottom-0 z-50 space-y-4 rounded-t-[28px] bg-surface px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-6 focus:outline-none">
-        <Dialog.Title className="text-xl font-bold text-ink-strong">{title}</Dialog.Title>
-        <Dialog.Description className="text-[15px] text-muted">{description}</Dialog.Description>
+        className="absolute inset-x-0 bottom-0 z-50 space-y-4 rounded-t-[28px] bg-surface px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-6 focus:outline-hidden">
+        <Dialog.Title className="text-h2 text-text">{title}</Dialog.Title>
+        <Dialog.Description className="text-[15px] text-secondary">{description}</Dialog.Description>
         <div className="grid grid-cols-2 gap-3 pt-1">
           <Dialog.Close asChild>
             <button
               type="button"
               disabled={busy}
-              className="h-14 rounded-2xl bg-sunken text-base font-bold text-ink active:bg-line disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="h-14 rounded-md bg-surface text-body text-text active:bg-surface disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               {cancelLabel}
             </button>
@@ -61,10 +61,10 @@ export function ConfirmSheet({
             onClick={onConfirm}
             disabled={busy}
             className={cn(
-              "h-14 rounded-2xl text-base font-bold active:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+              "h-14 rounded-md text-body  active:opacity-90 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
               tone === "danger"
-                ? "bg-danger text-surface focus-visible:ring-danger"
-                : "bg-accent text-ink-strong focus-visible:ring-accent",
+                ? "bg-accent text-primary focus-visible:ring-accent"
+                : "bg-accent text-primary focus-visible:ring-accent",
             )}
           >
             {confirmLabel}

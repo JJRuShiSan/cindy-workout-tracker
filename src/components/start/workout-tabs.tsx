@@ -24,7 +24,7 @@ export function WorkoutTabs({
   locked: boolean;
 }) {
   return (
-    <div role="tablist" aria-label="Workout" className="flex h-11 min-w-0 items-center rounded-full bg-white/10">
+    <div role="tablist" aria-label="Workout" className="flex h-11 min-w-0 items-center rounded-full bg-surface/10">
       {START_MODES.map(([value, label]) => {
         const selected = mode === value;
         return (
@@ -37,8 +37,8 @@ export function WorkoutTabs({
             onClick={() => onChange(value)}
             className={cn(
               "h-11 shrink-0 whitespace-nowrap rounded-full px-1.5 text-[13px] min-[380px]:px-2 tracking-[-0.01em] transition-colors disabled:opacity-40",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night",
-              selected ? "bg-surface font-bold text-ink-strong" : "font-medium text-night-muted active:bg-white/10",
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
+              selected ? "bg-surface  text-text" : " text-secondary active:bg-surface/10",
             )}
           >
             {label}

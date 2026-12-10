@@ -1,4 +1,4 @@
-import { Trophy } from "lucide-react";
+import { Trophy } from "@/components/icons";
 import Link from "next/link";
 import { formatScore, toScore } from "@/lib/cindy";
 import { compareToBest } from "@/lib/dashboard";
@@ -48,26 +48,26 @@ export function LastWorkoutTile({ last, best, now }: LastWorkoutTileProps) {
         />
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-[44px] font-bold leading-none tracking-[-0.03em] tabular-nums text-ink-strong">
+            <span className="text-[44px] leading-none tracking-[-0.03em] tabular-nums text-text">
               {formatScore(last.totalReps)}
             </span>
             <LevelTag>{level}</LevelTag>
           </span>
-          <span className="mt-1 block text-[13px] text-muted">
+          <span className="mt-1 block text-[13px] text-secondary">
             {rounds} rounds · {extraReps} reps
           </span>
           {comparison.kind === "new_best" ? (
-            <span className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-success-tint px-2.5 text-[13px] font-bold text-success-text">
+            <span className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-tint px-2.5 text-[13px] text-accent">
               <Trophy size={15} strokeWidth={2.25} aria-hidden />
               New best score
             </span>
           ) : comparison.kind === "equal" ? (
-            <span className="mt-2 block text-[15px] leading-snug text-muted">
-              <b className="font-bold text-ink">Matched</b> your best {level} score
+            <span className="mt-2 block text-[15px] leading-snug text-secondary">
+              <b className="text-text">Matched</b> your best {level} score
             </span>
           ) : (
-            <span className="mt-2 block text-[15px] leading-snug text-muted">
-              <b className="font-bold text-ink">{comparison.repsShort} reps</b> short of your best {level} score,{" "}
+            <span className="mt-2 block text-[15px] leading-snug text-secondary">
+              <b className="text-text">{comparison.repsShort} reps</b> short of your best {level} score,{" "}
               {formatScore(best?.totalReps ?? 0)}
             </span>
           )}
@@ -97,7 +97,7 @@ function ScoreRing({
   return (
     <span aria-hidden className="relative size-28 shrink-0">
       <svg width="112" height="112" viewBox="0 0 112 112" className="-rotate-90">
-        <circle cx="56" cy="56" r={RADIUS} fill="none" strokeWidth="12" className="stroke-sunken" />
+        <circle cx="56" cy="56" r={RADIUS} fill="none" strokeWidth="12" className="stroke-surface" />
         <circle
           cx="56"
           cy="56"
@@ -107,20 +107,20 @@ function ScoreRing({
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
           strokeDashoffset={CIRCUMFERENCE * (1 - filled / 100)}
-          className={tone === "best" ? "stroke-success" : "stroke-accent"}
+          className="stroke-accent"
         />
       </svg>
       <span className="absolute inset-0 grid place-content-center text-center">
         <span
           className={
             tone === "best"
-              ? "text-[26px] font-bold leading-none tracking-[-0.03em] text-success"
-              : "text-[28px] font-bold leading-none tracking-[-0.03em] tabular-nums text-ink-strong"
+              ? "text-[26px]  leading-none tracking-[-0.03em] text-accent"
+              : "text-[28px]  leading-none tracking-[-0.03em] tabular-nums text-text"
           }
         >
           {value}
         </span>
-        <span className="mt-1 text-xs font-medium text-muted">{caption}</span>
+        <span className="mt-1 text-caption text-secondary">{caption}</span>
       </span>
     </span>
   );

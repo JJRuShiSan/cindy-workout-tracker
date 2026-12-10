@@ -81,8 +81,8 @@ export function SignupForm() {
         <FormMessage>{state.error}</FormMessage>
         <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
       </div>
-      <p className="text-center text-[15px] font-light text-night-muted">Video never leaves your phone.</p>
-      <p className="-mt-3 text-center text-[15px] font-light text-night-muted">
+      <p className="text-center text-[15px] text-secondary">Video never leaves your phone.</p>
+      <p className="-mt-3 text-center text-[15px] text-secondary">
         Already have an account?{" "}
         <TextLink href="/login" on="night">
           Sign in
