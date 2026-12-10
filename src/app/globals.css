@@ -14,6 +14,9 @@
   --color-text: #f7fafc;
   --color-accent-tint: rgb(199 232 49 / 0.25);
   --color-scrim: rgb(31 48 60 / 0.6);
+  /* Outside the design palette (owner's choice, 2026-12-10, on trial): the
+     area around the 402px column on desktop. Not for use inside the app. */
+  --color-backdrop: #000000;
 
   --font-*: initial;
   --font-sans: var(--font-dm-sans), system-ui, sans-serif;
