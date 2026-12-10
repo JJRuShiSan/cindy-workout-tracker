@@ -26,6 +26,11 @@ interface CameraViewProps {
   showGuide?: boolean;
   /** Green border: the framing check passed. */
   framed?: boolean;
+  /** Space (px) kept clear at the bottom for something drawn over the card. */
+  bottomInset?: number;
+  /** "tint": the Figma status line (accent-tint bar, accent text). */
+  messageVariant?: "default" | "tint";
+  className?: string;
 }
 
 const MESSAGES: Partial<Record<CameraState, { title: string; body: string }>> = {
@@ -61,6 +66,9 @@ export function CameraView({
   idleContent,
   showGuide,
   framed = false,
+  bottomInset = 0,
+  messageVariant = "default",
+  className,
 }: CameraViewProps) {
   const live = state === "ready";
   const guide = showGuide ?? !started;
@@ -70,8 +78,9 @@ export function CameraView({
     <section
       aria-label="Camera"
       className={cn(
-        "relative min-h-[160px] flex-1 overflow-hidden rounded-md bg-primary ring-0 ring-accent transition-shadow duration-300",
+        "relative min-h-[160px] flex-1 overflow-hidden rounded-md bg-camera ring-0 ring-accent transition-shadow duration-300",
         (repFlash || framed) && "ring-4",
+        className,
       )}
     >
       {/* Always mounted so the stream can attach before it becomes visible. */}
@@ -109,7 +118,7 @@ export function CameraView({
 
       {/* Before the start: a faint full-body guide (a framing hint, not detection). */}
       {live && guide ? (
-        <div className="pointer-events-none absolute inset-x-[22%] bottom-14 top-14 flex items-end justify-center rounded-[40%_40%_24px_24px] border-2 border-dashed border-secondary">
+        <div style={{ bottom: 56 + bottomInset }} className="pointer-events-none absolute inset-x-[22%] top-14 flex items-end justify-center rounded-[40%_40%_24px_24px] border-2 border-dashed border-secondary">
           <span className="mb-3 rounded-full bg-scrim px-3 py-1 text-caption text-text">
             Fit your whole body here
           </span>
@@ -119,11 +128,16 @@ export function CameraView({
       {live && status && !finishedOverlay ? (
         <p
           aria-live="polite"
+          style={{ bottom: 12 + bottomInset }}
           className={cn(
-            "absolute inset-x-3 bottom-3 rounded-md px-3 py-2 text-center text-[15px]  transition-colors",
-            status.tone === "bad" && "bg-accent text-primary",
-            status.tone === "good" && "bg-accent text-primary",
-            status.tone === "neutral" && "bg-scrim text-text",
+            messageVariant === "tint"
+              ? "absolute inset-x-[25px] flex min-h-9 items-center justify-center rounded-md bg-accent-tint px-3 py-1.5 text-center text-h2 text-accent"
+              : cn(
+                  "absolute inset-x-3 rounded-md px-3 py-2 text-center text-[15px]  transition-colors",
+                  status.tone === "bad" && "bg-accent text-primary",
+                  status.tone === "good" && "bg-accent text-primary",
+                  status.tone === "neutral" && "bg-scrim text-text",
+                ),
           )}
         >
           {status.text}
@@ -132,7 +146,7 @@ export function CameraView({
 
       {/* Idle / requesting / error states */}
       {!live ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-text">
+        <div style={{ paddingBottom: Math.max(0, bottomInset) }} className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-text">
           {state === "idle" && idleContent ? (
             idleContent
           ) : state === "idle" ? (

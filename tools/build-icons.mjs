@@ -39,6 +39,7 @@ const ICONS = {
   RefreshCw: "refresh-rounded",
   RotateCw: "rotate-right-rounded",
   Smartphone: "mobile-rounded",
+  Stop: "stop-rounded",
   SwitchCamera: "cameraswitch-rounded",
   TriangleAlert: "warning-rounded",
   Trophy: "trophy-rounded",
