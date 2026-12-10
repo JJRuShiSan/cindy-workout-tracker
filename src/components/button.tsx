@@ -11,15 +11,16 @@ export type ButtonBackdrop = "paper" | "night";
  * would fail). Secondary: accent outline. Both 64 px tall, full width, with a
  * pressed state and a visible focus ring (accent, 3.5:1+ on either backdrop).
  */
-export function buttonClass(variant: ButtonVariant, on: ButtonBackdrop, className?: string): string {
+// `_on` is no longer used (one dark background now); kept until the shared buttons are redesigned.
+export function buttonClass(variant: ButtonVariant, _on: ButtonBackdrop, className?: string): string {
   return cn(
     "flex h-16 w-full items-center justify-center gap-2 rounded-full px-6 text-h2  tracking-[-0.01em]",
     "transition active:scale-[.98] disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100",
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
-    on === "night" ? "focus-visible:ring-offset-primary" : "focus-visible:ring-offset-primary",
+    "focus-visible:ring-offset-primary",
     variant === "primary" && "bg-accent text-primary active:bg-accent",
     variant === "secondary" && "border-2 border-accent",
-    variant === "secondary" && (on === "night" ? "text-text active:bg-surface/10" : "text-text active:bg-surface"),
+    variant === "secondary" && "text-text active:bg-surface",
     className,
   );
 }

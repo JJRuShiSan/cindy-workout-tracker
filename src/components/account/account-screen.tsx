@@ -93,10 +93,10 @@ function AccountBody({ user }: { user: UserDto }) {
         <SignOut />
       </div>
 
-      {/* Toast: absolute, so it sits over the bottom of the screen (AppShell is relative). */}
-      <div role="status" className="pointer-events-none absolute inset-x-4 bottom-5 z-30">
+      {/* Toast: absolute, just above the tab bar (AppShell is relative). */}
+      <div role="status" className="pointer-events-none absolute inset-x-4 bottom-[calc(94px+env(safe-area-inset-bottom)+12px)] z-20">
         {toast ? (
-          <p className="flex min-h-[52px] items-center gap-2.5 rounded-md bg-primary px-4 text-body text-text">
+          <p className="flex min-h-[52px] items-center gap-2.5 rounded-md bg-surface px-4 text-body text-text">
             <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-accent">
               <Check size={14} strokeWidth={3} />
             </span>
