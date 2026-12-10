@@ -61,7 +61,7 @@ export function TimeUpOverlay({
       </p>
 
       <div className="mt-8 w-full max-w-[340px] space-y-3">
-        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface/15">
+        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface">
           {saved ? (
             <div
               className="h-full origin-left rounded-full bg-accent motion-reduce:hidden"
@@ -80,7 +80,7 @@ export function TimeUpOverlay({
           <button
             type="button"
             onClick={onRetry}
-            className="flex h-14 w-full items-center justify-center rounded-full text-body text-text ring-[1.5px] ring-inset ring-secondary/40 active:bg-surface/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex h-14 w-full items-center justify-center rounded-full text-body text-text ring-[1.5px] ring-inset ring-secondary active:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
           >
             Try again
           </button>

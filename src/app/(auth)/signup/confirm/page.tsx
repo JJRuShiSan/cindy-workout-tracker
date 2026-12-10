@@ -19,7 +19,7 @@ export default async function SignupConfirmPage({
   return (
     <>
       <div className="px-6">
-        <div className="mb-6 grid size-16 place-items-center rounded-[20px] bg-surface/10 text-accent short:hidden">
+        <div className="mb-6 grid size-16 place-items-center rounded-[20px] bg-surface text-accent short:hidden">
           <MailCheck size={30} strokeWidth={1.75} aria-hidden />
         </div>
       </div>

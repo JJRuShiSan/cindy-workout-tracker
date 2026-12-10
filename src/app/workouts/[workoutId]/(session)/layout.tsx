@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { AppShell } from "@/components/nav/app-shell";
 
-/** The summary after a workout: the top navbar, like the other signed-in screens. */
+/** The summary: one scroll area and no tab bar (the design has a Back button instead). */
 export default function SessionLayout({ children }: { children: ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  return <div className="h-full overflow-y-auto overscroll-contain pt-[env(safe-area-inset-top)]">{children}</div>;
 }

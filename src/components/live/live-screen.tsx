@@ -5,11 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CameraView } from "@/components/camera-view";
-import { ConfirmSheet } from "@/components/confirm-sheet";
-import { Countdown, countdownPhase, TimeProgress, type CountdownPhase } from "@/components/countdown";
-import { ScoreBadge } from "@/components/score-badge";
+import { countdownPhase, type CountdownPhase } from "@/components/countdown";
 import { SkeletonOverlay } from "@/components/skeleton-overlay";
-import { StepStrip } from "@/components/step-strip";
 import { useCamera } from "@/hooks/use-camera";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useLiveDetection } from "@/hooks/use-live-detection";
@@ -19,15 +16,22 @@ import { useWakeLock } from "@/hooks/use-wake-lock";
 import { useWorkout } from "@/hooks/use-workout";
 import { ApiError } from "@/lib/api/client";
 import { playCue, unlockAudio, type Cue } from "@/lib/audio";
-import { formatScore, nextMovement, repMilestone, ROUND, ROUND_REPS, TIME_CAP_SECONDS, toScore } from "@/lib/cindy";
+import { nextMovement, repMilestone, ROUND, ROUND_REPS, TIME_CAP_SECONDS, WARNING_SECONDS } from "@/lib/cindy";
 import { DETECTABLE_MOVEMENTS } from "@/lib/pose/movements";
 import type { RepCounterEvent } from "@/lib/pose/rep-counter";
 import { HINT_TEXT, NO_REP_TEXT, refusedRepText } from "@/lib/rep-messages";
 import { useLiveWorkoutStore } from "@/stores/live-workout.store";
 import type { RepSource } from "@/types/api";
-import { CountRow } from "./count-row";
-import { LiveTopBar } from "./live-top-bar";
+import { LivePanel } from "./live-panel";
+import { StopDialog } from "./stop-dialog";
 import { TimeUpOverlay } from "./time-up-overlay";
+
+/**
+ * Extra lift (px) for the status line over CameraView's default 12 px: 5 px
+ * above the card (Figma: 639 to 675, card at 680) less the 8 px the camera
+ * runs under the card = 13 px from the camera's bottom.
+ */
+const MESSAGE_LIFT = 1;
 
 /** How long each message stays on the camera card. */
 const NOTICE_MS = { no_rep: 1500, set: 2000, round: 1800, refused: 3000 } as const;
@@ -54,7 +58,6 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camera = useCamera(videoRef);
   const soundOn = useLiveWorkoutStore((s) => s.soundOn);
-  const setSoundOn = useLiveWorkoutStore((s) => s.setSoundOn);
 
   const { workout, isPending, error, refetch, startedAtMs, finish, abandon } = useWorkout(workoutId);
   const [refused, setRefused] = useState<{ text: string } | null>(null);
@@ -69,9 +72,8 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   const [ending, setEnding] = useState<Ending | null>(null);
   const [saved, setSaved] = useState(false);
   const [finishFailed, setFinishFailed] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [confirm, setConfirm] = useState<"finish" | "abandon" | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [stopOpen, setStopOpen] = useState(false);
+  const [busy, setBusy] = useState<"finish" | "abandon" | null>(null);
   // A new object each time, so the same message again restarts its timer.
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -84,10 +86,8 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
 
   const totalReps = workout?.totalReps ?? 0;
   const next = nextMovement(totalReps);
-  const stepIndex = ROUND.findIndex((s) => s.movement === next.movement);
-  const score = toScore(totalReps);
   const detectable = DETECTABLE_MOVEMENTS.includes(next.movement);
-  const summaryHref = `/workouts/${workoutId}/summary?from=live`;
+  const summaryHref = `/workouts/${workoutId}/summary`;
 
   useWakeLock(running && !isOver);
 
@@ -121,11 +121,10 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
     void finishOnce();
   };
   // 0:00, noted during render (not in an effect), so "Time!" shows in the same
-  // frame as 0:00. Any open menu or sheet closes: the workout is over.
+  // frame as 0:00. The stop dialog closes: the workout is over.
   if (running && isOver && ending === null) {
     setEnding("time");
-    setMenuOpen(false);
-    setConfirm(null);
+    setStopOpen(false);
   }
   useEffect(() => {
     if (ending === "time") void finishOnce();
@@ -218,7 +217,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   };
 
   const finishEarly = async () => {
-    setBusy(true);
+    setBusy("finish");
     setEnding("early");
     // Offline the finish waits in the queue with the reps; the summary still opens.
     if (!save.online) {
@@ -231,14 +230,14 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
       return;
     }
     setFinishFailed(false);
-    setBusy(false);
+    setBusy(null);
     setEnding(null);
-    setConfirm(null);
+    setStopOpen(false);
     setRefused({ text: "Couldn't finish the workout. Try again." });
   };
 
   const abandonWorkout = async () => {
-    setBusy(true);
+    setBusy("abandon");
     setEnding("abandon");
     // Offline the abandon waits in the queue (it would never answer): go now, it's sent later.
     if (!save.online) {
@@ -250,9 +249,9 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
       await abandon();
       router.replace("/dashboard");
     } catch {
-      setBusy(false);
+      setBusy(null);
       setEnding(null);
-      setConfirm(null);
+      setStopOpen(false);
       setRefused({ text: "Couldn't abandon the workout. Try again." });
     }
   };
@@ -280,7 +279,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
           </button>
         )}
         <Link href="/dashboard" className="flex min-h-11 items-center text-body text-accent underline underline-offset-4">
-          Back to Dashboard
+          Back to Home
         </Link>
       </Centered>
     );
@@ -297,44 +296,18 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
     if (pose.status === "loading") return { text: "Getting ready…", tone: "neutral" as const };
     if (pose.status === "error") return { text: "Body tracking didn't load. Count with +1.", tone: "bad" as const };
     const text = hint ? HINT_TEXT[hint] : undefined;
-    return text ? { text, tone: "neutral" as const } : null;
+    if (text) return { text, tone: "neutral" as const };
+    // Reps made offline wait on this phone; say so, since there's no status bar.
+    if (!save.online) return { text: "Offline · reps saved on this phone", tone: "neutral" as const };
+    return null;
   })();
 
   return (
     <div className="relative flex h-full flex-col bg-primary">
-      <LiveTopBar
-        scaling={workout.scaling}
-        online={save.online}
-        waiting={save.waiting}
-        menuOpen={menuOpen}
-        onMenuOpenChange={setMenuOpen}
-        soundOn={soundOn}
-        onSoundChange={setSoundOn}
-        onFinishEarly={() => {
-          setMenuOpen(false);
-          setConfirm("finish");
-        }}
-        onAbandon={() => {
-          setMenuOpen(false);
-          setConfirm("abandon");
-        }}
-        menuDisabled={!counting}
-      />
-
-      <main className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 short:gap-2 short:pt-2">
-        <section className="shrink-0 space-y-2" aria-label="Clock">
-          <div className="flex items-end justify-between">
-            <Countdown secondsLeft={secondsLeft} phase={phase} />
-            <ScoreBadge totalReps={totalReps} />
-          </div>
-          <TimeProgress fraction={1 - secondsLeft / cap} phase={phase} />
-          <p className="text-caption text-secondary tiny:hidden">
-            <span className="text-text">Round {next.round}</span> · {score.rounds} {score.rounds === 1 ? "round" : "rounds"} +{" "}
-            {score.extraReps} {score.extraReps === 1 ? "rep" : "reps"}
-          </p>
-        </section>
-
-        <div className="relative flex min-h-0 flex-1 flex-col">
+      <main className="flex min-h-0 flex-1 flex-col">
+        <h1 className="sr-only">Cindy in progress</h1>
+        {/* The camera runs under the card's rounded top corners. */}
+        <div className="relative -mb-2 flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]">
           <CameraView
             videoRef={videoRef}
             state={camera.state}
@@ -347,76 +320,78 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
             onSwitch={() => undefined}
             idleContent={<CameraPaused onTurnOn={turnOnCamera} />}
             overlay={<SkeletonOverlay ref={overlayRef} mirrored={camera.facingMode === "user"} />}
-            message={message}
+            message={refused ? null : message}
+            messageVariant="tint"
+            bottomInset={MESSAGE_LIFT}
+            className="min-h-0 rounded-none"
             finishedOverlay={
               notice?.kind === "round" ? (
                 <div className="text-center">
-                  <p className="text-[64px] leading-none tracking-[-0.03em]">Round {notice.round}</p>
-                  <p className="mt-2 text-[17px] text-text/85">
+                  <p className="text-[64px] leading-none">Round {notice.round}</p>
+                  <p className="mt-2 text-body text-secondary">
                     {notice.round - 1} {notice.round - 1 === 1 ? "round" : "rounds"} done · {ROUND[0]!.label.toLowerCase()} next
                   </p>
                 </div>
               ) : undefined
             }
           />
+          {/* Without a live camera CameraView shows no status line; the offline note still matters. */}
+          {!refused && counting && camera.state !== "ready" && !save.online ? (
+            <p
+              aria-live="polite"
+              style={{ bottom: 12 + MESSAGE_LIFT }}
+              className="absolute inset-x-[25px] z-10 flex min-h-9 items-center justify-center rounded-md bg-accent-tint px-3 py-1.5 text-center text-h2 text-accent"
+            >
+              Offline · reps saved on this phone
+            </p>
+          ) : null}
           {refused ? (
             <p
               role="alert"
-              className="absolute inset-x-3 bottom-3 z-10 rounded-md bg-primary px-4 py-3 text-center text-[15px] text-text"
+              style={{ bottom: 12 + MESSAGE_LIFT }}
+              className="absolute inset-x-[25px] z-10 flex min-h-9 items-center justify-center rounded-md bg-primary px-3 py-1.5 text-center text-body text-text"
             >
               {refused.text}
             </p>
           ) : null}
         </div>
 
-        <div className="shrink-0">
-          <StepStrip activeIndex={stepIndex} started />
-        </div>
-
-        <CountRow
+        <LivePanel
           next={next}
+          secondsLeft={secondsLeft}
+          warning={phase === "minute" ? "1 minute left" : phase === "final" ? `${WARNING_SECONDS.final} seconds left` : null}
           canAdd={counting}
           canRemove={counting && totalReps > 0}
+          canStop={counting}
           onAdd={() => addRep("manual")}
           onRemove={removeRep}
+          onStop={() => setStopOpen(true)}
         />
       </main>
 
-      {ending === "time" ? <TimeUpOverlay
+      {ending === "time" ? (
+        <TimeUpOverlay
           totalReps={totalReps}
           saved={saved}
           failed={finishFailed}
           onRetry={retryFinish}
           onContinue={() => router.replace(summaryHref)}
-        /> : null}
+        />
+      ) : null}
 
-      <ConfirmSheet
-        open={confirm === "finish"}
-        onOpenChange={(open) => !open && !busy && setConfirm(null)}
-        title="Finish now?"
-        description={`Your score so far is ${formatScore(totalReps)}. Next you can check your reps.`}
-        confirmLabel="Finish"
-        cancelLabel="Keep going"
-        tone="accent"
+      <StopDialog
+        open={stopOpen}
+        onOpenChange={(open) => busy === null && setStopOpen(open)}
         busy={busy}
-        onConfirm={() => void finishEarly()}
-      />
-      <ConfirmSheet
-        open={confirm === "abandon"}
-        onOpenChange={(open) => !open && !busy && setConfirm(null)}
-        title="Abandon this workout?"
-        description="It won't count towards your records."
-        confirmLabel="Abandon"
-        cancelLabel="Keep going"
-        busy={busy}
-        onConfirm={() => void abandonWorkout()}
+        onFinish={() => void finishEarly()}
+        onAbandon={() => void abandonWorkout()}
       />
 
       {/* Phones turned sideways: ask to rotate back (portrait only for now). */}
       <div className="absolute inset-0 z-60 hidden flex-col items-center justify-center gap-3 bg-primary text-center sideways:flex">
-        <Smartphone size={36} strokeWidth={1.5} className="text-accent" aria-hidden />
+        <Smartphone size={36} className="text-accent" />
         <p className="text-h2 text-text">Turn your phone upright</p>
-        <p className="text-[15px] text-secondary">CindyScore works in portrait for now.</p>
+        <p className="text-body text-secondary">CindyScore works in portrait for now.</p>
       </div>
     </div>
   );
@@ -426,11 +401,11 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
 function CameraPaused({ onTurnOn }: { onTurnOn: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <span aria-hidden className="grid size-12 place-items-center rounded-full bg-surface/10">
+      <span aria-hidden className="grid size-12 place-items-center rounded-full bg-surface">
         <CameraOff size={22} strokeWidth={1.75} />
       </span>
       <p className="text-h2">Camera paused</p>
-      <p className="max-w-[260px] text-[15px] text-text/80">The clock keeps running. Count with +1 until it&apos;s back.</p>
+      <p className="max-w-[260px] text-[15px] text-secondary">The clock keeps running. Count with +1 until it&apos;s back.</p>
       <button
         type="button"
         onClick={onTurnOn}
