@@ -9,7 +9,7 @@ import { FOOTER } from "@/components/landing/content";
  */
 export function SiteFooter({ version }: { version?: string }) {
   return (
-    <footer className="mt-auto bg-primary px-6 pb-[max(40px,env(safe-area-inset-bottom))] pt-10">
+    <footer className="mt-auto bg-primary px-6 pb-10 pt-10">
       <div className="flex items-center gap-3">
         <LogoMark size="sm" />
         <Wordmark className="text-[17px]" />

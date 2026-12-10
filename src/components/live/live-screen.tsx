@@ -352,7 +352,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
               notice?.kind === "round" ? (
                 <div className="text-center">
                   <p className="text-[64px] leading-none tracking-[-0.03em]">Round {notice.round}</p>
-                  <p className="mt-2 text-[17px] text-text/85">
+                  <p className="mt-2 text-[17px] text-secondary">
                     {notice.round - 1} {notice.round - 1 === 1 ? "round" : "rounds"} done · {ROUND[0]!.label.toLowerCase()} next
                   </p>
                 </div>
@@ -426,11 +426,11 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
 function CameraPaused({ onTurnOn }: { onTurnOn: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <span aria-hidden className="grid size-12 place-items-center rounded-full bg-surface/10">
+      <span aria-hidden className="grid size-12 place-items-center rounded-full bg-surface">
         <CameraOff size={22} strokeWidth={1.75} />
       </span>
       <p className="text-h2">Camera paused</p>
-      <p className="max-w-[260px] text-[15px] text-text/80">The clock keeps running. Count with +1 until it&apos;s back.</p>
+      <p className="max-w-[260px] text-[15px] text-secondary">The clock keeps running. Count with +1 until it&apos;s back.</p>
       <button
         type="button"
         onClick={onTurnOn}

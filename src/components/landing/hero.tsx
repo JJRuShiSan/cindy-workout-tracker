@@ -1,52 +1,38 @@
-import { ArrowDown } from "@/components/icons";
+import Link from "next/link";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
-import { buttonClass, TextLink } from "@/components/button";
-import { ScrollLink } from "@/components/scroll-link";
-import { HERO, HERO_SHOT } from "./content";
-import { PhoneShot } from "./phone-shot";
+import { CtaButton } from "./cta-button";
+import { GET_STARTED, HERO } from "./content";
 
-/**
- * Exactly one screen tall (100cqh, so it also works inside the desktop
- * PhoneFrame): the phone takes whatever height the text and buttons leave.
- * Short screens drop the phone and let the section grow if it must.
- */
+/** First section (docs/design/landing-1-hero.png): at least one screen tall; on short phones the button is below the fold, as designed. */
 export function Hero() {
+  const [getUp, move, doCindy] = HERO.lines;
   return (
-    <section className="flex h-[100cqh] flex-col items-center bg-primary px-6 pb-2 pt-[max(32px,env(safe-area-inset-top))] text-center short:h-auto short:min-h-[100cqh] short:pt-[max(24px,env(safe-area-inset-top))]">
-      <div className="flex flex-col items-center short:flex-1 short:justify-center short:py-6">
-        <div className="flex items-center gap-3">
-          <LogoMark size="sm" preload className="size-12 rounded-md" />
-          <Wordmark className="text-[22px]" />
-        </div>
-        <h1 className="mt-6 max-w-[14ch] text-[32px] leading-[1.1] tracking-[-0.03em] text-text short:text-[28px]">
-          {HERO.headline}
-        </h1>
-        <p className="mt-3 max-w-[34ch] text-balance text-[17px] leading-relaxed text-secondary">{HERO.subline}</p>
+    <section className="flex min-h-[100cqh] flex-col bg-primary px-3 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(28px,env(safe-area-inset-top))]">
+      <div className="flex items-center gap-2 px-4">
+        <LogoMark size="md" preload className="size-12" />
+        <Wordmark className="text-h1" />
       </div>
 
-      <div className="flex min-h-0 w-full flex-1 justify-center pb-5 pt-6 short:hidden">
-        <PhoneShot src={HERO_SHOT.src} alt={HERO_SHOT.alt} preload className="h-full" />
-      </div>
+      <h1 className="mt-[82px] flex flex-col gap-[104px] whitespace-nowrap text-hero uppercase">
+        <span className="text-text">{getUp}</span>{" "}
+        <span className="text-center text-text">{move}</span>{" "}
+        <span className="text-right text-accent">{doCindy}</span>
+      </h1>
 
-      <div className="w-full max-w-sm">
-        <ScrollLink href="#get-started" className={buttonClass("primary", "night")}>
-          Get started
-        </ScrollLink>
-        <p className="mt-2 text-[15px] text-secondary">
-          Have an account?{" "}
-          <TextLink href="/login" on="night">
-            Sign in
-          </TextLink>
-        </p>
-      </div>
+      <p className="mt-[43px] max-w-[300px] text-body text-text">{HERO.text}</p>
 
-      <ScrollLink
-        href="#what-is-cindy"
-        aria-label="Scroll to What is Cindy?"
-        className="mt-1 grid size-11 shrink-0 place-items-center rounded-full text-text active:bg-surface/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        <ArrowDown size={24} strokeWidth={2.25} aria-hidden />
-      </ScrollLink>
+      <div className="mt-[47px]">
+        <CtaButton href="/signup">{GET_STARTED.cta}</CtaButton>
+      </div>
+      <p className="mt-4 text-center text-body text-text">
+        Already have an account?{" "}
+        <Link
+          href="/login"
+          className="text-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          Sign in
+        </Link>
+      </p>
     </section>
   );
 }

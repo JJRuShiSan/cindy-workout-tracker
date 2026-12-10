@@ -151,7 +151,7 @@ Every component **MUST** define all of the states below using only palette token
 
 ### 5.4 Navbar (bottom tab bar)
 - Fixed to the bottom, `primary` background, 1px top border in `accent`.
-- Tabs: icon (24px) + label (`text-caption`), gap `space-1`, evenly distributed.
+- Tabs: icon (28px, measured from the Figma screens; see Deviations) + label (`text-caption`), gap `space-1`, evenly distributed across the bar inside 20px side padding.
 - Active tab: `accent` icon + label. Inactive: `secondary`.
 - Tabs: **Home, Start, Profile** (do not add tabs that aren't in Figma).
 
@@ -230,3 +230,15 @@ Every component **MUST** define all of the states below using only palette token
 
 Do not add visual elements outside this typography, color, spacing, radius and icon system.
 If a design need cannot be met with these tokens, **raise it with design — do not invent a value.**
+
+## Deviations (owner-approved, 2026-12-10)
+
+Where the Figma screens and this file disagree, the owner chose the screens. These are the known differences:
+
+- **Landing text sizes.** `text-hero` (65px) and `text-hero-sm` (36px), landing page only, so above the 32px cap. They scale down on phones narrower than 402px.
+- **Landing button.** 293 × 45, 24px corners, padding 18px, from the Figma frame.
+- **"CindyScore" in `accent` on `secondary`** (landing), though the contrast is low.
+- **Exact pixel spacing.** Margins and offsets measured from the screens (e.g. 19px, 21px, 29px) instead of the nearest spacing token.
+- **Line heights.** "Welcome Back!" uses 30px (Figma 24/24 in a taller frame); Home's time and "reps remaining" lines use 14/24 as in Figma.
+- **Tab bar icons** are 28px, not 24px.
+

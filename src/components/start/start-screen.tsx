@@ -5,7 +5,9 @@ import { useRef, useState } from "react";
 import { CameraView } from "@/components/camera-view";
 import { Countdown, TimeProgress } from "@/components/countdown";
 import { OpenWorkoutTile } from "@/components/dashboard/open-workout-tile";
-import { TopNav } from "@/components/nav/top-nav";
+import Link from "next/link";
+import { LogoMark } from "@/components/brand/logo";
+import { BOTTOM_NAV_PADDING, BottomNav } from "@/components/nav/bottom-nav";
 import { ScoreBadge } from "@/components/score-badge";
 import { SkeletonOverlay } from "@/components/skeleton-overlay";
 import { StepStrip } from "@/components/step-strip";
@@ -22,7 +24,7 @@ import { useLiveWorkoutStore } from "@/stores/live-workout.store";
 import type { WorkoutScaling } from "@/types/api";
 import { LevelChoice, NoteRow } from "./level-choice";
 import { PracticePanel } from "./practice-panel";
-import { WorkoutTabs, type StartMode } from "./workout-tabs";
+import { PRACTICE_ENABLED, WorkoutTabs, type StartMode } from "./workout-tabs";
 
 const BLOCKED: readonly CameraState[] = ["denied", "insecure", "unavailable", "in_use", "error"];
 
@@ -94,10 +96,25 @@ export function StartScreen() {
   })();
 
   return (
-    <div className="flex h-full flex-col">
-      <TopNav center={<WorkoutTabs mode={mode} onChange={setMode} locked={launch.busy} />} />
+    <div className={cn("relative flex h-full flex-col", BOTTOM_NAV_PADDING)}>
+      <header className="shrink-0 pt-[env(safe-area-inset-top)]">
+        <div className="flex h-16 items-center gap-2 px-3">
+        <Link
+          href="/dashboard"
+          aria-label="CindyScore, go to Home"
+          className="flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <LogoMark size="sm" />
+        </Link>
+        <div className="flex min-w-0 flex-1 justify-center">
+          {PRACTICE_ENABLED ? <WorkoutTabs mode={mode} onChange={setMode} locked={launch.busy} /> : null}
+        </div>
+        {/* Balances the logo so the tabs stay centred. */}
+        <span aria-hidden className="w-10 shrink-0" />
+        </div>
+      </header>
 
-      <main className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 short:gap-2 short:pt-2">
+      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 pt-3 short:gap-2 short:pt-2">
         {cindy ? (
           <>
             <section className="shrink-0 space-y-2" aria-label="Clock">
@@ -138,7 +155,7 @@ export function StartScreen() {
                     <div aria-live="assertive" className="text-center">
                       <p className="text-[96px] leading-none tabular-nums short:text-[72px]">{counting}</p>
                       <p className="mt-2 text-h2">Get to the bar</p>
-                      <p className="mt-1 text-[15px] text-text/80">
+                      <p className="mt-1 text-[15px] text-secondary">
                         {firstStep.label} first · {firstStep.reps} reps
                       </p>
                     </div>
@@ -185,6 +202,9 @@ export function StartScreen() {
           />
         )}
       </main>
+
+      {/* Locked during the get-ready countdown: leaving would cancel the new workout. */}
+      <BottomNav locked={launch.busy} />
 
       {/* Phones turned sideways: ask to rotate back (portrait only for now). */}
       <div className="absolute inset-0 z-60 hidden flex-col items-center justify-center gap-3 bg-primary text-center sideways:flex">
@@ -265,17 +285,17 @@ function CameraTips() {
   return (
     <div className="flex flex-col items-center gap-3 short:gap-2">
       <p className="text-h2">Set up your camera</p>
-      <ol className="space-y-2 text-left text-[15px] text-text/90 short:space-y-1">
+      <ol className="space-y-2 text-left text-[15px] text-secondary short:space-y-1">
         {tips.map((tip, i) => (
           <li key={tip} className="flex items-center gap-2.5">
-            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-surface/15 text-[13px]">
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-surface text-[13px]">
               {i + 1}
             </span>
             {tip}
           </li>
         ))}
       </ol>
-      <p className="flex items-center gap-1.5 text-[13px] text-text/80">
+      <p className="flex items-center gap-1.5 text-[13px] text-secondary">
         <LockKeyhole size={14} aria-hidden /> Video never leaves this phone
       </p>
     </div>
@@ -291,7 +311,7 @@ function FramingPills({ wholeBody, barSeen }: { wholeBody: boolean; barSeen: boo
         ok ? "bg-accent-tint text-accent" : "bg-scrim text-text",
       )}
     >
-      {ok ? <Check size={15} strokeWidth={2.75} aria-hidden /> : <span aria-hidden className="size-3 rounded-md border-2 border-secondary/70" />}
+      {ok ? <Check size={15} strokeWidth={2.75} aria-hidden /> : <span aria-hidden className="size-3 rounded-md border-2 border-secondary" />}
       {label}
       <span className="sr-only">{ok ? "done" : "not yet"}</span>
     </span>

@@ -37,9 +37,9 @@ export function LiveTopBar({
   return (
     <header className="shrink-0 bg-primary pt-[env(safe-area-inset-top)]">
       <div className="flex h-16 items-center gap-3 px-4 pr-3">
-        <span className="rounded-full bg-surface/15 px-3 py-1.5 text-[13px] text-text">{LEVEL_LABEL[scaling]}</span>
+        <span className="rounded-full bg-surface px-3 py-1.5 text-[13px] text-text">{LEVEL_LABEL[scaling]}</span>
         <p role="status" className="flex min-w-0 items-center gap-1.5 text-[13px] text-secondary">
-          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", online ? "bg-accent" : "bg-surface/40")} />
+          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", online ? "bg-accent" : "bg-surface")} />
           <span className="truncate">
             {online ? (waiting > 0 ? "Saving…" : "Saved") : waiting > 0 ? `Saving later · ${waiting} ${waiting === 1 ? "rep" : "reps"}` : "Offline · saving later"}
           </span>
@@ -51,7 +51,7 @@ export function LiveTopBar({
               type="button"
               aria-label="Workout menu"
               disabled={menuDisabled}
-              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-text ring-[1.5px] ring-inset ring-secondary/25 active:bg-surface/10 disabled:opacity-40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-text ring-[1.5px] ring-inset ring-secondary active:bg-surface disabled:opacity-40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               <MoreHorizontal size={22} aria-hidden />
             </button>

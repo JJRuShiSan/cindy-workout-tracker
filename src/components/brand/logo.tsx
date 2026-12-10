@@ -6,6 +6,7 @@ const MARK_SIZES = {
   sm: "size-10 rounded-md",
   md: "size-14 rounded-md",
   lg: "size-24 rounded-md",
+  xl: "size-[170px] rounded-md",
 } as const;
 
 /**
