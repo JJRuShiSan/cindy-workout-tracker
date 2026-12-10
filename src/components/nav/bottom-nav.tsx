@@ -8,16 +8,22 @@ import { cn } from "@/lib/utils";
 /** Navbar height without the safe area (design system §3). Pages pad their bottom by this. */
 export const BOTTOM_NAV_PADDING = "pb-[calc(94px+env(safe-area-inset-bottom))]";
 
-const TABS: { href: string; label: string; Icon: IconComponent; match: (path: string) => boolean }[] = [
+/**
+ * Each glyph is drawn at the size that matches the Figma tab bar (the three
+ * Material glyphs fill their boxes differently); the box stays 28 px so the
+ * labels line up.
+ */
+const TABS: { href: string; label: string; Icon: IconComponent; iconSize: number; match: (path: string) => boolean }[] = [
   {
     href: "/dashboard",
     label: "Home",
     Icon: House,
-    // History and a workout's summary belong to Home until they move into it.
+    iconSize: 28,
+    // History lives on Home; old /history links redirect there. A workout's summary belongs to Home too.
     match: (p) => p === "/dashboard" || p === "/history" || p.startsWith("/workouts/"),
   },
-  { href: "/start", label: "Start", Icon: Play, match: (p) => p === "/start" },
-  { href: "/account", label: "Profile", Icon: UserRound, match: (p) => p === "/account" },
+  { href: "/start", label: "Start", Icon: Play, iconSize: 32, match: (p) => p === "/start" },
+  { href: "/account", label: "Profile", Icon: UserRound, iconSize: 25, match: (p) => p === "/account" },
 ];
 
 /**
@@ -33,8 +39,8 @@ export function BottomNav({ locked = false }: { locked?: boolean }) {
   return (
     <nav aria-label="Main" className="absolute inset-x-0 bottom-0 z-30 bg-primary pb-[env(safe-area-inset-bottom)]">
       <div aria-hidden className="mx-3 h-px bg-accent" />
-      <ul className="flex h-[93px] items-center">
-        {TABS.map(({ href, label, Icon, match }) => {
+      <ul className="flex h-[93px] items-center px-5 pb-[3px]">
+        {TABS.map(({ href, label, Icon, iconSize, match }) => {
           const current = match(pathname);
           return (
             <li key={href} className="flex flex-1 justify-center">
@@ -52,7 +58,9 @@ export function BottomNav({ locked = false }: { locked?: boolean }) {
                   locked && "pointer-events-none",
                 )}
               >
-                <Icon size={24} />
+                <span className="flex size-7 items-center justify-center">
+                  <Icon size={iconSize} className="shrink-0" />
+                </span>
                 {label}
               </Link>
             </li>

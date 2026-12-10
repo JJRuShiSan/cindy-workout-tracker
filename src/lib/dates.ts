@@ -23,6 +23,21 @@ export function formatDay(value: string | Date, now: Date, locale?: string): str
   });
 }
 
+/**
+ * "Sun, Dec 6" in the phone's locale. For another year, "Dec 6, 2025": the
+ * year replaces the weekday so the line still fits beside the rounds pill.
+ */
+export function formatShortDate(value: string | Date, now: Date, locale?: string): string {
+  const date = new Date(value);
+  const thisYear = date.getFullYear() === now.getFullYear();
+  return date.toLocaleDateString(locale, {
+    weekday: thisYear ? "short" : undefined,
+    month: "short",
+    day: "numeric",
+    year: thisYear ? undefined : "numeric",
+  });
+}
+
 /** "6:42 pm" (or "18:42", depending on the phone's locale). */
 export function formatTime(value: string | Date, locale?: string): string {
   return new Date(value).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });

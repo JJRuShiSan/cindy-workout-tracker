@@ -20,6 +20,7 @@ const ICONS = {
   CircleAlert: "error-rounded",
   CircleSlash: "do-not-disturb-on-rounded",
   CloudOff: "cloud-off-rounded",
+  DirectionsRun: "directions-run-rounded",
   Eye: "visibility-rounded",
   EyeOff: "visibility-off-rounded",
   Flag: "flag-rounded",
