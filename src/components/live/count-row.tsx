@@ -25,15 +25,15 @@ export function CountRow({
       </EdgeButton>
 
       <div className="min-w-0 flex-1 text-center">
-        <p className="truncate text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink-strong">{next.label}</p>
+        <p className="truncate text-[26px] leading-tight tracking-[-0.01em] text-text">{next.label}</p>
         <p className="whitespace-nowrap leading-none tabular-nums" aria-live="polite">
           <span className="sr-only">
             {next.repsIntoSet} of {next.reps} {next.label}
           </span>
-          <span aria-hidden className="text-[120px] font-bold tracking-[-0.05em] text-ink-strong max-[380px]:text-[108px] short:text-[104px]">
+          <span aria-hidden className="text-[120px] tracking-tighter text-text max-[380px]:text-[108px] short:text-[104px]">
             {next.repsIntoSet}
           </span>
-          <span aria-hidden className="text-[40px] font-light text-muted">/{next.reps}</span>
+          <span aria-hidden className="text-[40px] text-secondary">/{next.reps}</span>
         </p>
       </div>
 
@@ -61,7 +61,7 @@ function EdgeButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-[136px] w-[76px] shrink-0 items-center justify-center rounded-[22px] border-[1.5px] border-line bg-surface text-[32px] font-medium text-ink transition active:scale-95 active:bg-sunken disabled:opacity-40 max-[380px]:h-[132px] max-[380px]:w-[68px] short:h-[124px] short:w-[72px] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+      className="flex h-[136px] w-[76px] shrink-0 items-center justify-center rounded-[22px] border-[1.5px] border-surface bg-surface text-[32px] text-text transition active:scale-95 active:bg-surface disabled:opacity-40 max-[380px]:h-[132px] max-[380px]:w-[68px] short:h-[124px] short:w-[72px] motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
     >
       {children}
     </button>

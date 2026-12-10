@@ -6,10 +6,10 @@ import { SiteFooter } from "@/components/site-footer";
 import { WhatCounts } from "@/components/landing/what-counts";
 import { WhatIsCindy } from "@/components/landing/what-is-cindy";
 import { WhatYouNeed } from "@/components/landing/what-you-need";
-import { NIGHT } from "@/lib/theme";
+import { PRIMARY } from "@/lib/theme";
 
 /** Browser bar matches the dark hero. */
-export const viewport: Viewport = { themeColor: NIGHT };
+export const viewport: Viewport = { themeColor: PRIMARY };
 
 /**
  * Landing page for guests (signed-in visitors are sent to the dashboard by
@@ -20,7 +20,7 @@ export const viewport: Viewport = { themeColor: NIGHT };
  */
 export default function LandingPage() {
   return (
-    <div className="h-full overflow-y-auto bg-night [container-type:size] motion-safe:scroll-smooth">
+    <div className="h-full overflow-y-auto bg-primary @container-size motion-safe:scroll-smooth">
       <main>
         <Hero />
         <WhatIsCindy />

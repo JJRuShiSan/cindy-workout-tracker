@@ -1,9 +1,103 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/*
+ * CindyScore design tokens: docs/design-system.md is the source of truth.
+ * Resetting each namespace to `initial` makes off-system classes
+ * (bg-red-500, text-lg, rounded-xl) not exist at all.
+ */
+@theme {
+  --color-*: initial;
+  --color-accent: #c7e831;
+  --color-primary: #1f303c;
+  --color-secondary: #acb5c5;
+  --color-surface: #344450;
+  --color-text: #f7fafc;
+  --color-accent-tint: rgb(199 232 49 / 0.25);
+  --color-scrim: rgb(31 48 60 / 0.6);
+
+  --font-*: initial;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-display: 32px;
+  --text-display--line-height: 32px;
+  --text-h1: 24px;
+  --text-h1--line-height: 32px;
+  --text-h2: 20px;
+  --text-h2--line-height: 24px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-caption: 14px;
+  --text-caption--line-height: 20px;
+
+  /* Not in the doc's token list, but the doc allows one weight and no shadows. */
+  --font-weight-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+
+  --radius-*: initial;
+  --radius-md: 8px;
+  --radius-lg: 20px;
+  --radius-full: 9999px;
+
+  /* App animations (not design tokens). */
+  --animate-pop: pop 300ms ease-out;
+  --animate-blink: blink 1s ease-in-out infinite;
+  --animate-drop: drop 160ms ease-out;
+  @keyframes pop {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.08);
+    }
+  }
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Screen-size variants (layout only). */
+@custom-variant short (@media (max-height: 720px));
+@custom-variant tiny (@media (max-height: 580px));
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 480px));
+
+/* No default borders in the design: anything with a border width and no colour gets `surface`. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-surface);
+  }
+  /* One weight (600) for all text, bold tags included. */
+  b,
+  strong {
+    font-weight: inherit;
+  }
+}
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 /* App-like: the page itself never scrolls or bounces. */
@@ -15,15 +109,16 @@ body {
 }
 
 body {
-  @apply bg-paper font-sans text-ink antialiased;
+  @apply bg-primary font-sans text-text antialiased;
+  font-weight: 600;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 /* Summary: the bar of the unfinished round, striped. */
 .bar-partial {
-  background: repeating-linear-gradient(135deg, theme("colors.sunken") 0 4px, theme("colors.line") 4px 8px);
-  box-shadow: inset 0 0 0 1.5px theme("colors.muted");
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1.5px var(--color-secondary);
 }
 
 /* Live screen: the "Time!" bar that fills before the summary opens (duration set inline). */
@@ -37,8 +132,8 @@ body {
 }
 
 /*
- * Desktop phone frame (the `frame` breakpoint, 600px, with a mouse or
- * trackpad): hide the scrollbars inside it so it looks like a phone screen.
+ * Desktop (600px+, with a mouse or trackpad): hide the scrollbars inside the
+ * phone-width column so it looks like a phone screen.
  * Scrolling still works with the wheel, trackpad and keyboard. Touch screens
  * (phones and tablets, even sideways) keep their own overlay bars.
  */

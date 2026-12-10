@@ -23,7 +23,7 @@ export function PillHeading({ as: Tag, children, id, tabIndex, className }: Pill
       <Tag
         id={id}
         tabIndex={tabIndex}
-        className="flex h-[60px] shrink-0 items-center whitespace-nowrap rounded-r-full bg-accent pl-6 pr-8 text-[28px] font-bold leading-none tracking-[-0.02em] text-white outline-none short:h-14 short:pr-7 short:text-[24px]"
+        className="flex h-[60px] shrink-0 items-center whitespace-nowrap rounded-r-full bg-accent pl-6 pr-8 text-[28px] leading-none tracking-[-0.02em] text-primary outline-hidden short:h-14 short:pr-7 short:text-[24px]"
       >
         {children}
       </Tag>

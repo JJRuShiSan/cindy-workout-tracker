@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleAlert, LockKeyhole, LogOut, RotateCw, Volume2, VolumeX } from "lucide-react";
+import { Check, CircleAlert, LockKeyhole, LogOut, RotateCw, Volume2, VolumeX } from "@/components/icons";
 import { useEffect, useId, useRef, useState } from "react";
 import { cardClass, Eyebrow } from "@/components/dashboard/tile";
 import { PillHeading } from "@/components/pill-heading";
@@ -12,7 +12,7 @@ import type { UserDto } from "@/types/api";
 
 /** Most characters a name can have (the server's limit). */
 const NAME_MAX = 40;
-const card = (className?: string) => cardClass(cn("border border-line bg-surface", className));
+const card = (className?: string) => cardClass(cn("border border-surface bg-surface", className));
 
 /**
  * Account: who you are, the workout settings kept on this phone (Sound), the
@@ -33,11 +33,11 @@ export function AccountScreen() {
         <AccountSkeleton />
       ) : (
         <div role="alert" className="px-5 pb-10 pt-8 text-center">
-          <p className="text-xl font-bold text-ink-strong">Couldn&apos;t load your account.</p>
+          <p className="text-h2 text-text">Couldn&apos;t load your account.</p>
           <button
             type="button"
             onClick={() => void user.refetch()}
-            className="mx-auto mt-5 flex h-12 items-center gap-2 rounded-full bg-accent px-6 text-base font-bold text-ink-strong active:bg-accent-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+            className="mx-auto mt-5 flex h-12 items-center gap-2 rounded-full bg-accent px-6 text-body text-primary active:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
           >
             <RotateCw size={18} strokeWidth={2.25} aria-hidden />
             Try again
@@ -59,31 +59,31 @@ function AccountBody({ user }: { user: UserDto }) {
   return (
     <>
       <section aria-label="Your account" className="px-5 pb-[22px] pt-6">
-        <p className="text-[44px] font-bold leading-[1.02] tracking-[-0.035em] text-ink-strong [overflow-wrap:anywhere]">
+        <p className="text-[44px] leading-[1.02] tracking-[-0.035em] text-text wrap-anywhere">
           {user.displayName || "Hi there"}
         </p>
-        {user.email ? <p className="mt-2 text-[17px] text-ink [overflow-wrap:anywhere]">{user.email}</p> : null}
-        <p className="mt-1 text-[15px] text-muted">
+        {user.email ? <p className="mt-2 text-[17px] text-text wrap-anywhere">{user.email}</p> : null}
+        <p className="mt-1 text-[15px] text-secondary">
           Member since {new Date(user.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
         </p>
       </section>
-      <div aria-hidden className="mx-5 h-[3px] rounded-sm bg-night" />
+      <div aria-hidden className="mx-5 h-[3px] rounded-md bg-primary" />
 
       <SectionTitle>Settings</SectionTitle>
       <div className="space-y-3 px-4">
         <SoundCard />
         <section aria-label="Privacy" className={card("flex-row items-start gap-3")}>
-          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-sunken text-accent-text">
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-accent">
             <LockKeyhole size={20} strokeWidth={2.2} />
           </span>
-          <p className="text-[15px] leading-[1.45] text-ink">
-            <b className="mb-0.5 block font-bold text-ink-strong">Video never leaves your phone</b>
+          <p className="text-[15px] leading-[1.45] text-text">
+            <b className="mb-0.5 block text-text">Video never leaves your phone</b>
             We store your account, your workouts and each rep&apos;s time and movement.
           </p>
         </section>
       </div>
 
-      <div aria-hidden className="mx-5 mt-7 h-[3px] rounded-sm bg-night" />
+      <div aria-hidden className="mx-5 mt-7 h-[3px] rounded-md bg-primary" />
       <SectionTitle>Profile</SectionTitle>
       <div className="px-4">
         <NameForm saved={user.displayName ?? ""} onSaved={() => setToast("Name saved")} />
@@ -96,8 +96,8 @@ function AccountBody({ user }: { user: UserDto }) {
       {/* Toast: absolute, so it sits over the bottom of the screen (AppShell is relative). */}
       <div role="status" className="pointer-events-none absolute inset-x-4 bottom-5 z-30">
         {toast ? (
-          <p className="flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-night px-4 text-base font-medium text-surface shadow-[0_6px_20px_rgba(26,21,27,.2)]">
-            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-success">
+          <p className="flex min-h-[52px] items-center gap-2.5 rounded-md bg-primary px-4 text-body text-text">
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-accent">
               <Check size={14} strokeWidth={3} />
             </span>
             {toast}
@@ -109,7 +109,7 @@ function AccountBody({ user }: { user: UserDto }) {
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="px-5 pb-3 pt-[22px] text-[22px] font-bold tracking-[-0.02em] text-ink-strong">{children}</h2>;
+  return <h2 className="px-5 pb-3 pt-[22px] text-[22px] tracking-[-0.02em] text-text">{children}</h2>;
 }
 
 /** The same Sound switch as the live screen's ⋯ menu (kept on this phone). */
@@ -126,18 +126,18 @@ function SoundCard() {
         role="switch"
         aria-checked={soundOn}
         onClick={() => setSoundOn(!soundOn)}
-        className="mt-3 flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-sunken px-4 py-2 text-left active:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="mt-3 flex min-h-[60px] w-full items-center gap-3 rounded-md bg-surface px-4 py-2 text-left active:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
       >
         {soundOn ? <Volume2 size={22} aria-hidden className="shrink-0" /> : <VolumeX size={22} aria-hidden className="shrink-0" />}
         <span className="flex flex-1 flex-col gap-0.5">
-          <span className="text-base font-bold text-ink-strong">Sound</span>
-          <span className="text-sm text-muted">Tones during the workout</span>
+          <span className="text-body text-text">Sound</span>
+          <span className="text-caption text-secondary">Tones during the workout</span>
         </span>
-        <span aria-hidden className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", soundOn ? "bg-accent" : "bg-line")}>
+        <span aria-hidden className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", soundOn ? "bg-accent" : "bg-primary")}>
           <span
             className={cn(
-              "absolute top-1 size-5 rounded-full bg-surface shadow transition-[left] motion-reduce:transition-none",
-              soundOn ? "left-6" : "left-1",
+              "absolute top-1 size-5 rounded-full transition-[left] motion-reduce:transition-none",
+              soundOn ? "left-6 bg-primary" : "left-1 bg-secondary",
             )}
           />
         </span>
@@ -175,10 +175,10 @@ function NameForm({ saved, onSaved }: { saved: string; onSaved: () => void }) {
         <span id={`${id}-title`}>Change your name</span>
       </Eyebrow>
       <div className="mt-3 flex items-baseline justify-between gap-3">
-        <label htmlFor={`${id}-name`} className="text-[15px] font-medium text-ink-strong">
+        <label htmlFor={`${id}-name`} className="text-[15px] text-text">
           Name
         </label>
-        <span aria-hidden className="text-sm font-light tabular-nums text-muted">
+        <span aria-hidden className="text-caption tabular-nums text-secondary">
           {draft.length} / {NAME_MAX}
         </span>
       </div>
@@ -196,25 +196,25 @@ function NameForm({ saved, onSaved }: { saved: string; onSaved: () => void }) {
           if (failed) update.reset();
         }}
         className={cn(
-          "mt-2 h-14 w-full rounded-2xl bg-paper px-4 text-[17px] text-ink-strong outline-none ring-[1.5px] ring-inset ring-line",
-          "placeholder:font-light placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent",
-          failed && "ring-2 ring-danger",
+          "mt-2 h-14 w-full rounded-md bg-primary px-4 text-[17px] text-text outline-hidden ring-[1.5px] ring-inset ring-surface",
+          " placeholder:text-secondary focus-visible:ring-2 focus-visible:ring-accent",
+          failed && "ring-2 ring-accent",
         )}
       />
       {failed ? (
-        <p id={`${id}-error`} role="alert" className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-danger-tint px-3 py-2.5 text-sm font-medium leading-[1.4] text-danger">
+        <p id={`${id}-error`} role="alert" className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-accent-tint px-3 py-2.5 text-caption leading-[1.4] text-accent">
           <CircleAlert size={18} strokeWidth={2.4} aria-hidden className="mt-px shrink-0" />
           Couldn&apos;t save your name. Check your connection and try again.
         </p>
       ) : (
-        <p id={`${id}-hint`} className="mt-2 text-sm font-light leading-[1.4] text-muted">
+        <p id={`${id}-hint`} className="mt-2 text-caption leading-[1.4] text-secondary">
           Leave it empty and we&apos;ll just say &quot;Hi there&quot;.
         </p>
       )}
       <button
         type="submit"
         disabled={!changed || update.isPending}
-        className="mt-3.5 h-[52px] w-full rounded-full bg-accent text-[17px] font-bold text-ink-strong transition active:scale-[.98] active:bg-accent-pressed disabled:bg-sunken disabled:text-muted disabled:active:scale-100 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        className="mt-3.5 h-[52px] w-full rounded-full bg-accent text-[17px] text-primary transition active:scale-[.98] active:bg-accent disabled:bg-surface disabled:text-secondary disabled:active:scale-100 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         {update.isPending ? "Saving…" : "Save"}
       </button>
@@ -233,7 +233,7 @@ function SignOut() {
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[17px] font-bold text-ink-strong ring-2 ring-inset ring-night active:bg-sunken focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent"
+        className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[17px] text-text ring-2 ring-inset ring-primary active:bg-surface focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-accent"
       >
         <LogOut size={22} aria-hidden />
         Sign out
@@ -245,18 +245,18 @@ function SignOut() {
 
 /** Blocks shaped like the name and the cards while the account loads. */
 function AccountSkeleton() {
-  const block = "bg-sunken motion-safe:animate-pulse";
+  const block = "bg-surface motion-safe:animate-pulse";
   return (
     <div aria-busy="true" aria-label="Loading your account" className="pb-10">
       <div className="space-y-2.5 px-5 pb-[22px] pt-6">
-        <div className={cn(block, "h-11 w-40 rounded-xl")} />
-        <div className={cn(block, "h-4 w-52 rounded-lg")} />
-        <div className={cn(block, "h-4 w-44 rounded-lg")} />
+        <div className={cn(block, "h-11 w-40 rounded-md")} />
+        <div className={cn(block, "h-4 w-52 rounded-md")} />
+        <div className={cn(block, "h-4 w-44 rounded-md")} />
       </div>
       <div className="space-y-3 px-4 pt-6">
-        <div className={cn(block, "h-[124px] rounded-3xl")} />
-        <div className={cn(block, "h-[100px] rounded-3xl")} />
-        <div className={cn(block, "h-[220px] rounded-3xl")} />
+        <div className={cn(block, "h-[124px] rounded-md")} />
+        <div className={cn(block, "h-[100px] rounded-md")} />
+        <div className={cn(block, "h-[220px] rounded-md")} />
       </div>
     </div>
   );

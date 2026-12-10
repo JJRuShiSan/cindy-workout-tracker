@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { Slide } from "./content";
@@ -155,7 +155,7 @@ export function HowItWorksCarousel({ slides, labelledBy }: { slides: readonly Sl
                 if (!swiped.current && !isActive) go(i);
               }}
               className={cn(
-                "absolute left-1/2 top-0 h-full will-change-transform motion-safe:transition-[transform,opacity] motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(.22,.8,.24,1)]",
+                "absolute left-1/2 top-0 h-full will-change-transform motion-safe:transition-[transform,opacity] motion-safe:duration-420 motion-safe:ease-[cubic-bezier(.22,.8,.24,1)]",
                 !isActive && "cursor-pointer",
               )}
               // Before the effect runs (server render): stack every card in the centre, only the first visible.
@@ -171,7 +171,7 @@ export function HowItWorksCarousel({ slides, labelledBy }: { slides: readonly Sl
                     )}
                     style={{ left: `${s.callout.left}%`, top: `${s.callout.top}%`, width: `${s.callout.width}%`, height: `${s.callout.height}%` }}
                   >
-                    <span className="absolute -right-0.5 top-[calc(100%+6px)] whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-[12px] font-bold text-ink-strong shadow-[0_2px_6px_rgba(0,0,0,0.18)]">
+                    <span className="absolute -right-0.5 top-[calc(100%+6px)] whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-[12px] text-primary">
                       {s.callout.label}
                     </span>
                   </div>
@@ -181,7 +181,7 @@ export function HowItWorksCarousel({ slides, labelledBy }: { slides: readonly Sl
                 ref={(el) => {
                   dims.current[i] = el;
                 }}
-                className="pointer-events-none absolute inset-0 rounded-[30px] bg-night opacity-0 motion-safe:transition-opacity motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(.22,.8,.24,1)]"
+                className="pointer-events-none absolute inset-0 rounded-[30px] bg-primary opacity-0 motion-safe:transition-opacity motion-safe:duration-420 motion-safe:ease-[cubic-bezier(.22,.8,.24,1)]"
               />
             </div>
           );
@@ -196,8 +196,8 @@ export function HowItWorksCarousel({ slides, labelledBy }: { slides: readonly Sl
             <p className="sr-only">
               {i + 1} of {n}
             </p>
-            <h3 className="text-[20px] font-bold leading-snug tracking-[-0.01em] text-surface short:text-[18px]">{s.title}</h3>
-            <p className="mx-auto mt-1 max-w-[34ch] text-balance text-[15px] font-light leading-[1.45] text-night-muted">{s.text}</p>
+            <h3 className="text-[20px] leading-snug tracking-[-0.01em] text-text short:text-[18px]">{s.title}</h3>
+            <p className="mx-auto mt-1 max-w-[34ch] text-balance text-[15px] leading-[1.45] text-secondary">{s.text}</p>
           </div>
         ))}
       </div>
@@ -217,12 +217,12 @@ export function HowItWorksCarousel({ slides, labelledBy }: { slides: readonly Sl
                 dotRefs.current[i] = el;
               }}
               onClick={() => go(i)}
-              className="grid h-11 w-6 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night"
+              className="grid h-11 w-6 place-items-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span
                 className={cn(
-                  "block h-2 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-[250ms]",
-                  i === active ? "w-5 bg-accent-on-night" : "w-2 bg-white/30",
+                  "block h-2 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-250",
+                  i === active ? "w-5 bg-accent" : "w-2 bg-surface/30",
                 )}
               />
             </button>
@@ -242,7 +242,7 @@ function ArrowButton({ label, onClick, children }: { label: string; onClick: () 
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-12 place-items-center rounded-full text-surface ring-[1.5px] ring-inset ring-white/25 active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night"
+      className="grid size-12 place-items-center rounded-full text-text ring-[1.5px] ring-inset ring-secondary/25 active:bg-surface/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
     >
       {children}
     </button>

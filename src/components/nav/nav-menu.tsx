@@ -1,6 +1,6 @@
 "use client";
 
-import { History, House, LogOut, Play, UserRound, type LucideIcon } from "lucide-react";
+import { History, House, LogOut, Play, UserRound, type IconComponent } from "@/components/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { FocusEvent, Ref } from "react";
@@ -24,11 +24,11 @@ interface NavMenuProps {
 
 const itemClass = (current: boolean) =>
   cn(
-    "relative flex min-h-[52px] w-full items-center gap-3.5 rounded-[14px] px-3.5 text-[17px] text-ink active:bg-sunken",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+    "relative flex min-h-[52px] w-full items-center gap-3.5 rounded-[14px] px-3.5 text-[17px] text-text active:bg-surface",
+    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
     current
-      ? "bg-sunken font-bold text-ink-strong before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r before:bg-accent"
-      : "font-medium",
+      ? "bg-surface text-text before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-md before:bg-accent"
+      : "",
   );
 
 /** The navbar's dropdown: who is signed in, the main places, and Sign out. */
@@ -39,7 +39,7 @@ export function NavMenu({ ref, id, onNavigate, onBlur, onSignOut }: NavMenuProps
   const recent = useWorkouts({ limit: RECENT_WORKOUT_LIMIT });
   const openWorkout = findOpenWorkout(recent.data ?? []);
 
-  const item = (href: string, label: string, Icon: LucideIcon) => {
+  const item = (href: string, label: string, Icon: IconComponent) => {
     const current = pathname === href;
     return (
       <li>
@@ -59,15 +59,15 @@ export function NavMenu({ ref, id, onNavigate, onBlur, onSignOut }: NavMenuProps
       // Focusable, so a tap on its plain text keeps focus (and Escape) inside the menu.
       tabIndex={-1}
       onBlur={onBlur}
-      className="absolute right-3 top-[calc(100%+8px)] w-[280px] max-w-[calc(100%-24px)] rounded-[22px] border-2 border-night bg-surface p-2 outline-none shadow-[0_16px_40px_rgba(26,21,27,0.28)] motion-safe:animate-drop"
+      className="absolute right-3 top-[calc(100%+8px)] w-[280px] max-w-[calc(100%-24px)] rounded-[22px] border-2 border-primary bg-surface p-2 outline-hidden motion-safe:animate-drop"
     >
       {user ? (
-        <div className="px-3.5 pb-2 pt-2.5 text-[13px] text-muted">
-          <p className="truncate text-[15px] font-bold text-ink">{user.displayName ?? "Signed in"}</p>
+        <div className="px-3.5 pb-2 pt-2.5 text-[13px] text-secondary">
+          <p className="truncate text-[15px] text-text">{user.displayName ?? "Signed in"}</p>
           <p className="truncate">{user.email}</p>
         </div>
       ) : null}
-      <hr className="mx-2 my-1.5 border-line" />
+      <hr className="mx-2 my-1.5 border-surface" />
       <ul>
         {item("/dashboard", "Dashboard", House)}
         {recent.isPending ? (
@@ -81,7 +81,7 @@ export function NavMenu({ ref, id, onNavigate, onBlur, onSignOut }: NavMenuProps
         {item("/history", "History", History)}
         {item("/account", "Account", UserRound)}
       </ul>
-      <hr className="mx-2 my-1.5 border-line" />
+      <hr className="mx-2 my-1.5 border-surface" />
       {/* Posts the server action before JS loads; after that, asks first (SignOutSheet). */}
       <form
         action={logout}
@@ -90,7 +90,7 @@ export function NavMenu({ ref, id, onNavigate, onBlur, onSignOut }: NavMenuProps
           onSignOut();
         }}
       >
-        <button type="submit" aria-haspopup="dialog" className={cn(itemClass(false), "text-muted")}>
+        <button type="submit" aria-haspopup="dialog" className={cn(itemClass(false), "text-secondary")}>
           <LogOut size={22} aria-hidden />
           Sign out
         </button>
@@ -112,7 +112,7 @@ function OpenWorkoutItem({ workout, onNavigate }: { workout: WorkoutDto; onNavig
         <span aria-hidden className="mx-1.5 size-2.5 shrink-0 rounded-full bg-accent motion-safe:animate-blink" />
         {live ? "Resume workout" : "Continue setup"}
         {live && startedAtMs !== null ? (
-          <span className="ml-auto text-[13px] font-bold tabular-nums text-accent-text">
+          <span className="ml-auto text-[13px] tabular-nums text-accent">
             {isOver ? "Time's up" : `${formatClock(secondsLeft)} left`}
           </span>
         ) : null}

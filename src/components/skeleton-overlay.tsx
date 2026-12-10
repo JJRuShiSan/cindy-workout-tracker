@@ -3,6 +3,7 @@
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import type { Landmark } from "@/lib/pose/geometry";
 import { LANDMARK as L } from "@/lib/pose/movements";
+import { ACCENT, TEXT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /** Body lines to draw (arms, torso, legs). Face and hands are skipped. */
@@ -67,7 +68,7 @@ export const SkeletonOverlay = forwardRef<SkeletonOverlayHandle, { mirrored: boo
 
         ctx.lineWidth = 4;
         ctx.lineCap = "round";
-        ctx.strokeStyle = good ? "#BF6B35" : "rgba(255,252,248,0.6)";
+        ctx.strokeStyle = good ? ACCENT : TEXT;
         for (const [a, b] of CONNECTIONS) {
           if (!seen(a) || !seen(b)) continue;
           const [ax, ay] = px(landmarks[a]!);
@@ -77,7 +78,7 @@ export const SkeletonOverlay = forwardRef<SkeletonOverlayHandle, { mirrored: boo
           ctx.lineTo(bx, by);
           ctx.stroke();
         }
-        ctx.fillStyle = "#FFFCF8";
+        ctx.fillStyle = TEXT;
         for (const i of JOINTS) {
           if (!seen(i)) continue;
           const [x, y] = px(landmarks[i]!);

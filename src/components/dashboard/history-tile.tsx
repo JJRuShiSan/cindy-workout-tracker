@@ -6,10 +6,10 @@ export function HistoryTile({ completedCount }: { completedCount: number }) {
   return (
     <Link href="/history" className={tileClass("col-span-2")}>
       <Eyebrow>History</Eyebrow>
-      <span className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink-strong">
+      <span className="mt-1.5 text-[22px] leading-tight tracking-[-0.02em] text-text">
         {completedCount} {completedCount === 1 ? "Cindy" : "Cindys"} completed
       </span>
-      <span className="mt-1.5 text-[15px] leading-snug text-muted">
+      <span className="mt-1.5 text-[15px] leading-snug text-secondary">
         Every workout, your notes and your progress over time.
       </span>
       <TileFooter>See full history</TileFooter>

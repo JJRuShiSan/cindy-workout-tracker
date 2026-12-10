@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsMutating } from "@tanstack/react-query";
-import { CircleSlash, CloudOff, RotateCw } from "lucide-react";
+import { CircleSlash, CloudOff, RotateCw } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -51,13 +51,13 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
     const missing = error instanceof ApiError && error.code === "not_found";
     return (
       <main className="px-6 py-16 text-center">
-        <p className="text-xl font-bold text-ink-strong">{missing ? "We couldn't find this workout." : "Couldn't load your workout."}</p>
+        <p className="text-h2 text-text">{missing ? "We couldn't find this workout." : "Couldn't load your workout."}</p>
         <div className="mt-5 flex flex-col items-center gap-2">
           {missing ? null : (
             <button
               type="button"
               onClick={() => void refetch()}
-              className="flex h-12 items-center gap-2 rounded-full bg-accent px-6 text-base font-bold text-ink-strong active:bg-accent-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+              className="flex h-12 items-center gap-2 rounded-full bg-accent px-6 text-body text-primary active:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
             >
               <RotateCw size={18} strokeWidth={2.25} aria-hidden />
               Try again
@@ -84,9 +84,9 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
       <PillHeading as="h1" className="mt-6">
         {justFinished ? "Check your reps" : "Your workout"}
       </PillHeading>
-      <p className="flex flex-wrap items-center gap-2.5 px-5 pt-4 text-[15px] text-muted">
+      <p className="flex flex-wrap items-center gap-2.5 px-5 pt-4 text-[15px] text-secondary">
         <LevelTag>{level}</LevelTag>
-        {abandoned ? <LevelTag className="bg-night text-surface">Abandoned</LevelTag> : null}
+        {abandoned ? <LevelTag className="bg-primary text-text">Abandoned</LevelTag> : null}
         <span>
           {formatDay(when, now)} · {formatTime(when)}
         </span>
@@ -95,7 +95,7 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
       {/* Always in the page, so screen readers hear the message change. */}
       <div role="status">
         {finishing && !saved ? (
-          <p className="mx-4 mt-4 flex items-center gap-2.5 rounded-2xl bg-sunken px-4 py-3 text-[15px] text-ink">
+          <p className="mx-4 mt-4 flex items-center gap-2.5 rounded-md bg-surface px-4 py-3 text-[15px] text-text">
             {online ? null : <CloudOff size={18} aria-hidden className="shrink-0" />}
             {online ? "Saving your workout…" : "You're offline. Your workout is saved when you're back online."}
           </p>
@@ -103,20 +103,20 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
       </div>
 
       <section aria-label="Score" className="flex items-end justify-between gap-3 px-5 pb-4 pt-[18px]">
-        <span className="pb-[30px] text-[22px] font-medium text-ink">Score:</span>
+        <span className="pb-[30px] text-[22px] text-text">Score:</span>
         <p className="text-right">
           <span className="sr-only">
             {rounds} {rounds === 1 ? "round" : "rounds"} and {extraReps} {extraReps === 1 ? "rep" : "reps"}
           </span>
-          <span aria-hidden className="block text-[84px] font-bold leading-[0.9] tracking-[-0.045em] tabular-nums text-ink-strong max-[380px]:text-[72px]">
+          <span aria-hidden className="block text-[84px] leading-[0.9] tracking-[-0.045em] tabular-nums text-text max-[380px]:text-[72px]">
             {formatScore(workout.totalReps)}
           </span>
-          <span aria-hidden className="mt-2 block text-[15px] text-muted">
+          <span aria-hidden className="mt-2 block text-[15px] text-secondary">
             {rounds} {rounds === 1 ? "round" : "rounds"} · {extraReps} {extraReps === 1 ? "rep" : "reps"}
           </span>
         </p>
       </section>
-      <div aria-hidden className="mx-5 h-[3px] rounded-sm bg-night" />
+      <div aria-hidden className="mx-5 h-[3px] rounded-md bg-primary" />
 
       <div className="px-4 pt-4">
         {abandoned ? (
@@ -124,17 +124,17 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
         ) : workout.totalReps === 0 ? null : stats.data ? (
           <BestScoreCard workout={workout} stats={stats.data} justFinished={justFinished} saved={saved} />
         ) : stats.isPending ? (
-          <div aria-hidden className="h-[92px] rounded-3xl bg-sunken motion-safe:animate-pulse" />
+          <div aria-hidden className="h-[92px] rounded-md bg-surface motion-safe:animate-pulse" />
         ) : null}
       </div>
 
       {workout.totalReps === 0 ? (
-        <div className={cardClass("mx-4 mt-5 items-center border border-line bg-surface px-[22px] py-8 text-center")}>
-          <span aria-hidden className="grid size-16 place-items-center rounded-full bg-sunken text-muted">
+        <div className={cardClass("mx-4 mt-5 items-center border border-surface bg-surface px-[22px] py-8 text-center")}>
+          <span aria-hidden className="grid size-16 place-items-center rounded-full bg-surface text-secondary">
             <CircleSlash size={30} strokeWidth={2} />
           </span>
-          <h2 className="mt-4 text-[22px] font-bold text-ink-strong">No reps were counted</h2>
-          <p className="mt-2 text-[15px] leading-normal text-muted">
+          <h2 className="mt-4 text-[22px] text-text">No reps were counted</h2>
+          <p className="mt-2 text-[15px] leading-normal text-secondary">
             Next time, make sure your whole body is in the picture before you start.
           </p>
         </div>
@@ -167,11 +167,11 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
       */}
 
       <div className="px-5 pt-7">
-        <div aria-hidden className="h-[3px] rounded-sm bg-night" />
+        <div aria-hidden className="h-[3px] rounded-md bg-primary" />
         <ButtonLink href="/dashboard" variant="primary" on="paper" className="mt-6">
           Done
         </ButtonLink>
-        <p className="mt-3.5 text-center text-[13px] text-muted">{saved ? "Saved. Done takes you back home." : "Done takes you back home."}</p>
+        <p className="mt-3.5 text-center text-[13px] text-secondary">{saved ? "Saved. Done takes you back home." : "Done takes you back home."}</p>
       </div>
     </main>
   );
@@ -181,20 +181,20 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 px-5 pb-3.5 pt-8">
-      <h2 className="whitespace-nowrap text-[22px] font-bold tracking-[-0.02em] text-ink-strong">{children}</h2>
-      <span aria-hidden className="h-0.5 flex-1 bg-line" />
+      <h2 className="whitespace-nowrap text-[22px] tracking-[-0.02em] text-text">{children}</h2>
+      <span aria-hidden className="h-0.5 flex-1 bg-surface" />
     </div>
   );
 }
 
 /** Blocks shaped like the score and cards while the workout loads. */
 function SummarySkeleton() {
-  const block = "rounded-3xl bg-sunken motion-safe:animate-pulse";
+  const block = "rounded-md bg-surface motion-safe:animate-pulse";
   return (
     <main aria-busy="true" aria-label="Loading your workout" className="pb-10">
-      <div className="mt-6 h-[60px] w-[230px] rounded-r-full bg-sunken" />
+      <div className="mt-6 h-[60px] w-[230px] rounded-r-full bg-surface" />
       <div className="flex justify-end px-5 pt-6">
-        <div className="h-[76px] w-[200px] rounded-2xl bg-sunken" />
+        <div className="h-[76px] w-[200px] rounded-md bg-surface" />
       </div>
       <div className="grid grid-cols-2 gap-3 px-4 pt-8">
         <div className={cn(block, "col-span-2 h-[92px]")} />

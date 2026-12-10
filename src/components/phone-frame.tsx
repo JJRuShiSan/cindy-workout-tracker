@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
 
 /**
- * Locks the app to a phone-sized screen. On a phone it fills the viewport
- * exactly (100dvh). On wider screens it shows as a centered phone frame,
- * square-cornered, with its scrollbars hidden (`.phone-frame` in globals.css).
+ * Locks the app to a phone-width column (design frame 402 px wide). On a
+ * phone it fills the viewport exactly (100dvh); on wider screens the column
+ * is centred with `primary` around it (design system §7). On desktop its
+ * scrollbars are hidden (`.phone-frame` in globals.css).
  */
 export function PhoneFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="h-dvh w-full frame:grid frame:place-items-center frame:bg-backdrop">
-      <div className="phone-frame relative h-full w-full overflow-hidden bg-paper frame:h-[min(932px,calc(100dvh-48px))] frame:w-[430px] frame:shadow-[0_24px_60px_rgba(26,21,27,0.18)] frame:ring-1 frame:ring-line">
-        {children}
-      </div>
+    <div className="h-dvh w-full bg-primary">
+      <div className="phone-frame relative mx-auto h-full w-full max-w-[402px] overflow-hidden bg-primary">{children}</div>
     </div>
   );
 }

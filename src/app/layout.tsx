@@ -1,22 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { DM_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { PhoneFrame } from "@/components/phone-frame";
 import { Providers } from "@/components/providers";
-import { PAPER } from "@/lib/theme";
+import { PRIMARY } from "@/lib/theme";
 import "./globals.css";
 
-/** Main font, self-hosted by Next at build time (no request to Google from the browser). */
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+/** The only font (design system): DM Sans SemiBold, self-hosted by Next at build time. */
+const dmSans = DM_Sans({ subsets: ["latin"], weight: ["600"], variable: "--font-dm-sans", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "CindyTracker", template: "%s · CindyTracker" },
+  title: { default: "CindyScore", template: "%s · CindyScore" },
   description: "Hands-free rep counting for the Cindy workout.",
-  appleWebApp: { capable: true, title: "CindyTracker", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "CindyScore", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
-  themeColor: PAPER,
+  themeColor: PRIMARY,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -24,7 +24,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={figtree.variable}>
+    <html lang="en" className={dmSans.variable}>
       <body>
         <Providers>
           <PhoneFrame>{children}</PhoneFrame>

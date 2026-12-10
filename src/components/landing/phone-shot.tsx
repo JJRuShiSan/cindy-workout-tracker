@@ -25,11 +25,11 @@ export function PhoneShot({
   return (
     <div
       className={cn(
-        "w-fit rounded-[30px] bg-[#120E12] p-[5px] shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_18px_40px_rgba(0,0,0,0.35)]",
+        "w-fit rounded-[30px] bg-[#120E12] p-[5px] ",
         className,
       )}
     >
-      <div className="relative aspect-[424/860] h-full overflow-hidden rounded-[25px] bg-paper">
+      <div className="relative aspect-424/860 h-full overflow-hidden rounded-[25px] bg-primary">
         <Image
           src={src}
           alt={alt}

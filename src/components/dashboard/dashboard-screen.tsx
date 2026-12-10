@@ -1,6 +1,6 @@
 "use client";
 
-import { LockKeyhole, RotateCw } from "lucide-react";
+import { LockKeyhole, RotateCw } from "@/components/icons";
 import { useState } from "react";
 import { PillHeading } from "@/components/pill-heading";
 import { useSessionUser } from "@/hooks/use-session-user";
@@ -45,9 +45,9 @@ export function DashboardScreen() {
         <DashboardSkeleton />
       ) : (
         <>
-          <p className="px-5 pt-4 text-[17px] text-ink">
-            <b className="font-bold">{user.data?.displayName ? `Hi, ${user.data.displayName}.` : "Hi there."}</b>
-            <span className="mt-0.5 block text-[15px] font-light text-muted">
+          <p className="px-5 pt-4 text-[17px] text-text">
+            <b>{user.data?.displayName ? `Hi, ${user.data.displayName}.` : "Hi there."}</b>
+            <span className="mt-0.5 block text-[15px] text-secondary">
               {firstTime ? "Ready for your first Cindy?" : formatLongDate(now)}
             </span>
           </p>
@@ -56,14 +56,14 @@ export function DashboardScreen() {
             {openWorkout ? <OpenWorkoutTile workout={openWorkout} /> : <StartTile firstTime={firstTime} />}
 
             {stats.isError ? (
-              <div role="alert" className={cardClass("col-span-2 border-2 border-danger bg-danger-tint")}>
-                <p className="text-[17px] font-bold text-ink-strong">Couldn&apos;t load your scores.</p>
-                <p className="mt-1 text-[15px] text-muted">Check your connection and try again.</p>
+              <div role="alert" className={cardClass("col-span-2 border-2 border-accent bg-accent-tint")}>
+                <p className="text-[17px] text-text">Couldn&apos;t load your scores.</p>
+                <p className="mt-1 text-[15px] text-secondary">Check your connection and try again.</p>
                 <button
                   type="button"
                   onClick={() => void stats.refetch()}
                   disabled={stats.isFetching}
-                  className="mt-3.5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-surface text-[17px] font-bold text-ink-strong ring-2 ring-inset ring-accent active:bg-sunken disabled:opacity-60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ink-strong"
+                  className="mt-3.5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-surface text-[17px] text-text ring-2 ring-inset ring-accent active:bg-surface disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-text"
                 >
                   <RotateCw size={20} strokeWidth={2.25} aria-hidden className={cn(stats.isFetching && "motion-safe:animate-spin")} />
                   Try again
@@ -80,7 +80,7 @@ export function DashboardScreen() {
               </>
             ) : null}
 
-            <p className="col-span-2 flex items-start gap-2.5 px-1 pt-2 text-[13px] leading-normal text-muted">
+            <p className="col-span-2 flex items-start gap-2.5 px-1 pt-2 text-[13px] leading-normal text-secondary">
               <LockKeyhole size={18} aria-hidden className="shrink-0" />
               Video never leaves your phone. Only your rep counts are saved.
             </p>
@@ -99,14 +99,14 @@ function FirstTimeTips() {
     "We count every rep for you. Video stays on this phone.",
   ];
   return (
-    <section aria-labelledby="tips-title" className={cardClass("col-span-2 bg-sunken")}>
-      <h2 id="tips-title" className="text-[17px] font-bold text-ink-strong">
+    <section aria-labelledby="tips-title" className={cardClass("col-span-2 bg-surface")}>
+      <h2 id="tips-title" className="text-[17px] text-text">
         Before you start
       </h2>
       <ol className="mt-3 grid gap-3">
         {tips.map((tip, i) => (
-          <li key={tip} className="flex gap-3 text-[15px] leading-snug text-ink">
-            <span aria-hidden className="grid size-[26px] shrink-0 place-items-center rounded-full bg-night text-[13px] font-bold text-surface">
+          <li key={tip} className="flex gap-3 text-[15px] leading-snug text-text">
+            <span aria-hidden className="grid size-[26px] shrink-0 place-items-center rounded-full bg-primary text-[13px] text-text">
               {i + 1}
             </span>
             {tip}
@@ -119,12 +119,12 @@ function FirstTimeTips() {
 
 /** Grey blocks shaped like the greeting and tiles while the first load runs. */
 function DashboardSkeleton() {
-  const block = "rounded-3xl bg-sunken motion-safe:animate-pulse";
+  const block = "rounded-md bg-surface motion-safe:animate-pulse";
   return (
     <div aria-busy="true" aria-label="Loading your dashboard">
       <div className="space-y-2 px-5 pt-4">
-        <div className="h-[18px] w-[120px] rounded-lg bg-line" />
-        <div className="h-3.5 w-40 rounded-lg bg-line" />
+        <div className="h-[18px] w-[120px] rounded-md bg-surface" />
+        <div className="h-3.5 w-40 rounded-md bg-surface" />
       </div>
       <div className="grid grid-cols-2 gap-3.5 px-4 pt-5">
         <div className={cn(block, "col-span-2 h-[206px]")} />

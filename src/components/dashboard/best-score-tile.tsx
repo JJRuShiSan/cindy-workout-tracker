@@ -1,4 +1,4 @@
-import { Trophy } from "lucide-react";
+import { Trophy } from "@/components/icons";
 import Link from "next/link";
 import { formatScore, toScore } from "@/lib/cindy";
 import { formatDay } from "@/lib/dates";
@@ -12,13 +12,13 @@ export function BestScoreTile({ level, best, now }: { level: WorkoutScaling; bes
 
   if (!best) {
     return (
-      <div className={cardClass("border-2 border-dashed border-muted")}>
-        <Eyebrow className="text-muted">
+      <div className={cardClass("border-2 border-dashed border-secondary")}>
+        <Eyebrow className="text-secondary">
           <Trophy size={16} strokeWidth={2.25} aria-hidden />
           Best {label}
         </Eyebrow>
-        <p className="mt-1.5 text-[17px] font-bold leading-tight text-ink-strong">No {label} score yet</p>
-        <p className="mt-1.5 text-[15px] leading-snug text-muted">Choose {label} when you start.</p>
+        <p className="mt-1.5 text-[17px] leading-tight text-text">No {label} score yet</p>
+        <p className="mt-1.5 text-[15px] leading-snug text-secondary">Choose {label} when you start.</p>
       </div>
     );
   }
@@ -34,10 +34,10 @@ export function BestScoreTile({ level, best, now }: { level: WorkoutScaling; bes
         <Trophy size={16} strokeWidth={2.25} aria-hidden />
         Best {label}
       </Eyebrow>
-      <span className="mt-3 text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums text-ink-strong">
+      <span className="mt-3 text-[34px] leading-none tracking-[-0.03em] tabular-nums text-text">
         {formatScore(best.totalReps)}
       </span>
-      <span className="mt-1 text-[13px] text-muted">{formatDay(best.startedAt, now)}</span>
+      <span className="mt-1 text-[13px] text-secondary">{formatDay(best.startedAt, now)}</span>
       <TileFooter>Summary</TileFooter>
     </Link>
   );

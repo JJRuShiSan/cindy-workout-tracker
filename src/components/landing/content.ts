@@ -97,7 +97,7 @@ export const REP_FIX = {
   note: "Half reps aren’t counted. You’ll hear a short tone, so you know to go again.",
 } as const;
 
-/** "What you need". `icon` picks the lucide icon in what-you-need.tsx. */
+/** "What you need". `icon` picks the icon in what-you-need.tsx. */
 export const NEEDS = [
   { icon: "phone", title: "Any phone with a browser", text: "Nothing to install." },
   { icon: "distance", title: "A spot 2–3 m away", text: "Side-on to you, where it can see you and the bar." },
@@ -112,6 +112,6 @@ export const PRIVACY = {
 export const GET_STARTED = { text: "Save every attempt and track your best score." } as const;
 
 export const FOOTER = {
-  copyright: "© 2026 CindyTracker. All rights reserved.",
+  copyright: "© 2026 CindyScore. All rights reserved.",
   // disclaimer: "Not affiliated with CrossFit®.",
 } as const;

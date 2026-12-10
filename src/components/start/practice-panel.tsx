@@ -86,12 +86,12 @@ export function PracticePanel({
     <>
       <section className="flex shrink-0 items-end justify-between" aria-label="Practice count">
         <div>
-          <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-muted">Practice · {label}</p>
+          <p className="text-[13px] uppercase tracking-[0.08em] text-secondary">Practice · {label}</p>
           <p
             key={flashKey}
             aria-live="polite"
             className={cn(
-              "text-[72px] font-bold leading-none tracking-[-0.04em] tabular-nums text-ink-strong short:text-[56px]",
+              "text-[72px]  leading-none tracking-[-0.04em] tabular-nums text-text short:text-[56px]",
               flash === "plus" && "animate-pop motion-reduce:animate-none",
             )}
           >
@@ -99,8 +99,8 @@ export function PracticePanel({
           </p>
         </div>
         <div className="pb-1 text-right">
-          <span className="inline-flex h-7 items-center rounded-full bg-sunken px-3 text-[13px] font-bold text-ink">Not saved</span>
-          <p className="mt-1.5 text-[13px] text-muted">No clock. Just try it.</p>
+          <span className="inline-flex h-7 items-center rounded-full bg-surface px-3 text-[13px] text-text">Not saved</span>
+          <p className="mt-1.5 text-[13px] text-secondary">No clock. Just try it.</p>
         </div>
       </section>
 
@@ -120,16 +120,16 @@ export function PracticePanel({
       <div
         className={cn(
           "flex h-[84px] shrink-0 items-center justify-between gap-2 rounded-[20px] px-2 transition-colors duration-300 short:h-[76px]",
-          flash === "plus" ? "bg-success-tint" : flash === "minus" ? "bg-sunken" : "bg-transparent",
+          flash === "plus" ? "bg-accent-tint" : flash === "minus" ? "bg-surface" : "bg-transparent",
         )}
       >
         <CountButton label="Remove one rep" onClick={() => bump(-1)} disabled={count === 0}>
           −1
         </CountButton>
-        <p className="text-center text-[15px] font-medium text-muted">
+        <p className="text-center text-[15px] text-secondary">
           {camera.state === "ready" ? "Counted by camera" : "Turn on the camera"}
           <br />
-          <span className="font-normal">or fix it with ±1</span>
+          <span>or fix it with ±1</span>
         </p>
         <CountButton label="Add one rep" onClick={() => bump(1)}>
           +1
@@ -156,7 +156,7 @@ function CountButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-16 w-[72px] shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-[28px] font-medium text-ink transition active:scale-95 active:bg-sunken disabled:opacity-40 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="flex h-16 w-[72px] shrink-0 items-center justify-center rounded-md border border-surface bg-surface text-[28px] text-text transition active:scale-95 active:bg-surface disabled:opacity-40 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
     >
       {children}
     </button>

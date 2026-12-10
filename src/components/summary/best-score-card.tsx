@@ -1,4 +1,4 @@
-import { Ban, Trophy } from "lucide-react";
+import { Ban, Trophy } from "@/components/icons";
 import { formatScore } from "@/lib/cindy";
 import { compareToBest } from "@/lib/dashboard";
 import { LEVEL_LABEL } from "@/lib/workout-labels";
@@ -33,19 +33,19 @@ export function BestScoreCard({
 
   if (comparison.kind === "below" && best) {
     return (
-      <div className={cardClass("flex-row items-center gap-3.5 border border-line bg-surface")}>
-        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-accent-text">
+      <div className={cardClass("flex-row items-center gap-3.5 border border-surface bg-surface")}>
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-accent">
           <Trophy size={22} strokeWidth={2.2} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] leading-snug text-muted">
-            Your best {level} score is <b className="font-bold tabular-nums text-ink-strong">{formatScore(best.totalReps)}</b>
+          <p className="text-[15px] leading-snug text-secondary">
+            Your best {level} score is <b className="tabular-nums text-text">{formatScore(best.totalReps)}</b>
           </p>
-          <div aria-hidden className="mt-2.5 h-2 overflow-hidden rounded-full bg-sunken">
+          <div aria-hidden className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface">
             <div className="h-full rounded-full bg-accent" style={{ width: `${comparison.percent}%` }} />
           </div>
-          <p className="mt-1.5 text-sm text-muted">
-            <b className="font-bold tabular-nums text-ink-strong">
+          <p className="mt-1.5 text-caption text-secondary">
+            <b className="tabular-nums text-text">
               {comparison.repsShort} {comparison.repsShort === 1 ? "rep" : "reps"}
             </b>{" "}
             more to match it
@@ -58,7 +58,7 @@ export function BestScoreCard({
   if (comparison.kind === "equal") {
     return (
       <Banner tone="plain" icon={<Trophy size={22} strokeWidth={2.2} />}>
-        <b className="font-bold text-success-text">Matched</b> your best {level} score
+        <b className="text-accent">Matched</b> your best {level} score
       </Banner>
     );
   }
@@ -68,7 +68,7 @@ export function BestScoreCard({
   const first = !others && stats.trend.length === stats.completedCount;
   return (
     <Banner tone="success" icon={<Trophy size={22} strokeWidth={2.2} />}>
-      <b className="font-bold">
+      <b>
         {justFinished && saved ? (first ? `Your first ${level} Cindy!` : `New best ${level} score!`) : `Your best ${level} score`}
       </b>
     </Banner>
@@ -79,7 +79,7 @@ export function BestScoreCard({
 export function AbandonedCard() {
   return (
     <Banner tone="muted" icon={<Ban size={22} strokeWidth={2.2} />}>
-      <b className="block font-bold text-ink-strong">Abandoned · not counted</b>
+      <b className="block text-text">Abandoned · not counted</b>
       This score doesn&apos;t count toward your best.
     </Banner>
   );
@@ -90,16 +90,16 @@ function Banner({ tone, icon, children }: { tone: "success" | "plain" | "muted";
     <div
       className={cn(
         cardClass("flex-row items-center gap-3.5 text-[15px] leading-snug"),
-        tone === "success" && "bg-success-tint text-success-text",
-        tone === "plain" && "border border-line bg-surface text-muted",
-        tone === "muted" && "bg-sunken text-muted",
+        tone === "success" && "bg-accent-tint text-accent",
+        tone === "plain" && "border border-surface bg-surface text-secondary",
+        tone === "muted" && "bg-surface text-secondary",
       )}
     >
       <span
         aria-hidden
         className={cn(
           "grid size-11 shrink-0 place-items-center rounded-full",
-          tone === "success" ? "bg-success text-surface" : tone === "plain" ? "bg-success-tint text-success-text" : "bg-surface text-muted",
+          tone === "success" ? "bg-accent text-primary" : tone === "plain" ? "bg-accent-tint text-accent" : "bg-surface text-secondary",
         )}
       >
         {icon}

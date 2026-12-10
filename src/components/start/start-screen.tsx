@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, LockKeyhole, Play, Smartphone } from "lucide-react";
+import { Camera, Check, LockKeyhole, Play, Smartphone } from "@/components/icons";
 import { useRef, useState } from "react";
 import { CameraView } from "@/components/camera-view";
 import { Countdown, TimeProgress } from "@/components/countdown";
@@ -34,9 +34,9 @@ const FRAMING_TEXT: Record<Exclude<FramingStatus, { ok: true }>["reason"], strin
 };
 
 const buttonBase =
-  "flex h-16 w-full shrink-0 items-center justify-center gap-2.5 rounded-full text-lg font-bold tracking-[-0.01em] transition active:scale-[.98] disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper short:h-14";
-const primaryButton = cn(buttonBase, "bg-accent text-ink-strong active:bg-accent-pressed");
-const outlineButton = cn(buttonBase, "border-2 border-accent bg-surface text-ink-strong active:bg-sunken");
+  "flex h-16 w-full shrink-0 items-center justify-center gap-2.5 rounded-full text-h2  tracking-[-0.01em] transition active:scale-[.98] disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary short:h-14";
+const primaryButton = cn(buttonBase, "bg-accent text-primary active:bg-accent");
+const outlineButton = cn(buttonBase, "border-2 border-accent bg-surface text-text active:bg-surface");
 
 /**
  * Start + camera setup on one screen, with no page scroll. Cindy: pick the
@@ -106,7 +106,7 @@ export function StartScreen() {
                 <ScoreBadge totalReps={0} />
               </div>
               <TimeProgress fraction={0} phase="running" />
-              <p className="text-sm text-muted tiny:hidden">As many rounds as you can in {TIME_CAP_SECONDS / 60} minutes</p>
+              <p className="text-caption text-secondary tiny:hidden">As many rounds as you can in {TIME_CAP_SECONDS / 60} minutes</p>
             </section>
 
             {running ? (
@@ -136,14 +136,14 @@ export function StartScreen() {
                 finishedOverlay={
                   counting !== null ? (
                     <div aria-live="assertive" className="text-center">
-                      <p className="text-[96px] font-bold leading-none tabular-nums short:text-[72px]">{counting}</p>
-                      <p className="mt-2 text-xl font-bold">Get to the bar</p>
-                      <p className="mt-1 text-[15px] text-surface/80">
+                      <p className="text-[96px] leading-none tabular-nums short:text-[72px]">{counting}</p>
+                      <p className="mt-2 text-h2">Get to the bar</p>
+                      <p className="mt-1 text-[15px] text-text/80">
                         {firstStep.label} first · {firstStep.reps} reps
                       </p>
                     </div>
                   ) : launch.state.phase === "starting" ? (
-                    <p className="text-2xl font-bold">Go!</p>
+                    <p className="text-h1">Go!</p>
                   ) : undefined
                 }
               />
@@ -158,7 +158,7 @@ export function StartScreen() {
                 <LevelChoice value={level} onChange={setLevel} disabled={launch.busy} />
                 {level === "scaled" ? <NoteRow note={note} onChange={setNote} disabled={launch.busy} /> : null}
                 {launch.state.phase === "failed" ? (
-                  <p role="alert" className="shrink-0 text-center text-[15px] font-medium text-danger">
+                  <p role="alert" className="shrink-0 text-center text-[15px] text-accent">
                     {launch.state.message}
                   </p>
                 ) : null}
@@ -187,10 +187,10 @@ export function StartScreen() {
       </main>
 
       {/* Phones turned sideways: ask to rotate back (portrait only for now). */}
-      <div className="absolute inset-0 z-[60] hidden flex-col items-center justify-center gap-3 bg-paper text-center sideways:flex">
+      <div className="absolute inset-0 z-60 hidden flex-col items-center justify-center gap-3 bg-primary text-center sideways:flex">
         <Smartphone size={36} strokeWidth={1.5} className="text-accent" aria-hidden />
-        <p className="text-lg font-bold text-ink-strong">Turn your phone upright</p>
-        <p className="text-[15px] text-muted">CindyTracker works in portrait for now.</p>
+        <p className="text-h2 text-text">Turn your phone upright</p>
+        <p className="text-[15px] text-secondary">CindyScore works in portrait for now.</p>
       </div>
     </div>
   );
@@ -249,7 +249,7 @@ function MainButton({
         <button type="button" onClick={onStart} disabled={!ready} className={outlineButton}>
           <Play size={20} fill="currentColor" strokeWidth={0} aria-hidden /> Start without camera
         </button>
-        <p className="mt-1 text-center text-[13px] text-muted">You&apos;ll count every rep with +1</p>
+        <p className="mt-1 text-center text-[13px] text-secondary">You&apos;ll count every rep with +1</p>
       </div>
     );
   return (
@@ -264,18 +264,18 @@ function CameraTips() {
   const tips = ["Phone 2–3 m away, side-on to you", "Bar and floor space in view", "Prop it upright, so it stays still"];
   return (
     <div className="flex flex-col items-center gap-3 short:gap-2">
-      <p className="text-xl font-bold">Set up your camera</p>
-      <ol className="space-y-2 text-left text-[15px] text-surface/90 short:space-y-1">
+      <p className="text-h2">Set up your camera</p>
+      <ol className="space-y-2 text-left text-[15px] text-text/90 short:space-y-1">
         {tips.map((tip, i) => (
           <li key={tip} className="flex items-center gap-2.5">
-            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-white/15 text-[13px] font-bold">
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-surface/15 text-[13px]">
               {i + 1}
             </span>
             {tip}
           </li>
         ))}
       </ol>
-      <p className="flex items-center gap-1.5 text-[13px] text-surface/80">
+      <p className="flex items-center gap-1.5 text-[13px] text-text/80">
         <LockKeyhole size={14} aria-hidden /> Video never leaves this phone
       </p>
     </div>
@@ -287,11 +287,11 @@ function FramingPills({ wholeBody, barSeen }: { wholeBody: boolean; barSeen: boo
   const pill = (ok: boolean, label: string) => (
     <span
       className={cn(
-        "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition-colors",
-        ok ? "bg-success-tint text-success-text" : "bg-black/60 text-surface",
+        "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px]  transition-colors",
+        ok ? "bg-accent-tint text-accent" : "bg-scrim text-text",
       )}
     >
-      {ok ? <Check size={15} strokeWidth={2.75} aria-hidden /> : <span aria-hidden className="size-3 rounded-sm border-2 border-surface/70" />}
+      {ok ? <Check size={15} strokeWidth={2.75} aria-hidden /> : <span aria-hidden className="size-3 rounded-md border-2 border-secondary/70" />}
       {label}
       <span className="sr-only">{ok ? "done" : "not yet"}</span>
     </span>

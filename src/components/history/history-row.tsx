@@ -1,4 +1,4 @@
-import { NotebookPen, Trophy } from "lucide-react";
+import { NotebookPen, Trophy } from "@/components/icons";
 import Link from "next/link";
 import { LevelTag, tileClass } from "@/components/dashboard/tile";
 import { formatScore, toScore } from "@/lib/cindy";
@@ -26,16 +26,16 @@ export function HistoryRow({ item, now }: { item: HistoryItem; now: Date }) {
       className={
         abandoned
           ? cn(
-              "flex flex-col rounded-3xl border-2 border-dashed border-muted px-[18px] py-3.5 text-left active:bg-sunken",
-              "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper",
+              "flex flex-col rounded-md border-2 border-dashed border-secondary px-[18px] py-3.5 text-left active:bg-surface",
+              "focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary",
             )
           : tileClass("py-3.5 pl-[18px] pr-4")
       }
     >
       <span className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
-          <span className={cn("block text-lg font-bold tracking-[-0.01em]", abandoned ? "text-muted" : "text-ink-strong")}>{day}</span>
-          <span className="mt-1.5 flex items-center gap-2 text-sm text-muted">
+          <span className={cn("block text-h2  tracking-[-0.01em]", abandoned ? "text-secondary" : "text-text")}>{day}</span>
+          <span className="mt-1.5 flex items-center gap-2 text-caption text-secondary">
             <LevelTag>{level}</LevelTag>
             <span className="tabular-nums">{formatTime(date)}</span>
           </span>
@@ -48,7 +48,7 @@ export function HistoryRow({ item, now }: { item: HistoryItem; now: Date }) {
             aria-hidden
             className={cn(
               "block text-[32px] leading-none tracking-[-0.03em] tabular-nums",
-              abandoned ? "font-medium text-muted" : "font-bold text-ink-strong",
+              abandoned ? " text-secondary" : " text-text",
             )}
           >
             {formatScore(workout.totalReps)}
@@ -57,8 +57,8 @@ export function HistoryRow({ item, now }: { item: HistoryItem; now: Date }) {
         </span>
       </span>
       {workout.notes ? (
-        <span className="mt-3 flex items-center gap-2 border-t border-line pt-2.5 text-sm text-muted">
-          <NotebookPen size={15} strokeWidth={2.2} aria-hidden className="shrink-0 text-accent-text" />
+        <span className="mt-3 flex items-center gap-2 border-t border-surface pt-2.5 text-caption text-secondary">
+          <NotebookPen size={15} strokeWidth={2.2} aria-hidden className="shrink-0 text-accent" />
           <span className="sr-only">Note: </span>
           <span className="min-w-0 truncate">{workout.notes}</span>
         </span>
@@ -73,26 +73,26 @@ function Progress({ item }: { item: HistoryItem }) {
   switch (progress.kind) {
     case "abandoned":
       return (
-        <span className="mt-1.5 inline-flex h-[26px] items-center rounded-full bg-night px-2.5 text-[13px] font-bold text-surface">
+        <span className="mt-1.5 inline-flex h-[26px] items-center rounded-full bg-primary px-2.5 text-[13px] text-text">
           Abandoned
         </span>
       );
     case "best":
       return (
-        <span className="mt-1.5 inline-flex h-[26px] items-center gap-1.5 rounded-full bg-success-tint px-2.5 text-[13px] font-bold text-success-text">
+        <span className="mt-1.5 inline-flex h-[26px] items-center gap-1.5 rounded-full bg-accent-tint px-2.5 text-[13px] text-accent">
           <Trophy size={14} strokeWidth={2.2} aria-hidden />
           Best<span className="sr-only"> {level} score</span>
         </span>
       );
     case "first":
-      return <span className="mt-[7px] flex h-6 items-center justify-end text-sm text-muted">First {level}</span>;
+      return <span className="mt-[7px] flex h-6 items-center justify-end text-caption text-secondary">First {level}</span>;
     case "same":
-      return <span className="mt-[7px] flex h-6 items-center justify-end text-sm text-muted">Same as last time</span>;
+      return <span className="mt-[7px] flex h-6 items-center justify-end text-caption text-secondary">Same as last time</span>;
     case "change": {
       const up = progress.reps > 0;
       const n = Math.abs(progress.reps);
       return (
-        <span className={cn("mt-[7px] flex h-6 items-center justify-end gap-1 text-sm font-bold tabular-nums", up ? "text-success-text" : "text-muted")}>
+        <span className={cn("mt-[7px] flex h-6 items-center justify-end gap-1 text-caption  tabular-nums", up ? "text-accent" : "text-secondary")}>
           <span aria-hidden className="text-[11px]">
             {up ? "▲" : "▼"}
           </span>

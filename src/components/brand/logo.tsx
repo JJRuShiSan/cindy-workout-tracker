@@ -3,13 +3,14 @@ import { cn } from "@/lib/utils";
 import logo from "./logo.svg";
 
 const MARK_SIZES = {
-  sm: "size-10 rounded-xl",
-  md: "size-14 rounded-2xl",
-  lg: "size-24 rounded-[28px]",
+  sm: "size-10 rounded-md",
+  md: "size-14 rounded-md",
+  lg: "size-24 rounded-md",
 } as const;
 
 /**
- * The CindyTracker logo (the copper C with the athlete), as a rounded tile.
+ * The CindyScore logo (the exported Figma SVG, unmodified: the C with the
+ * athlete on accent), as a tile with `radius-md` corners.
  * Every screen uses this component. Imported, so the build gives the file a
  * hashed name and it can be cached for good. Decorative: the wordmark next to
  * it carries the name. The browser icons are separate files in `src/app`
@@ -33,11 +34,7 @@ export function LogoMark({
   );
 }
 
-/** "CindyTracker" wordmark, for dark (`night`) backgrounds. Size it with a text-* class. */
+/** "CindyScore" wordmark in `accent`, for `primary` backgrounds. Size it with a text-* class. */
 export function Wordmark({ className }: { className?: string }) {
-  return (
-    <span className={cn("font-bold tracking-[-0.02em] text-surface", className)}>
-      Cindy<span className="font-light text-accent-on-night">Tracker</span>
-    </span>
-  );
+  return <span className={cn("text-accent", className)}>CindyScore</span>;
 }

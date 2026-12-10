@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { Menu, X } from "@/components/icons";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
@@ -57,7 +57,7 @@ export function TopNav({ scrollerRef, center }: { scrollerRef?: RefObject<HTMLEl
           if (e.key === "Escape" && open) close(true);
         }}
         className={cn(
-          "sticky top-0 z-30 bg-night pt-[env(safe-area-inset-top)]",
+          "sticky top-0 z-30 bg-primary pt-[env(safe-area-inset-top)]",
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           hidden && !open && "-translate-y-full",
         )}
@@ -65,11 +65,11 @@ export function TopNav({ scrollerRef, center }: { scrollerRef?: RefObject<HTMLEl
         <div className={cn("flex h-16 items-center justify-between", compact ? "gap-2 px-3" : "pl-4 pr-3")}>
           <Link
             href="/dashboard"
-            aria-label="CindyTracker, go to Dashboard"
-            className="flex min-h-11 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night"
+            aria-label="CindyScore, go to Dashboard"
+            className="flex min-h-11 items-center gap-2.5 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
           >
             <LogoMark size="sm" />
-            {compact ? null : <Wordmark className="text-xl" />}
+            {compact ? null : <Wordmark className="text-h2" />}
           </Link>
           {compact ? <div className="flex min-w-0 flex-1 justify-center">{center}</div> : null}
           <button
@@ -80,12 +80,12 @@ export function TopNav({ scrollerRef, center }: { scrollerRef?: RefObject<HTMLEl
             aria-label={compact ? (open ? "Close menu" : "Menu") : undefined}
             onClick={() => setOpen((v) => !v)}
             className={cn(
-              "flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-medium",
+              "flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] ",
               compact ? "w-11 justify-center" : "pl-4 pr-3.5",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-on-night focus-visible:ring-offset-2 focus-visible:ring-offset-night",
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary",
               open
-                ? "bg-surface text-ink-strong"
-                : "text-surface ring-[1.5px] ring-inset ring-white/25 active:bg-white/10",
+                ? "bg-surface text-text"
+                : "text-text ring-[1.5px] ring-inset ring-secondary/25 active:bg-surface/10",
             )}
           >
             {compact ? null : open ? "Close" : "Menu"}
@@ -96,7 +96,7 @@ export function TopNav({ scrollerRef, center }: { scrollerRef?: RefObject<HTMLEl
         {open ? (
           <>
             {/* Covers the page under the bar; tapping it closes the menu. */}
-            <div aria-hidden className="absolute inset-x-0 top-full h-[100dvh] touch-none bg-ink/40" onClick={() => close(true)} />
+            <div aria-hidden className="absolute inset-x-0 top-full h-dvh touch-none bg-scrim" onClick={() => close(true)} />
             <NavMenu
               ref={menuRef}
               id={menuId}

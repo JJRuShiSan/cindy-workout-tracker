@@ -37,7 +37,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
         <FormMessage>{state === EMPTY_AUTH_FORM ? notice : state.error}</FormMessage>
         <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
       </div>
-      <p className="text-center text-[15px] font-light text-night-muted">
+      <p className="text-center text-[15px] text-secondary">
         New here?{" "}
         <TextLink href="/signup" on="night">
           Create account
