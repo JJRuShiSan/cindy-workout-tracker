@@ -6,6 +6,13 @@ import { cn } from "@/lib/utils";
 /** Cindy, or practice for one movement (no clock, not saved). */
 export type StartMode = "cindy" | Movement;
 
+/**
+ * Practice modes (one movement, no clock) are switched off for now: the tabs
+ * aren't shown, so the start screen is Cindy only. The code stays; set this
+ * to true to bring them back.
+ */
+export const PRACTICE_ENABLED = false;
+
 export const START_MODES: readonly (readonly [StartMode, string])[] = [
   ["cindy", "Cindy"],
   ["pull_up", "Pull-ups"],

@@ -24,7 +24,7 @@ import { useLiveWorkoutStore } from "@/stores/live-workout.store";
 import type { WorkoutScaling } from "@/types/api";
 import { LevelChoice, NoteRow } from "./level-choice";
 import { PracticePanel } from "./practice-panel";
-import { WorkoutTabs, type StartMode } from "./workout-tabs";
+import { PRACTICE_ENABLED, WorkoutTabs, type StartMode } from "./workout-tabs";
 
 const BLOCKED: readonly CameraState[] = ["denied", "insecure", "unavailable", "in_use", "error"];
 
@@ -107,7 +107,7 @@ export function StartScreen() {
           <LogoMark size="sm" />
         </Link>
         <div className="flex min-w-0 flex-1 justify-center">
-          <WorkoutTabs mode={mode} onChange={setMode} locked={launch.busy} />
+          {PRACTICE_ENABLED ? <WorkoutTabs mode={mode} onChange={setMode} locked={launch.busy} /> : null}
         </div>
         {/* Balances the logo so the tabs stay centred. */}
         <span aria-hidden className="w-10 shrink-0" />
