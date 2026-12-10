@@ -40,7 +40,7 @@ export function OpenWorkoutTile({ workout: listed }: { workout: WorkoutDto }) {
   const finishAndSee = async () => {
     try {
       await finish();
-      router.push(`/workouts/${listed.id}/summary?from=live`);
+      router.push(`/workouts/${listed.id}/summary`);
     } catch {
       // statusError shows the message below.
     }

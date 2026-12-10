@@ -87,7 +87,7 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   const totalReps = workout?.totalReps ?? 0;
   const next = nextMovement(totalReps);
   const detectable = DETECTABLE_MOVEMENTS.includes(next.movement);
-  const summaryHref = `/workouts/${workoutId}/summary?from=live`;
+  const summaryHref = `/workouts/${workoutId}/summary`;
 
   useWakeLock(running && !isOver);
 

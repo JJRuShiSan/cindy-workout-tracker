@@ -1,9 +1,8 @@
 import { Stop } from "@/components/icons";
-import type { Movement, NextMovement } from "@/lib/cindy";
+import type { NextMovement } from "@/lib/cindy";
 import { formatClock } from "@/lib/utils";
 
-/** The design's word for each move under the count. */
-const MOVE_NAME: Record<Movement, string> = { pull_up: "Pull Ups", push_up: "Push Ups", squat: "Squats" };
+import { MOVE_NAME } from "@/lib/workout-labels";
 
 const countButton =
   "flex size-[75px] shrink-0 items-center max-[380px]:size-16 justify-center rounded-[24px] bg-accent text-[36px] leading-none text-primary transition-transform duration-150 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text disabled:bg-surface disabled:text-secondary disabled:active:scale-100";

@@ -1,4 +1,8 @@
+import type { Movement } from "@/lib/cindy";
 import type { WorkoutScaling } from "@/types/api";
+
+/** The design's name for each move (live screen, summary). */
+export const MOVE_NAME: Record<Movement, string> = { pull_up: "Pull Ups", push_up: "Push Ups", squat: "Squats" };
 
 /**
  * Everyday words for workout terms. The API and database keep the CrossFit

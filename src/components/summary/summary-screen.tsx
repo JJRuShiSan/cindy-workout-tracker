@@ -1,35 +1,29 @@
 "use client";
 
 import { useIsMutating } from "@tanstack/react-query";
-import { CircleSlash, CloudOff, RotateCw } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ButtonLink, textLinkClass } from "@/components/button";
-import { cardClass, LevelTag } from "@/components/dashboard/tile";
-import { PillHeading } from "@/components/pill-heading";
+import { useEffect, type ReactNode } from "react";
+import { pillButtonClass } from "@/components/pill-button";
+import { RoundsLines, ScoreCardBody, scoreCardClass, ScreenHeader, SectionTitle } from "@/components/screen-parts";
 import { useSaveStatus } from "@/hooks/use-save-status";
 import { useWorkout } from "@/hooks/use-workout";
 import { useWorkoutStats } from "@/hooks/use-workout-stats";
 import { ApiError } from "@/lib/api/client";
-import { formatScore, toScore } from "@/lib/cindy";
-import { formatDay, formatTime } from "@/lib/dates";
+import { MOVEMENTS, toScore } from "@/lib/cindy";
+import { nextRoundProgress, scoreWords } from "@/lib/home";
 import { mutationKeys } from "@/lib/query/keys";
-import { cn } from "@/lib/utils";
-import { LEVEL_LABEL } from "@/lib/workout-labels";
-import { summarizeWorkout } from "@/lib/workout-summary";
-import { AbandonedCard, BestScoreCard } from "./best-score-card";
-import { CountedCard, NoteCard, PerRoundCard, RoundTimesCard, TimeCard, TotalRepsCard } from "./summary-cards";
+import { cn, formatClock } from "@/lib/utils";
+import { MOVE_NAME } from "@/lib/workout-labels";
+import { roundTimes, summarizeWorkout } from "@/lib/workout-summary";
+import { ProgressChart } from "./progress-chart";
 
 /**
- * After a workout: the score, how it compares with the best, and the summary
- * (reps per movement, time, round times, camera vs. hand, the note). One
- * screen for what were going to be Review and Summary.
- *
- * Right after the workout (`justFinished`) it's titled "Check your reps";
- * opened later from the dashboard or history, "Your workout".
+ * After a workout, or opened from Home (docs/design/summary.png): the rounds
+ * and how long it took, reps per move, time per round, progress over time,
+ * and Back. Measurements follow the Figma frame (402 px wide).
  */
-export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; justFinished: boolean }) {
+export function SummaryScreen({ workoutId }: { workoutId: string }) {
   const router = useRouter();
   const { workout, isPending, error, refetch } = useWorkout(workoutId);
   const stats = useWorkoutStats();
@@ -37,8 +31,6 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
   // Finish early offline (or "See your score now" before the finish is sent)
   // lands here while the workout is still running on the server.
   const finishing = useIsMutating({ mutationKey: mutationKeys.workoutStatus(workoutId) }) > 0;
-  // One "now" per visit, for "Today" / "Yesterday".
-  const [now] = useState(() => new Date());
 
   const status = workout?.status;
   useEffect(() => {
@@ -50,158 +42,149 @@ export function SummaryScreen({ workoutId, justFinished }: { workoutId: string; 
   if (!workout) {
     const missing = error instanceof ApiError && error.code === "not_found";
     return (
-      <main className="px-6 py-16 text-center">
-        <p className="text-h2 text-text">{missing ? "We couldn't find this workout." : "Couldn't load your workout."}</p>
-        <div className="mt-5 flex flex-col items-center gap-2">
-          {missing ? null : (
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="flex h-12 items-center gap-2 rounded-full bg-accent px-6 text-body text-primary active:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
-            >
-              <RotateCw size={18} strokeWidth={2.25} aria-hidden />
-              Try again
-            </button>
-          )}
-          <Link href="/dashboard" className={textLinkClass("paper")}>
-            Go to the dashboard
-          </Link>
-        </div>
-      </main>
+      <Shell>
+        <p className="mt-10 text-center text-h2 text-text">
+          {missing ? "We couldn't find this workout." : "Couldn't load your workout."}
+        </p>
+        {missing ? null : (
+          <button type="button" onClick={() => void refetch()} className={pillButtonClass("primary", "mt-6 w-[233px]")}>
+            Try again
+          </button>
+        )}
+        <BackLink />
+      </Shell>
     );
   }
   if (workout.status === "setup" || (workout.status === "in_progress" && !finishing)) return <SummarySkeleton />;
 
   const abandoned = workout.status === "abandoned";
   const saved = workout.status === "completed";
-  const { rounds, extraReps } = toScore(workout.totalReps);
   const summary = summarizeWorkout(workout);
-  const when = workout.startedAt ?? workout.createdAt;
-  const level = LEVEL_LABEL[workout.scaling];
+  const times = roundTimes(summary.splits);
+  // null while the finish is still being sent (e.g. offline): no end time yet.
+  const duration = summary.durationSeconds;
 
   return (
-    <main className="pb-10">
-      <PillHeading as="h1" className="mt-6">
-        {justFinished ? "Check your reps" : "Your workout"}
-      </PillHeading>
-      <p className="flex flex-wrap items-center gap-2.5 px-5 pt-4 text-[15px] text-secondary">
-        <LevelTag>{level}</LevelTag>
-        {abandoned ? <LevelTag className="bg-primary text-text">Abandoned</LevelTag> : null}
-        <span>
-          {formatDay(when, now)} · {formatTime(when)}
-        </span>
-      </p>
-
+    <Shell>
       {/* Always in the page, so screen readers hear the message change. */}
       <div role="status">
         {finishing && !saved ? (
-          <p className="mx-4 mt-4 flex items-center gap-2.5 rounded-md bg-surface px-4 py-3 text-[15px] text-text">
-            {online ? null : <CloudOff size={18} aria-hidden className="shrink-0" />}
+          <p className="mt-3 rounded-md bg-surface px-4 py-2 text-body text-text">
             {online ? "Saving your workout…" : "You're offline. Your workout is saved when you're back online."}
           </p>
         ) : null}
       </div>
-
-      <section aria-label="Score" className="flex items-end justify-between gap-3 px-5 pb-4 pt-[18px]">
-        <span className="pb-[30px] text-[22px] text-text">Score:</span>
-        <p className="text-right">
-          <span className="sr-only">
-            {rounds} {rounds === 1 ? "round" : "rounds"} and {extraReps} {extraReps === 1 ? "rep" : "reps"}
-          </span>
-          <span aria-hidden className="block text-[84px] leading-[0.9] tracking-[-0.045em] tabular-nums text-text max-[380px]:text-[72px]">
-            {formatScore(workout.totalReps)}
-          </span>
-          <span aria-hidden className="mt-2 block text-[15px] text-secondary">
-            {rounds} {rounds === 1 ? "round" : "rounds"} · {extraReps} {extraReps === 1 ? "rep" : "reps"}
-          </span>
+      {workout.totalReps === 0 && saved ? (
+        <p className="mt-3 rounded-md bg-surface px-4 py-2 text-body text-text">
+          No reps were counted. Next time, get your whole body in the picture before you start.
         </p>
+      ) : null}
+      {abandoned ? (
+        <p className="mt-3 rounded-md bg-surface px-4 py-2 text-body text-text">Abandoned: this one doesn&apos;t count towards your best.</p>
+      ) : null}
+
+      <section aria-label="Score" className={cn(scoreCardClass, "mt-4")}>
+        <span className="sr-only">
+          You did {scoreWords(workout.totalReps)}
+          {duration === null ? "" : ` in ${formatClock(duration)}`}.
+        </span>
+        <ScoreCardBody
+          hidden
+          lead="You did"
+          rounds={<RoundsLines rounds={toScore(workout.totalReps).rounds} />}
+          footer={duration === null ? "Saving…" : `for ${formatClock(duration)}`}
+          fraction={nextRoundProgress(workout.totalReps)}
+        />
       </section>
-      <div aria-hidden className="mx-5 h-[3px] rounded-md bg-primary" />
 
-      <div className="px-4 pt-4">
-        {abandoned ? (
-          <AbandonedCard />
-        ) : workout.totalReps === 0 ? null : stats.data ? (
-          <BestScoreCard workout={workout} stats={stats.data} justFinished={justFinished} saved={saved} />
-        ) : stats.isPending ? (
-          <div aria-hidden className="h-[92px] rounded-md bg-surface motion-safe:animate-pulse" />
-        ) : null}
-      </div>
+      <SectionTitle id="reps-title">Your reps</SectionTitle>
+      <section aria-labelledby="reps-title">
+        <ul className="grid h-[91px] grid-cols-3 rounded-md bg-surface px-[10px] pt-[14px] text-center">
+          {MOVEMENTS.map((m) => (
+            <li key={m}>
+              <span className="block text-display text-accent tabular-nums">{summary.byMovement[m]}</span>
+              <span className="mt-[9px] block text-body text-text">{MOVE_NAME[m]}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      {workout.totalReps === 0 ? (
-        <div className={cardClass("mx-4 mt-5 items-center border border-surface bg-surface px-[22px] py-8 text-center")}>
-          <span aria-hidden className="grid size-16 place-items-center rounded-full bg-surface text-secondary">
-            <CircleSlash size={30} strokeWidth={2} />
-          </span>
-          <h2 className="mt-4 text-[22px] text-text">No reps were counted</h2>
-          <p className="mt-2 text-[15px] leading-normal text-secondary">
-            Next time, make sure your whole body is in the picture before you start.
+      <SectionTitle id="round-time-title">Average Time per Round</SectionTitle>
+      <section aria-labelledby="round-time-title" className="flex min-h-[91px] items-center rounded-md bg-surface py-2 pr-3 text-text">
+        {times ? (
+          <>
+            <p className="w-[140px] shrink-0 text-center text-display text-accent tabular-nums max-[380px]:w-[100px]">
+              <span className="sr-only">Average </span>
+              {formatClock(times.average)}
+            </p>
+            <div className="min-w-0 text-body leading-[30px]">
+              {times.fastest && times.slowest ? (
+                <>
+                  <p>
+                    Fastest: Round {times.fastest.round} - {formatClock(times.fastest.seconds)}
+                  </p>
+                  <p>
+                    Slowest: Round {times.slowest.round} - {formatClock(times.slowest.seconds)}
+                  </p>
+                </>
+              ) : (
+                <p>
+                  {summary.splits.length === 1 ? "One round finished" : "Every round took the same time"}
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="w-full px-5 text-center text-body">Finish a full round to see round times.</p>
+        )}
+      </section>
+
+      <SectionTitle id="progress-title">Your Progress Over Time</SectionTitle>
+      <section aria-labelledby="progress-title">
+        {stats.data ? (
+          <ProgressChart trend={stats.data.trend.filter((p) => p.scaling === workout.scaling)} />
+        ) : stats.isError ? (
+          <p className="flex h-[138px] items-center justify-center rounded-md bg-surface text-body text-text">
+            Couldn&apos;t load your progress.
           </p>
-        </div>
-      ) : (
-        <>
-          <SectionHeading>Summary</SectionHeading>
-          <div className="grid grid-cols-2 gap-3 px-4">
-            <TotalRepsCard totalReps={workout.totalReps} summary={summary} />
-            <TimeCard summary={summary} abandoned={abandoned} timeCapSeconds={workout.timeCapSeconds} />
-            <PerRoundCard splits={summary.splits} />
-            {summary.splits.length > 0 ? <RoundTimesCard summary={summary} /> : null}
-            <CountedCard summary={summary} />
-            {workout.notes ? <NoteCard note={workout.notes} /> : null}
-          </div>
-        </>
-      )}
+        ) : (
+          <div aria-hidden className="h-[138px] rounded-md bg-surface motion-safe:animate-pulse" />
+        )}
+      </section>
 
-      {/*
-        Later: "Your reps", the rep-by-rep list. Set aside for v1, where we only
-        count reps. The approved design (docs/mockups/check-your-reps.html):
-        a "Your reps" heading; filter chips All · To check · By hand · Removed
-        that stick to the top; reps grouped by round (newest round open, older
-        rounds folded to one line each) and by movement; each row with its
-        number, time into the workout, Camera/Hand and a "Check this one" tag
-        for low camera confidence; Remove behind a confirm sheet (removing is
-        permanent: the server voids reps and can't bring them back), refused
-        at once with "Removing it would break the round order" when a later
-        rep depends on it. Data: workout.reps; useVoidRep(id) with
-        reason "review".
-      */}
+      <BackLink />
+    </Shell>
+  );
+}
 
-      <div className="px-5 pt-7">
-        <div aria-hidden className="h-[3px] rounded-md bg-primary" />
-        <ButtonLink href="/dashboard" variant="primary" on="paper" className="mt-6">
-          Done
-        </ButtonLink>
-        <p className="mt-3.5 text-center text-[13px] text-secondary">{saved ? "Saved. Done takes you back home." : "Done takes you back home."}</p>
-      </div>
+function BackLink() {
+  return (
+    <Link href="/dashboard" className={pillButtonClass("primary", "mt-[30px] w-[233px]")}>
+      Back
+    </Link>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <main className="px-6 pb-[max(24px,env(safe-area-inset-bottom))]">
+      <ScreenHeader title="Summary">
+        How was your last <span className="text-accent">Cindy</span>?
+      </ScreenHeader>
+      {children}
     </main>
   );
 }
 
-/** Small section title with a hairline, a quieter sibling of the pill heading. */
-function SectionHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 px-5 pb-3.5 pt-8">
-      <h2 className="whitespace-nowrap text-[22px] tracking-[-0.02em] text-text">{children}</h2>
-      <span aria-hidden className="h-0.5 flex-1 bg-surface" />
-    </div>
-  );
-}
-
-/** Blocks shaped like the score and cards while the workout loads. */
+/** Blocks shaped like the cards while the workout loads. */
 function SummarySkeleton() {
   const block = "rounded-md bg-surface motion-safe:animate-pulse";
   return (
-    <main aria-busy="true" aria-label="Loading your workout" className="pb-10">
-      <div className="mt-6 h-[60px] w-[230px] rounded-r-full bg-surface" />
-      <div className="flex justify-end px-5 pt-6">
-        <div className="h-[76px] w-[200px] rounded-md bg-surface" />
-      </div>
-      <div className="grid grid-cols-2 gap-3 px-4 pt-8">
-        <div className={cn(block, "col-span-2 h-[92px]")} />
-        <div className={cn(block, "col-span-2 h-[170px]")} />
-        <div className={cn(block, "h-[118px]")} />
-        <div className={cn(block, "h-[118px]")} />
-      </div>
+    <main aria-busy="true" aria-label="Loading your workout" className="px-6">
+      <div className="h-[98px]" />
+      <div className={cn(block, "h-[181px]")} />
+      <div className={cn(block, "mt-[76px] h-[91px]")} />
+      <div className={cn(block, "mt-[76px] h-[91px]")} />
     </main>
   );
 }

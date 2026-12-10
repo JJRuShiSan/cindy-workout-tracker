@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROUND, ROUND_REPS, TIME_CAP_SECONDS } from "./cindy";
-import { fastestAndSlowest, summarizeWorkout } from "./workout-summary";
+import { fastestAndSlowest, roundTimes, summarizeWorkout } from "./workout-summary";
 import type { RepEventDto } from "@/types/api";
 
 const START = "2026-12-05T18:00:00.000Z";
@@ -61,5 +61,20 @@ describe("fastestAndSlowest", () => {
   it("is null with fewer than two rounds or equal times", () => {
     expect(fastestAndSlowest([80])).toBeNull();
     expect(fastestAndSlowest([80, 80])).toBeNull();
+  });
+});
+
+describe("roundTimes", () => {
+  it("is null before a round is finished", () => expect(roundTimes([])).toBeNull());
+  it("averages and names the fastest and slowest rounds", () => {
+    expect(roundTimes([90, 88, 205])).toEqual({
+      average: 383 / 3,
+      fastest: { round: 2, seconds: 88 },
+      slowest: { round: 3, seconds: 205 },
+    });
+  });
+  it("has no fastest or slowest with one round or equal rounds", () => {
+    expect(roundTimes([100])).toEqual({ average: 100, fastest: null, slowest: null });
+    expect(roundTimes([100, 100])).toEqual({ average: 100, fastest: null, slowest: null });
   });
 });

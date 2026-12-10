@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { LogoMark } from "@/components/brand/logo";
+import { useState } from "react";
 import { Play } from "@/components/icons";
+import { RoundsLines, ScoreCardBody, scoreCardClass, ScreenHeader, SectionTitle } from "@/components/screen-parts";
 import { useWorkouts } from "@/hooks/use-workouts";
 import { useWorkoutStats } from "@/hooks/use-workout-stats";
 import { TIME_CAP_SECONDS, toScore } from "@/lib/cindy";
@@ -12,7 +12,6 @@ import { formatShortDate, formatTime } from "@/lib/dates";
 import { HOME_HISTORY_LIMIT, isPastCap, nextRoundProgress, overallBest, repsRemainingText, roundsText, scoreWords } from "@/lib/home";
 import { cn } from "@/lib/utils";
 import type { PersonalRecordDto, WorkoutDto } from "@/types/api";
-import { ProgressRing } from "./progress-ring";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const pressable = "transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100";
@@ -35,15 +34,9 @@ export function HomeScreen() {
 
   return (
     <main className="px-6 pb-6">
-      <header className="flex items-start justify-between pt-7">
-        <div className="pl-3">
-          <h1 className="text-h1 leading-[30px] text-text">{stats.isPending ? "Welcome!" : firstTime ? "Welcome!" : "Welcome Back!"}</h1>
-          <p className="text-body text-text">
-            Ready for {firstTime ? "your first" : "the next"} <span className="text-accent">Cindy</span>?
-          </p>
-        </div>
-        <LogoMark size="md" className="size-12" />
-      </header>
+      <ScreenHeader title={stats.isPending || firstTime ? "Welcome!" : "Welcome Back!"}>
+        Ready for {firstTime ? "your first" : "the next"} <span className="text-accent">Cindy</span>?
+      </ScreenHeader>
 
       <div className="mt-[37px]">
         {stats.isPending ? (
@@ -66,47 +59,27 @@ export function HomeScreen() {
   );
 }
 
-function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <h2 id={id} className="flex h-[76px] items-center pt-[3px] text-h1 text-text">
-      {children}
-    </h2>
-  );
-}
-
 /** The best score (either level) with the ring showing the unfinished round. Opens that workout's summary. */
 function BestCard({ best }: { best: PersonalRecordDto | null }) {
-  const body = (rounds: ReactNode, footer: string, fraction: number) => (
-    <>
-      <span className="min-w-0 flex-1 pt-1">
-        <span className="block text-body">Your Best</span>
-        <span className="mt-[9px] block text-display">{rounds}</span>
-        <span className="mt-4 block text-body">{footer}</span>
-      </span>
-      <ProgressRing fraction={fraction} className="relative mr-[23px] shrink-0 text-accent max-[360px]:mr-3" />
-    </>
-  );
-  const box = "flex min-h-[181px] items-start gap-2 rounded-md bg-accent-tint pb-5 pl-5 pt-5 text-text";
-
   if (!best) {
-    return <div className={box}>{body(<>No score<br />yet</>, "Do your first Cindy", 0)}</div>;
+    return (
+      <div className={scoreCardClass}>
+        <ScoreCardBody lead="Your Best" rounds={<>No score<br />yet</>} footer="Do your first Cindy" fraction={0} />
+      </div>
+    );
   }
-  const { rounds } = toScore(best.totalReps);
   return (
     <Link
       href={`/workouts/${best.workoutId}/summary`}
       aria-label={`Your best: ${scoreWords(best.totalReps)}. See the summary.`}
-      className={cn(box, pressable, focusRing)}
+      className={cn(scoreCardClass, pressable, focusRing)}
     >
-      {body(
-        <>
-          {rounds}
-          <br />
-          {rounds === 1 ? "round" : "rounds"}
-        </>,
-        "See Summary",
-        nextRoundProgress(best.totalReps),
-      )}
+      <ScoreCardBody
+        lead="Your Best"
+        rounds={<RoundsLines rounds={toScore(best.totalReps).rounds} />}
+        footer="See Summary"
+        fraction={nextRoundProgress(best.totalReps)}
+      />
     </Link>
   );
 }
