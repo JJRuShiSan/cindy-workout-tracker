@@ -11,7 +11,7 @@
  *
  * Pull-up (front or side view, bar = the hands):
  *   searching ──(hands on bar, arms straight)──▶ down
- *   down ──(nose above the hands)──▶ up         ⇒ RepDetected
+ *   down ──(pulled: shoulders rose, nose above the hands)──▶ up ⇒ RepDetected
  *   up ──(arms straight again)──▶ down
  *   down ──(pulled partway, dropped back)──▶ down ⇒ NoRep "chin_over_bar"
  *   up ──(dropped partway, chin over again)──▶ up ⇒ NoRep "full_hang"
@@ -23,8 +23,10 @@
  *   up ──(partway down, back up)──▶ up          ⇒ NoRep "go_lower"
  *   down ──(partway up, back below)──▶ down     ⇒ NoRep "stand_tall"
  *
- * Hysteresis between the thresholds plus a frame debounce stops jitter from
- * double counting.
+ * Hysteresis between the thresholds plus a time-based hold stops jitter from
+ * double counting. All timing is in milliseconds from the frame timestamps,
+ * so it works the same at 30 fps and 12 fps. Losing the body mid-rep for
+ * longer than lostMs drops the attempt with a NoRep "lost_you".
  */
 import type { Movement } from "@/lib/cindy";
 import {
@@ -51,7 +53,9 @@ export type NoRepReason =
   | "keep_body_straight"
   | "chin_over_bar"
   | "full_hang"
-  | "stand_tall";
+  | "stand_tall"
+  /** The body went out of view mid-rep for too long: the attempt was dropped. */
+  | "lost_you";
 
 export type RepCounterEvent =
   | { type: "RepDetected"; movement: Movement; performedAt: number; confidence: number }
@@ -114,36 +118,103 @@ export function createRepCounter(movement: Movement): RepCounter {
 // ---------------------------------------------------------------------------
 // Shared helpers
 
-/** Consecutive-frame counters: a condition only "holds" after N frames in a row. */
-function createStreaks<K extends string>(keys: readonly K[], debounceFrames: number) {
-  const counts = Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
+/**
+ * Time-based holds: a condition only "holds" once it has stayed true for
+ * holdMs without a break. Call at() once per frame before held().
+ * With holdMs > 0 a single frame (0 ms held) can never pass.
+ */
+function createHolds<K extends string>(keys: readonly K[], holdMs: number) {
+  const since = Object.fromEntries(keys.map((k) => [k, null])) as Record<K, number | null>;
+  let now = 0;
   return {
+    at(timestampMs: number) {
+      now = timestampMs;
+    },
     held(key: K, condition: boolean): boolean {
-      counts[key] = condition ? counts[key] + 1 : 0;
-      return counts[key] >= debounceFrames;
+      if (!condition) {
+        since[key] = null;
+        return false;
+      }
+      const start = (since[key] ??= now);
+      return now - start >= holdMs;
     },
     reset() {
-      for (const k of keys) counts[k] = 0;
+      for (const k of keys) since[k] = null;
     },
   };
 }
 
-/** Tracks short dropouts (bridged) vs. losing the body (attempt dropped). */
-function createLostTracker(maxLostFrames: number) {
-  let lost = maxLostFrames + 1; // start as "can't see you"
+/** Tracks short dropouts (bridged) vs. losing the body (attempt dropped), by time. */
+function createLostTracker(lostMs: number) {
+  let lastSeenMs: number | null = null;
+  let gone = true; // start as "can't see you"
   return {
-    seen() {
-      lost = 0;
+    seen(timestampMs: number) {
+      lastSeenMs = timestampMs;
+      gone = false;
     },
     /** Returns true once the body has been missing long enough to give up. */
-    missed(): boolean {
-      lost++;
-      return lost > maxLostFrames;
+    missed(timestampMs: number): boolean {
+      gone = lastSeenMs === null || timestampMs - lastSeenMs > lostMs;
+      return gone;
     },
+    /**
+     * A visible frame after a gap longer than lostMs (e.g. the tab was in the
+     * background, so no frames arrived at all): the body counts as lost.
+     */
+    gapTooLong: (timestampMs: number) => lastSeenMs !== null && timestampMs - lastSeenMs > lostMs,
     /** Still within a short dropout (or currently visible). */
-    recent: () => lost <= maxLostFrames,
+    recent: () => !gone,
     reset() {
-      lost = maxLostFrames + 1;
+      lastSeenMs = null;
+      gone = true;
+    },
+  };
+}
+
+type SideName = "left" | "right";
+
+interface SideSwitchConfig {
+  minVisibility: number;
+  sideSwitchMargin: number;
+  sideSwitchMs: number;
+}
+
+/**
+ * Which body side to read, with hysteresis: keep the current side until the
+ * other is clearly more visible for a while, or the current one drops out of
+ * view while the other is usable. Switching never restarts the rep.
+ */
+function createSideTracker(config: SideSwitchConfig, ids: (s: BodySide) => readonly number[]) {
+  let current: SideName | null = null;
+  let otherBetterSince: number | null = null;
+  return {
+    pick(lm: readonly Landmark[], timestampMs: number) {
+      const vis: Record<SideName, number> = {
+        left: minVisibility(lm, ids(SIDES.left)),
+        right: minVisibility(lm, ids(SIDES.right)),
+      };
+      const previous = current;
+      let side: SideName;
+      if (current === null) {
+        side = vis.left >= vis.right ? "left" : "right";
+      } else {
+        side = current;
+        const other: SideName = current === "left" ? "right" : "left";
+        if (vis[other] >= vis[current] + config.sideSwitchMargin) otherBetterSince ??= timestampMs;
+        else otherBetterSince = null;
+        const currentGone = vis[current] < config.minVisibility && vis[other] >= config.minVisibility;
+        const otherClearlyBetter =
+          otherBetterSince !== null && timestampMs - otherBetterSince >= config.sideSwitchMs;
+        if (currentGone || otherClearlyBetter) side = other;
+      }
+      if (side !== previous) otherBetterSince = null;
+      current = side;
+      return { name: side, points: SIDES[side], vis: vis[side] };
+    },
+    reset() {
+      current = null;
+      otherBetterSince = null;
     },
   };
 }
@@ -177,23 +248,25 @@ interface PushUpAttempt {
 const freshPushUpAttempt = (): PushUpAttempt => ({ started: false, minBody: 180, minVisibility: 1 });
 
 export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter {
-  const elbowEma = createEma(config.smoothing);
-  const bodyEma = createEma(config.smoothing);
-  const streaks = createStreaks(["top", "bottom", "notPlank"] as const, config.debounceFrames);
-  const lost = createLostTracker(config.lostFrames);
+  const elbowEma = createEma(config.smoothingMs);
+  const bodyEma = createEma(config.smoothingMs);
+  const holds = createHolds(["top", "bottom", "notPlank"] as const, config.holdMs);
+  const lost = createLostTracker(config.lostMs);
+  const sides = createSideTracker(config, (s) => [s.shoulder, s.elbow, s.wrist, s.hip, s.ankle]);
 
   let phase: RepPhase = "searching";
-  let side: "left" | "right" | null = null;
   let elbow: number | null = null;
   let body: number | null = null;
   let inPlank = false;
   let visible = false;
   let attempt = freshPushUpAttempt();
+  /** The side the smoothing last read. */
+  let smoothedSide: SideName | null = null;
 
   const toSearching = () => {
     phase = "searching";
     attempt = freshPushUpAttempt();
-    streaks.reset();
+    holds.reset();
   };
 
   const reset = () => {
@@ -201,57 +274,59 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
     elbowEma.reset();
     bodyEma.reset();
     lost.reset();
-    side = null;
+    sides.reset();
+    smoothedSide = null;
     elbow = null;
     body = null;
     inPlank = false;
     visible = false;
   };
 
-  /** Pick the body side the camera sees better. */
-  const bestSide = (lm: readonly Landmark[]) => {
-    const ids = (s: BodySide) => [s.shoulder, s.elbow, s.wrist, s.hip, s.ankle];
-    const left = minVisibility(lm, ids(SIDES.left));
-    const right = minVisibility(lm, ids(SIDES.right));
-    return left >= right
-      ? { name: "left" as const, points: SIDES.left, vis: left }
-      : { name: "right" as const, points: SIDES.right, vis: right };
+  /** A rep is under way: losing the body now throws it away. */
+  const inProgress = () => phase === "down" || (phase === "up" && attempt.started);
+
+  /** The body was gone too long: drop any rep under way (and say so). */
+  const loseBody = (events: RepCounterEvent[], timestampMs: number) => {
+    if (inProgress()) events.push({ type: "NoRep", movement: "push_up", reason: "lost_you", at: timestampMs });
+    toSearching();
+    elbowEma.reset();
+    bodyEma.reset();
+    elbow = null;
+    body = null;
+    inPlank = false;
   };
 
   const push: RepCounter["push"] = (landmarks, timestampMs, aspectRatio) => {
     const events: RepCounterEvent[] = [];
+    holds.at(timestampMs);
 
     // 1. Read the frame.
-    const best = landmarks ? bestSide(landmarks) : null;
+    const best = landmarks ? sides.pick(landmarks, timestampMs) : null;
     visible = best !== null && best.vis >= config.minVisibility;
 
     if (!landmarks || !best || !visible) {
-      if (lost.missed()) {
-        toSearching();
-        elbow = null;
-        body = null;
-        inPlank = false;
-      }
+      if (lost.missed(timestampMs)) loseBody(events, timestampMs);
       return events; // briefly hold state through short dropouts
     }
-    lost.seen();
+    if (lost.gapTooLong(timestampMs)) loseBody(events, timestampMs);
+    lost.seen(timestampMs);
 
-    if (side !== best.name) {
-      // Switching sides mid-rep would mix two different arms: start over.
-      side = best.name;
+    if (best.name !== smoothedSide) {
+      // Now reading the other arm: don't blend the two in the smoothing.
+      // The rep itself carries on.
       elbowEma.reset();
       bodyEma.reset();
-      if (phase !== "searching") toSearching();
+      smoothedSide = best.name;
     }
 
     const p = best.points;
     const lm = landmarks;
-    elbow = elbowEma.next(angleDeg(lm[p.shoulder]!, lm[p.elbow]!, lm[p.wrist]!, aspectRatio));
-    body = bodyEma.next(angleDeg(lm[p.shoulder]!, lm[p.hip]!, lm[p.ankle]!, aspectRatio));
+    elbow = elbowEma.next(angleDeg(lm[p.shoulder]!, lm[p.elbow]!, lm[p.wrist]!, aspectRatio), timestampMs);
+    body = bodyEma.next(angleDeg(lm[p.shoulder]!, lm[p.hip]!, lm[p.ankle]!, aspectRatio), timestampMs);
     inPlank = tiltFromHorizontalDeg(lm[p.shoulder]!, lm[p.ankle]!, aspectRatio) <= config.plankTiltMax;
 
     // 2. Leaving the plank (standing up, kneeling) cancels any attempt.
-    if (phase !== "searching" && streaks.held("notPlank", !inPlank)) {
+    if (phase !== "searching" && holds.held("notPlank", !inPlank)) {
       toSearching();
       return events;
     }
@@ -265,10 +340,10 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
     // 3. State machine.
     switch (phase) {
       case "searching":
-        if (streaks.held("top", inPlank && lockedOut)) {
+        if (holds.held("top", inPlank && lockedOut)) {
           phase = "up";
           attempt = freshPushUpAttempt();
-          streaks.reset();
+          holds.reset();
         }
         break;
 
@@ -276,20 +351,20 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
         if (elbow < config.descentElbowMax) attempt.started = true;
         if (attempt.started) track();
 
-        if (streaks.held("bottom", elbow <= config.bottomElbowMax)) {
+        if (holds.held("bottom", elbow <= config.bottomElbowMax)) {
           phase = "down";
-          streaks.reset();
-        } else if (attempt.started && streaks.held("top", lockedOut)) {
+          holds.reset();
+        } else if (attempt.started && holds.held("top", lockedOut)) {
           // Came back up without reaching the bottom.
           events.push({ type: "NoRep", movement: "push_up", reason: "go_lower", at: timestampMs });
           attempt = freshPushUpAttempt();
-          streaks.reset();
+          holds.reset();
         }
         break;
 
       case "down":
         track();
-        if (streaks.held("top", lockedOut)) {
+        if (holds.held("top", lockedOut)) {
           events.push(
             attempt.minBody >= config.bodyLineMin
               ? {
@@ -302,7 +377,7 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
           );
           phase = "up";
           attempt = freshPushUpAttempt();
-          streaks.reset();
+          holds.reset();
         }
         break;
     }
@@ -342,6 +417,13 @@ interface PullUpAttempt {
   minVisibility: number;
 }
 
+/** Where the shoulders and the bar (hands) were at the last straight-arm hang. */
+interface HangReference {
+  shoulderY: number;
+  barY: number;
+  upperArm: number;
+}
+
 const freshPullUpAttempt = (): PullUpAttempt => ({ pulled: false, droppedBelowBar: false, minVisibility: 1 });
 
 interface ArmReading {
@@ -353,10 +435,10 @@ interface ArmReading {
 }
 
 export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter {
-  const elbowEma = createEma(config.smoothing);
-  const heightEma = createEma(config.smoothing);
-  const streaks = createStreaks(["hang", "chin", "offBar"] as const, config.debounceFrames);
-  const lost = createLostTracker(config.lostFrames);
+  const elbowEma = createEma(config.smoothingMs);
+  const heightEma = createEma(config.smoothingMs);
+  const holds = createHolds(["hang", "chin", "offBar"] as const, config.holdMs);
+  const lost = createLostTracker(config.lostMs);
 
   let phase: RepPhase = "searching";
   let elbow: number | null = null;
@@ -365,11 +447,13 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
   let onBar = false;
   let visible = false;
   let attempt = freshPullUpAttempt();
+  let hang: HangReference | null = null;
 
   const toSearching = () => {
     phase = "searching";
     attempt = freshPullUpAttempt();
-    streaks.reset();
+    hang = null;
+    holds.reset();
   };
 
   const reset = () => {
@@ -399,8 +483,42 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
     };
   };
 
+  /** A pull is under way: losing the body now throws it away. */
+  const inProgress = () => phase === "down" && attempt.pulled;
+
+  /** The body was gone too long: drop any pull under way (and say so). */
+  const loseBody = (events: RepCounterEvent[], timestampMs: number) => {
+    if (inProgress()) events.push({ type: "NoRep", movement: "pull_up", reason: "lost_you", at: timestampMs });
+    toSearching();
+    elbowEma.reset();
+    heightEma.reset();
+    elbow = null;
+    noseAboveBar = null;
+    onBar = false;
+  };
+
+  /**
+   * Lower bound for the upper-arm length from body parts that don't shrink
+   * when the arms point at the camera: shoulder width and shoulder-to-hip.
+   */
+  const upperArmFloor = (lm: readonly Landmark[], aspectRatio: number): number => {
+    const seen = (i: number) => (lm[i]?.visibility ?? 0) >= config.minVisibility;
+    const dist = (a: Landmark, b: Landmark) => Math.hypot((a.x - b.x) * aspectRatio, a.y - b.y);
+    let floor = 0;
+    if (seen(LANDMARK.LEFT_SHOULDER) && seen(LANDMARK.RIGHT_SHOULDER)) {
+      const width = dist(lm[LANDMARK.LEFT_SHOULDER]!, lm[LANDMARK.RIGHT_SHOULDER]!);
+      floor = Math.max(floor, config.upperArmMinPerShoulderWidth * width);
+    }
+    for (const s of [SIDES.left, SIDES.right]) {
+      if (!seen(s.shoulder) || !seen(s.hip)) continue;
+      floor = Math.max(floor, config.upperArmMinPerTorso * dist(lm[s.shoulder]!, lm[s.hip]!));
+    }
+    return floor;
+  };
+
   const push: RepCounter["push"] = (landmarks, timestampMs, aspectRatio) => {
     const events: RepCounterEvent[] = [];
+    holds.at(timestampMs);
 
     // 1. Read the frame: the nose plus whichever arms are visible (front view: both).
     const nose = landmarks?.[LANDMARK.NOSE];
@@ -413,29 +531,36 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
     visible = !!nose && noseVis >= config.minVisibility && arms.length > 0;
 
     if (!visible) {
-      if (lost.missed()) {
-        toSearching();
-        elbow = null;
-        noseAboveBar = null;
-        onBar = false;
-      }
+      if (lost.missed(timestampMs)) loseBody(events, timestampMs);
       return events;
     }
-    lost.seen();
+    if (lost.gapTooLong(timestampMs)) loseBody(events, timestampMs);
+    lost.seen(timestampMs);
 
     const avg = (f: (a: ArmReading) => number) => arms.reduce((sum, a) => sum + f(a), 0) / arms.length;
-    const upperArm = avg((a) => a.upperArm) || 1;
+    // The unit for every distance below (see upperArmMinPer* in movements.ts).
+    const upperArm = Math.max(avg((a) => a.upperArm), upperArmFloor(landmarks!, aspectRatio)) || 1;
     const barY = avg((a) => a.wristY);
     const shoulderY = avg((a) => a.shoulderY);
     const frameVis = Math.min(noseVis, ...arms.map((a) => a.vis));
 
-    elbow = elbowEma.next(avg((a) => a.elbow));
+    elbow = elbowEma.next(avg((a) => a.elbow), timestampMs);
     // y grows downward, so "above" = barY − noseY.
-    noseAboveBar = heightEma.next((barY - nose!.y) / upperArm);
-    onBar = barY < shoulderY + config.onBarMargin * upperArm;
+    noseAboveBar = heightEma.next((barY - nose!.y) / upperArm, timestampMs);
+    // Hanging: hands well above the shoulders (not just at head height).
+    onBar = (shoulderY - barY) / upperArm >= config.onBarMargin;
+    const here: HangReference = { shoulderY, barY, upperArm };
 
-    // 2. Letting go of the bar (hands drop below the shoulders) cancels any attempt.
-    if (phase !== "searching" && streaks.held("offBar", !onBar)) {
+    // The bar doesn't move: hands clearly lower than at the hang = let go (or no bar).
+    const barDropped = hang !== null && (barY - hang.barY) / hang.upperArm > config.barDropMax;
+    // How far the shoulders rose since the hang, in the frame and towards the hands (the smaller).
+    const shoulderRise =
+      hang === null
+        ? 0
+        : Math.min(hang.shoulderY - shoulderY, hang.shoulderY - hang.barY - (shoulderY - barY)) / hang.upperArm;
+
+    // 2. Letting go of the bar cancels any attempt.
+    if (phase !== "searching" && holds.held("offBar", barDropped)) {
       toSearching();
       return events;
     }
@@ -446,18 +571,23 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
     // 3. State machine.
     switch (phase) {
       case "searching":
-        if (streaks.held("hang", onBar && straightArms)) {
+        if (holds.held("hang", onBar && straightArms)) {
           phase = "down";
           attempt = freshPullUpAttempt();
-          streaks.reset();
+          hang = here;
+          holds.reset();
         }
         break;
 
-      case "down":
+      case "down": {
         if (elbow < config.pullStartElbowMax) attempt.pulled = true;
+        // Until the pull starts, keep the hang reference up to date.
+        if (!attempt.pulled && straightArms && onBar) hang = here;
         if (attempt.pulled) attempt.minVisibility = Math.min(attempt.minVisibility, frameVis);
+        // A real pull: elbows bent AND the body went up (not just the hands coming down).
+        const pulledUp = attempt.pulled && shoulderRise >= config.pullRiseMin;
 
-        if (streaks.held("chin", chinOver)) {
+        if (holds.held("chin", chinOver && pulledUp)) {
           events.push({
             type: "RepDetected",
             movement: "pull_up",
@@ -466,28 +596,30 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
           });
           phase = "up";
           attempt = freshPullUpAttempt();
-          streaks.reset();
-        } else if (attempt.pulled && streaks.held("hang", straightArms)) {
+          holds.reset();
+        } else if (attempt.pulled && holds.held("hang", straightArms)) {
           // Pulled partway and dropped back without the chin clearing the bar.
           events.push({ type: "NoRep", movement: "pull_up", reason: "chin_over_bar", at: timestampMs });
           attempt = freshPullUpAttempt();
-          streaks.reset();
+          holds.reset();
         }
         break;
+      }
 
       case "up":
         if (noseAboveBar < -config.belowBarMargin) attempt.droppedBelowBar = true;
 
-        if (streaks.held("hang", straightArms)) {
+        if (holds.held("hang", straightArms)) {
           // Full hang reached: ready for the next rep.
           phase = "down";
           attempt = freshPullUpAttempt();
-          streaks.reset();
-        } else if (attempt.droppedBelowBar && streaks.held("chin", chinOver)) {
+          if (onBar) hang = here;
+          holds.reset();
+        } else if (attempt.droppedBelowBar && holds.held("chin", chinOver)) {
           // Went back up without straightening the arms first.
           events.push({ type: "NoRep", movement: "pull_up", reason: "full_hang", at: timestampMs });
           attempt = freshPullUpAttempt();
-          streaks.reset();
+          holds.reset();
         }
         break;
     }
@@ -530,14 +662,14 @@ interface SquatAttempt {
 const freshSquatAttempt = (): SquatAttempt => ({ started: false, rose: false, minVisibility: 1 });
 
 export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
-  const hipEma = createEma(config.smoothing);
-  const kneeEma = createEma(config.smoothing);
-  const depthEma = createEma(config.smoothing);
-  const streaks = createStreaks(["stand", "deep", "notUpright"] as const, config.debounceFrames);
-  const lost = createLostTracker(config.lostFrames);
+  const hipEma = createEma(config.smoothingMs);
+  const kneeEma = createEma(config.smoothingMs);
+  const depthEma = createEma(config.smoothingMs);
+  const holds = createHolds(["stand", "deep", "notUpright"] as const, config.holdMs);
+  const lost = createLostTracker(config.lostMs);
+  const sides = createSideTracker(config, (s) => [s.shoulder, s.hip, s.knee, s.ankle]);
 
   let phase: RepPhase = "searching";
-  let side: "left" | "right" | null = null;
   let hip: number | null = null;
   let knee: number | null = null;
   /** Hip below the knee, in thigh lengths (positive = below). */
@@ -545,11 +677,13 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
   let upright = false;
   let visible = false;
   let attempt = freshSquatAttempt();
+  /** The side the smoothing last read. */
+  let smoothedSide: SideName | null = null;
 
   const toSearching = () => {
     phase = "searching";
     attempt = freshSquatAttempt();
-    streaks.reset();
+    holds.reset();
   };
 
   const reset = () => {
@@ -558,7 +692,8 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
     kneeEma.reset();
     depthEma.reset();
     lost.reset();
-    side = null;
+    sides.reset();
+    smoothedSide = null;
     hip = null;
     knee = null;
     depth = null;
@@ -566,40 +701,44 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
     visible = false;
   };
 
-  const bestSide = (lm: readonly Landmark[]) => {
-    const ids = (s: BodySide) => [s.shoulder, s.hip, s.knee, s.ankle];
-    const left = minVisibility(lm, ids(SIDES.left));
-    const right = minVisibility(lm, ids(SIDES.right));
-    return left >= right
-      ? { name: "left" as const, points: SIDES.left, vis: left }
-      : { name: "right" as const, points: SIDES.right, vis: right };
+  /** A rep is under way: losing the body now throws it away. */
+  const inProgress = () => phase === "down" || (phase === "up" && attempt.started);
+
+  /** The body was gone too long: drop any rep under way (and say so). */
+  const loseBody = (events: RepCounterEvent[], timestampMs: number) => {
+    if (inProgress()) events.push({ type: "NoRep", movement: "squat", reason: "lost_you", at: timestampMs });
+    toSearching();
+    hipEma.reset();
+    kneeEma.reset();
+    depthEma.reset();
+    hip = null;
+    knee = null;
+    depth = null;
+    upright = false;
   };
 
   const push: RepCounter["push"] = (landmarks, timestampMs, aspectRatio) => {
     const events: RepCounterEvent[] = [];
+    holds.at(timestampMs);
 
     // 1. Read the frame.
-    const best = landmarks ? bestSide(landmarks) : null;
+    const best = landmarks ? sides.pick(landmarks, timestampMs) : null;
     visible = best !== null && best.vis >= config.minVisibility;
 
     if (!landmarks || !best || !visible) {
-      if (lost.missed()) {
-        toSearching();
-        hip = null;
-        knee = null;
-        depth = null;
-        upright = false;
-      }
+      if (lost.missed(timestampMs)) loseBody(events, timestampMs);
       return events;
     }
-    lost.seen();
+    if (lost.gapTooLong(timestampMs)) loseBody(events, timestampMs);
+    lost.seen(timestampMs);
 
-    if (side !== best.name) {
-      side = best.name;
+    if (best.name !== smoothedSide) {
+      // Now reading the other leg: don't blend the two in the smoothing.
+      // The rep itself carries on.
       hipEma.reset();
       kneeEma.reset();
       depthEma.reset();
-      if (phase !== "searching") toSearching();
+      smoothedSide = best.name;
     }
 
     const p = best.points;
@@ -609,13 +748,13 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
     const an = landmarks[p.ankle]!;
     const thigh = Math.hypot((hp.x - kn.x) * aspectRatio, hp.y - kn.y) || 1;
 
-    hip = hipEma.next(angleDeg(sh, hp, kn, aspectRatio));
-    knee = kneeEma.next(angleDeg(hp, kn, an, aspectRatio));
-    depth = depthEma.next((hp.y - kn.y) / thigh);
+    hip = hipEma.next(angleDeg(sh, hp, kn, aspectRatio), timestampMs);
+    knee = kneeEma.next(angleDeg(hp, kn, an, aspectRatio), timestampMs);
+    depth = depthEma.next((hp.y - kn.y) / thigh, timestampMs);
     upright = tiltFromHorizontalDeg(sh, an, aspectRatio) >= config.uprightTiltMin;
 
     // 2. Lying or kneeling down (not upright) cancels any attempt.
-    if (phase !== "searching" && streaks.held("notUpright", !upright)) {
+    if (phase !== "searching" && holds.held("notUpright", !upright)) {
       toSearching();
       return events;
     }
@@ -629,10 +768,10 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
     // 3. State machine.
     switch (phase) {
       case "searching":
-        if (streaks.held("stand", upright && standing)) {
+        if (holds.held("stand", upright && standing)) {
           phase = "up";
           attempt = freshSquatAttempt();
-          streaks.reset();
+          holds.reset();
         }
         break;
 
@@ -640,15 +779,15 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
         if (knee < config.descentKneeMax) attempt.started = true;
         if (attempt.started) track();
 
-        if (streaks.held("deep", deep)) {
+        if (holds.held("deep", deep)) {
           phase = "down";
           attempt.rose = false;
-          streaks.reset();
-        } else if (attempt.started && streaks.held("stand", standing)) {
+          holds.reset();
+        } else if (attempt.started && holds.held("stand", standing)) {
           // Stood back up without the hip passing the knee.
           events.push({ type: "NoRep", movement: "squat", reason: "go_lower", at: timestampMs });
           attempt = freshSquatAttempt();
-          streaks.reset();
+          holds.reset();
         }
         break;
 
@@ -656,7 +795,7 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
         track();
         if (depth < -config.riseMargin) attempt.rose = true;
 
-        if (streaks.held("stand", standing)) {
+        if (holds.held("stand", standing)) {
           events.push({
             type: "RepDetected",
             movement: "squat",
@@ -665,12 +804,12 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
           });
           phase = "up";
           attempt = freshSquatAttempt();
-          streaks.reset();
-        } else if (attempt.rose && streaks.held("deep", deep)) {
+          holds.reset();
+        } else if (attempt.rose && holds.held("deep", deep)) {
           // Came partway up and squatted again without standing tall.
           events.push({ type: "NoRep", movement: "squat", reason: "stand_tall", at: timestampMs });
           attempt.rose = false;
-          streaks.reset();
+          holds.reset();
         }
         break;
     }

@@ -73,7 +73,7 @@ Each movement is a two-state machine (`up` ⇄ `down`). A rep is counted only on
 | Air squat | Side | Hip crease below the top of the knee | Hips and knees extended (hip angle > 165°) |
 
 - The thresholds live in one config (`src/lib/pose/movements.ts`). Never hard-code them in components.
-- Smoothing: landmarks go through a short moving average, and a state change needs a few frames in a row (debounce). This stops jitter from counting double reps.
+- Smoothing: landmarks go through a short moving average, and a state change must hold for a short time (60 ms, timed from the frames, so it works the same at 12 and 30 fps). This stops jitter from counting double reps.
 - Each rep event carries a `confidence` value (the lowest landmark visibility during the rep). Reps with low confidence will be flagged when checking reps one by one comes (later).
 - Detection is tested with **replay fixtures**: recorded landmark sequences stored as JSON in `src/lib/pose/__fixtures__/`, each with a known rep count. These tests never need a camera or video.
 

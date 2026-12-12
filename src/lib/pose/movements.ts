@@ -51,15 +51,49 @@ export const SIDES: Record<"left" | "right", BodySide> = {
   },
 };
 
+/**
+ * Timing shared by every movement, in milliseconds (not frames) so detection
+ * behaves the same at 30 fps and on a slow phone at 12 fps.
+ * - holdMs 60: a condition needs two frames at 12–15 fps, three at 30 fps
+ *   (as the old 3-frame debounce did). A single-frame spike can never pass:
+ *   it has been held for 0 ms.
+ * - lostMs 500: the same half second the old 15 frames gave at 30 fps.
+ *   Shorter dropouts are bridged; longer ones drop the attempt (with a no-rep).
+ * - smoothingMs 50: the old per-frame factor of 0.5 at 30 fps
+ *   (1 − e^(−33/50) ≈ 0.48), now the same in real time at any frame rate
+ *   (0.5 per frame used to mean ~120 ms of lag at 12 fps). Squats use less;
+ *   see SQUAT.
+ */
+export const TIMING = {
+  holdMs: 60,
+  lostMs: 500,
+  smoothingMs: 50,
+} as const;
+
+/**
+ * Side-view movements track one side of the body. With both sides visible at
+ * near-equal visibility, picking the better one every frame flip-flops and
+ * restarts the rep; so keep the current side until the other is clearly
+ * (0.15) more visible for 300 ms, or the current side drops out of view.
+ */
+export const SIDE_SWITCH = {
+  margin: 0.15,
+  ms: 300,
+} as const;
+
 export interface PushUpConfig {
   /** Minimum visibility (0–1) of every required landmark to trust a frame. */
   minVisibility: number;
-  /** Consecutive frames a condition must hold before the state changes. */
-  debounceFrames: number;
-  /** Frames without a usable body before the current attempt is dropped. */
-  lostFrames: number;
-  /** EMA smoothing factor for the angles (0–1, lower = smoother). */
-  smoothing: number;
+  /** How long (ms) a condition must hold before the state changes. Must be > 0, so one noisy frame never does. */
+  holdMs: number;
+  /** How long (ms) without a usable body before the current attempt is dropped. */
+  lostMs: number;
+  /** Smoothing time constant (ms) for the angles; higher = smoother but slower. */
+  smoothingMs: number;
+  /** The other side must be this much more visible (0–1) before tracking switches to it. */
+  sideSwitchMargin: number;
+  /** …for this long (ms). Stops near-equal sides flip-flopping frame to frame. */
+  sideSwitchMs: number;
   /** Elbow angle (°) at or below which the bottom of the rep is reached. */
   bottomElbowMax: number;
   /** Elbow angle (°) at or above which the arms count as locked out. */
@@ -74,25 +108,27 @@ export interface PushUpConfig {
 
 export const PUSH_UP: PushUpConfig = {
   minVisibility: 0.5,
-  debounceFrames: 3,
-  lostFrames: 15,
-  smoothing: 0.5,
+  holdMs: TIMING.holdMs,
+  lostMs: TIMING.lostMs,
+  smoothingMs: TIMING.smoothingMs,
   bottomElbowMax: 90,
   topElbowMin: 155,
   descentElbowMax: 140,
   bodyLineMin: 160,
   plankTiltMax: 35,
+  sideSwitchMargin: SIDE_SWITCH.margin,
+  sideSwitchMs: SIDE_SWITCH.ms,
 };
 
 export interface PullUpConfig {
   /** Minimum visibility (0–1) of the nose and one full arm to trust a frame. */
   minVisibility: number;
-  /** Consecutive frames a condition must hold before the state changes. */
-  debounceFrames: number;
-  /** Frames without a usable body before the current attempt is dropped. */
-  lostFrames: number;
-  /** EMA smoothing factor for the angles and heights (0–1, lower = smoother). */
-  smoothing: number;
+  /** How long (ms) a condition must hold before the state changes. Must be > 0, so one noisy frame never does. */
+  holdMs: number;
+  /** How long (ms) without a usable body before the current attempt is dropped. */
+  lostMs: number;
+  /** Smoothing time constant (ms) for the angles and heights; higher = smoother but slower. */
+  smoothingMs: number;
   /** Elbow angle (°) at or above which the arms count as straight (full hang). */
   hangElbowMin: number;
   /** Elbow angle (°) below which a pull has started (for "chin over the bar" no-reps). */
@@ -104,31 +140,69 @@ export interface PullUpConfig {
   chinOverBarMargin: number;
   /** How far the nose must drop back below the bar to count as "coming down", in upper-arm lengths. */
   belowBarMargin: number;
-  /** Hands must be above (shoulder + this many upper-arm lengths) to count as on the bar. */
+  /**
+   * Hands must be at least this many upper-arm lengths above the shoulders to
+   * count as hanging from the bar (a straight-arm hang is ~2). Hands at head
+   * height (~0.5–1) don't count.
+   */
   onBarMargin: number;
+  /**
+   * The bar doesn't move: once hanging, the hands may sit at most this many
+   * upper-arm lengths below where they were at the hang. Lower = let go (or
+   * no bar at all: arms just lowered), which cancels the attempt.
+   */
+  barDropMax: number;
+  /**
+   * A rep needs a real pull: the shoulders must rise at least this many
+   * upper-arm lengths from the hang, both in the frame and towards the hands.
+   * Chin over the bar means a rise of ~1.2 or more (shoulders go from an
+   * arm's length below the hands to under a forearm below); tiptoes plus a
+   * shrug stay under ~0.5; lowering the arms without a bar rises 0.
+   */
+  pullRiseMin: number;
+  /**
+   * All pull-up distances are in upper-arm lengths, measured in 2D. An arm
+   * pointed at the camera looks far shorter than it is, which would inflate
+   * every distance. So the upper arm used is at least this fraction of the
+   * shoulder width (front view)…
+   */
+  upperArmMinPerShoulderWidth: number;
+  /** …and of the shoulder-to-hip length (side view, or front view hanging upright). Neither shrinks when the arms point at the camera. */
+  upperArmMinPerTorso: number;
 }
 
 export const PULL_UP: PullUpConfig = {
   minVisibility: 0.5,
-  debounceFrames: 3,
-  lostFrames: 15,
-  smoothing: 0.5,
+  holdMs: TIMING.holdMs,
+  lostMs: TIMING.lostMs,
+  smoothingMs: TIMING.smoothingMs,
   hangElbowMin: 150,
   pullStartElbowMax: 130,
   chinOverBarMargin: 0,
   belowBarMargin: 0.3,
-  onBarMargin: 0.5,
+  onBarMargin: 1,
+  barDropMax: 0.5,
+  pullRiseMin: 0.75,
+  // An adult upper arm is ~0.75 of the shoulder width and ~0.65 of the
+  // shoulder-to-hip length. These floors sit a little below that, so a
+  // properly seen arm is used as is and only a foreshortened one is floored.
+  upperArmMinPerShoulderWidth: 0.6,
+  upperArmMinPerTorso: 0.5,
 };
 
 export interface SquatConfig {
   /** Minimum visibility (0–1) of shoulder, hip, knee, ankle on one side to trust a frame. */
   minVisibility: number;
-  /** Consecutive frames a condition must hold before the state changes. */
-  debounceFrames: number;
-  /** Frames without a usable body before the current attempt is dropped. */
-  lostFrames: number;
-  /** EMA smoothing factor for the angles and depth (0–1, lower = smoother). */
-  smoothing: number;
+  /** How long (ms) a condition must hold before the state changes. Must be > 0, so one noisy frame never does. */
+  holdMs: number;
+  /** How long (ms) without a usable body before the current attempt is dropped. */
+  lostMs: number;
+  /** Smoothing time constant (ms) for the angles and depth; higher = smoother but slower. */
+  smoothingMs: number;
+  /** The other side must be this much more visible (0–1) before tracking switches to it. */
+  sideSwitchMargin: number;
+  /** …for this long (ms). Stops near-equal sides flip-flopping frame to frame. */
+  sideSwitchMs: number;
   /** Hip angle (shoulder–hip–knee, °) at or above which the hips count as extended. */
   standHipMin: number;
   /** Knee angle (hip–knee–ankle, °) at or above which the knees count as extended. */
@@ -149,15 +223,21 @@ export interface SquatConfig {
 
 export const SQUAT: SquatConfig = {
   minVisibility: 0.5,
-  debounceFrames: 3,
-  lostFrames: 15,
-  smoothing: 0.5,
+  holdMs: TIMING.holdMs,
+  lostMs: TIMING.lostMs,
+  // Lighter than TIMING: smoothing lag clips the ~150 ms a brisk squat spends
+  // below parallel (and at full stand), so fast honest squats went uncounted,
+  // worst at 12 fps. The hold and the gap between the stand and depth
+  // thresholds already stop jitter from counting.
+  smoothingMs: 30,
   standHipMin: 165,
   standKneeMin: 160,
   descentKneeMax: 140,
   depthMargin: 0,
   riseMargin: 0.3,
   uprightTiltMin: 45,
+  sideSwitchMargin: SIDE_SWITCH.margin,
+  sideSwitchMs: SIDE_SWITCH.ms,
 };
 
 /** Movements with working detection. */

@@ -25,6 +25,7 @@ export const NO_REP_TEXT: Record<NoRepReason, string> = {
   chin_over_bar: "No rep · chin over the bar",
   full_hang: "No rep · straighten your arms at the bottom",
   stand_tall: "No rep · stand all the way up",
+  lost_you: "No rep · stay in view",
 };
 
 /** A rep or an undo the server refused (screen-spec §0.6). */

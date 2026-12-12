@@ -12,18 +12,20 @@
 
 | Check | Measured as | Threshold |
 |---|---|---|
-| On the bar | hands (wrists) above the shoulders | wrist y < shoulder y + 0.5 upper-arm lengths |
+| On the bar (to start) | hands (wrists) above the shoulders | ≥ 1 upper-arm length above (a straight-arm hang is ~2; hands at head height are ~0.5–1) |
 | Full hang | elbow angle, averaged over the visible arms | ≥ 150° |
 | Pull started | elbow angle | < 130° |
 | Chin over the bar | nose height above the hands, in upper-arm lengths ("Chin" in the test readout) | > 0 |
+| Real pull | shoulders rose since the hang, both in the frame and towards the hands (the smaller) | ≥ 0.75 upper-arm lengths |
+| Still on the bar | hands sank below where they were at the hang | ≤ 0.5 upper-arm lengths |
 | Came down | nose below the hands by | > 0.3 upper-arm lengths |
 | Trusted frame | visibility of the nose and at least one full arm | ≥ 0.5 |
 
 - The bar is taken to be at the height of the hands, so no bar detection is needed.
-- Heights are measured in upper-arm lengths, so the rule works at any distance from the camera.
-- The rep counts the moment the chin clears the bar (3 frames). The next rep needs a full hang first.
+- Heights are measured in upper-arm lengths, so the rule works at any distance from the camera. The upper arm is measured in 2D, so an arm pointed at the camera looks short; the length used is never less than 0.6 × the shoulder width or 0.5 × the shoulder-to-hip length, neither of which shrinks that way.
+- The rep counts the moment the chin clears the bar *and* the shoulders have risen (held for 60 ms). Lowering the arms until the nose is above the hands is not a pull-up: the shoulders don't rise. The next rep needs a full hang first.
 - No-reps: **chin over the bar** (pulled past 130° but dropped back to a hang without the chin clearing), **straighten your arms at the bottom** (dropped partway, then pulled the chin over again without a full hang).
-- Letting go of the bar (hands below the shoulders) drops the attempt.
+- The bar doesn't move: if the hands sink more than 0.5 upper-arm lengths below where they were at the hang (let go, or no bar at all), the attempt is dropped.
 - Tune with the "Pull-ups" test mode, which shows the live elbow angle and Chin value.
 
 ## Push-up
@@ -43,11 +45,11 @@
 | Body straight | shoulder–hip–ankle angle, lowest during the rep | ≥ 160° |
 | Trusted frame | lowest visibility of shoulder, elbow, wrist, hip, ankle | ≥ 0.5 |
 
-- Uses the body side the camera sees better.
-- A state change must hold for 3 frames in a row (debounce). Angles are smoothed with an EMA (α = 0.5).
+- Uses the body side the camera sees better, and keeps it: it only switches when the other side is clearly (0.15) more visible for 300 ms, or the current side drops out of view. Switching sides never restarts the rep.
+- A state change must hold for 60 ms (debounce), timed from the frame timestamps: three frames at 30 fps, two at 12–15 fps. A single noisy frame can never change the state. Angles are smoothed with a 50 ms time constant (same in real time at any frame rate).
 - Counting starts only after a locked-out plank is seen.
 - No-reps: **go lower** (descended past 140° but never reached 90°), **keep your body straight** (body line dipped below 160°).
-- Losing sight of the body for 15+ frames drops the attempt; shorter dropouts are bridged.
+- Losing sight of the body for more than 500 ms (including a gap with no frames at all, e.g. the app in the background) drops the attempt; shorter dropouts are bridged. A dropped attempt shows **No rep · stay in view** (`lost_you`). The same applies to pull-ups and squats.
 - Tune with the "Push-up test" mode, which shows live elbow and body angles.
 
 ## Air squat
@@ -69,7 +71,8 @@
 
 - The hip landmark is the joint centre, a little above the hip crease, so "hip centre below knee centre" is a fair stand-in for the standard.
 - Depth is measured in thigh lengths, so it works at any distance from the camera.
-- The rep counts when you stand back up fully (3 frames).
+- The rep counts when you stand back up fully (held for 60 ms). Squats use lighter smoothing (30 ms) than the other movements, so the brief moments at the bottom and the top of a brisk squat aren't smoothed away, even at 12 fps.
+- Side choice and losing the body work as for push-ups (including **No rep · stay in view**).
 - No-reps: **go lower** (squatted past 140° knee bend but stood up before the hip passed the knee), **stand all the way up** (rose partway, then went below the knee again without standing tall).
 - Lying or kneeling down (not upright) drops the attempt.
 - Tune with the "Squats" test mode, which shows the live Hip, Knee and Depth values.
