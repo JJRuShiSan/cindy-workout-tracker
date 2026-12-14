@@ -36,6 +36,8 @@ export interface Recording {
   strict?: boolean;
   view?: RecordingView;
   note?: string;
+  /** Replay is known to give `reps` here, not expectedReps; `reason` says why. */
+  knownGap?: { reps: number; reason: string };
   frames: RecordedFrame[];
 }
 

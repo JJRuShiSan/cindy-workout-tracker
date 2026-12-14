@@ -3,10 +3,11 @@
  * Landmarks in, rep events out. Pure: no React, no I/O, no timers;
  * the caller passes each frame's timestamp and the video's aspect ratio.
  *
- * Push-up (side view):
- *   searching ──(in plank, arms locked out)──▶ up
- *   up ──(elbow ≤ 90°)──▶ down
- *   down ──(elbow ≥ 155°)──▶ up        ⇒ RepDetected (or NoRep if the body sagged)
+ * Push-up (front, side or angled; arms only, no legs or hips needed):
+ *   searching ──(hands down, arm locked out)──▶ up
+ *   up ──(elbow ≤ 90° or shoulders down to the hands)──▶ down
+ *   down ──(arm locked out again, hands stayed planted)──▶ up
+ *                                         ⇒ RepDetected (or NoRep if a trusted body line sagged)
  *   up ──(partway down, back up)──▶ up ⇒ NoRep "go_lower"
  *
  * Pull-up (front or side view, bar = the hands):
@@ -37,6 +38,7 @@ import {
   type Landmark,
 } from "./geometry";
 import {
+  HEAD_POINTS,
   LANDMARK,
   PULL_UP,
   PUSH_UP,
@@ -243,49 +245,96 @@ function createManualCounter(movement: Movement): RepCounter {
 
 // ---------------------------------------------------------------------------
 // Push-ups
+//
+// Needs only the arm (shoulder, elbow, wrist) on the tracked side. A person
+// who is close to the phone, or wearing loose shorts, has no usable hips or
+// ankles, so they are never required: a plank is recognised from the arms
+// alone (hands down below the shoulders, staying planted while the shoulders
+// move toward them). The body line is judged only when it can be trusted.
 
 interface PushUpAttempt {
   /** The elbow went below descentElbowMax. */
   started: boolean;
-  minBody: number;
+  /** The body line sagged (below bodyLineMin, trusted, held). */
+  sagged: boolean;
   minVisibility: number;
+  /** Furthest the shoulder got from its lockout position, in arm lengths. */
+  shoulderTravel: number;
+  /** How far the wrist had moved from its lockout position at that moment, in arm lengths. */
+  wristTravel: number;
+  /** Deepest the shoulder got towards the hands, as a fraction of its lockout height above them (0 = none). */
+  heightDrop: number;
+  /** How far the wrist had moved from its lockout position at that moment, in arm lengths. */
+  wristTravelAtDrop: number;
 }
 
-const freshPushUpAttempt = (): PushUpAttempt => ({ started: false, minBody: 180, minVisibility: 1 });
+const freshPushUpAttempt = (): PushUpAttempt => ({
+  started: false,
+  sagged: false,
+  minVisibility: 1,
+  shoulderTravel: 0,
+  wristTravel: 0,
+  heightDrop: 0,
+  wristTravelAtDrop: 0,
+});
+
+/** Where the shoulder and wrist were (aspect-corrected) when the arms were last locked out, and the arm length then. */
+interface LockoutReference {
+  shoulder: { x: number; y: number };
+  wrist: { x: number; y: number };
+  armLength: number;
+}
 
 export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter {
   const elbowEma = createEma(config.smoothingMs);
   const bodyEma = createEma(config.smoothingMs);
-  const holds = createHolds(["top", "bottom", "notPlank"] as const, config.holdMs);
+  const shoulderXEma = createEma(config.smoothingMs);
+  const shoulderYEma = createEma(config.smoothingMs);
+  const wristXEma = createEma(config.smoothingMs);
+  const wristYEma = createEma(config.smoothingMs);
+  const armEma = createEma(config.smoothingMs);
+  const emas = [elbowEma, bodyEma, shoulderXEma, shoulderYEma, wristXEma, wristYEma, armEma];
+  const holds = createHolds(["top", "bottom"] as const, config.holdMs);
+  // Slower holds, so a flicker in the hands-down or body-line reading can't reset or fail a rep.
+  const plankHolds = createHolds(["notPlank"] as const, config.notPlankMs);
+  const sagHolds = createHolds(["sag"] as const, config.bodyLineHoldMs);
   const lost = createLostTracker(config.lostMs);
-  const sides = createSideTracker(config, (s) => [s.shoulder, s.elbow, s.wrist, s.hip, s.ankle]);
+  const sides = createSideTracker(config, (s) => [s.shoulder, s.elbow, s.wrist]);
 
   let phase: RepPhase = "searching";
   let elbow: number | null = null;
+  /** Shoulder–hip–ankle angle when the body line can be trusted, else null. */
   let body: number | null = null;
   let inPlank = false;
   let lockedOutNow = false;
   let visible = false;
   let attempt = freshPushUpAttempt();
+  let reference: LockoutReference | null = null;
   /** The side the smoothing last read. */
   let smoothedSide: SideName | null = null;
 
   const toSearching = () => {
     phase = "searching";
     attempt = freshPushUpAttempt();
+    reference = null;
     holds.reset();
+    plankHolds.reset();
+    sagHolds.reset();
+  };
+
+  const resetReadings = () => {
+    for (const ema of emas) ema.reset();
+    elbow = null;
+    body = null;
+    inPlank = false;
   };
 
   const reset = () => {
     toSearching();
-    elbowEma.reset();
-    bodyEma.reset();
+    resetReadings();
     lost.reset();
     sides.reset();
     smoothedSide = null;
-    elbow = null;
-    body = null;
-    inPlank = false;
     visible = false;
   };
 
@@ -296,16 +345,44 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
   const loseBody = (events: RepCounterEvent[], timestampMs: number) => {
     if (inProgress()) events.push({ type: "NoRep", movement: "push_up", reason: "lost_you", at: timestampMs });
     toSearching();
-    elbowEma.reset();
-    bodyEma.reset();
-    elbow = null;
-    body = null;
-    inPlank = false;
+    resetReadings();
+  };
+
+  /** Hands stayed put while the shoulder moved toward them: a push-up, not an arm curl or a wave. */
+  const handsPlanted = () =>
+    attempt.shoulderTravel >= config.shoulderTravelMin &&
+    attempt.wristTravel <= config.handsPlantedMax * attempt.shoulderTravel;
+
+  /** A real but too shallow push-up (for "go lower"): the shoulders did sink, with the hands staying put. */
+  const shallowPushUp = () =>
+    attempt.heightDrop >= config.goLowerDropMin &&
+    attempt.wristTravelAtDrop <= config.handsPlantedMax * Math.max(attempt.shoulderTravel, config.shoulderTravelMin);
+
+  /**
+   * The body line (shoulder–hip–ankle) is only judged when all three are
+   * clearly seen and agree with a side-on plank: the line from shoulder to
+   * ankle is flat, the ankle is further out than the hip, and the hip sits
+   * along the way. Otherwise (feet out of frame, loose clothing read as legs,
+   * front view) it is skipped, never failed.
+   */
+  const bodyLineAngle = (lm: readonly Landmark[], p: BodySide, aspectRatio: number): number | null => {
+    if (minVisibility(lm, [p.shoulder, p.hip, p.ankle]) < config.minVisibility) return null;
+    const sh = lm[p.shoulder]!;
+    const hp = lm[p.hip]!;
+    const an = lm[p.ankle]!;
+    if (tiltFromHorizontalDeg(sh, an, aspectRatio) > config.plankTiltMax) return null;
+    const dist = (a: Landmark, b: Landmark) => Math.hypot((a.x - b.x) * aspectRatio, a.y - b.y);
+    const shoulderToHip = dist(sh, hp);
+    const shoulderToAnkle = dist(sh, an);
+    if (shoulderToAnkle < config.bodyLineReachMin * shoulderToHip) return null;
+    return angleDeg(sh, hp, an, aspectRatio);
   };
 
   const push: RepCounter["push"] = (landmarks, timestampMs, aspectRatio) => {
     const events: RepCounterEvent[] = [];
     holds.at(timestampMs);
+    plankHolds.at(timestampMs);
+    sagHolds.at(timestampMs);
 
     // 1. Read the frame.
     const best = landmarks ? sides.pick(landmarks, timestampMs) : null;
@@ -318,31 +395,87 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
     if (lost.gapTooLong(timestampMs)) loseBody(events, timestampMs);
     lost.seen(timestampMs);
 
+    const lm = landmarks;
+    const p = best.points;
     if (best.name !== smoothedSide) {
-      // Now reading the other arm: don't blend the two in the smoothing.
-      // The rep itself carries on.
-      elbowEma.reset();
-      bodyEma.reset();
+      // Now reading the other arm: don't blend the two in the smoothing, and
+      // move the lockout reference by how far apart the two arms' points are.
+      for (const ema of emas) ema.reset();
+      if (reference && smoothedSide !== null) {
+        const old = SIDES[smoothedSide];
+        const shift = (from: number, to: number) => ({
+          x: (lm[to]!.x - lm[from]!.x) * aspectRatio,
+          y: lm[to]!.y - lm[from]!.y,
+        });
+        const dShoulder = shift(old.shoulder, p.shoulder);
+        const dWrist = shift(old.wrist, p.wrist);
+        reference = {
+          ...reference,
+          shoulder: { x: reference.shoulder.x + dShoulder.x, y: reference.shoulder.y + dShoulder.y },
+          wrist: { x: reference.wrist.x + dWrist.x, y: reference.wrist.y + dWrist.y },
+        };
+      }
       smoothedSide = best.name;
     }
 
-    const p = best.points;
-    const lm = landmarks;
-    elbow = elbowEma.next(angleDeg(lm[p.shoulder]!, lm[p.elbow]!, lm[p.wrist]!, aspectRatio), timestampMs);
-    body = bodyEma.next(angleDeg(lm[p.shoulder]!, lm[p.hip]!, lm[p.ankle]!, aspectRatio), timestampMs);
-    inPlank = tiltFromHorizontalDeg(lm[p.shoulder]!, lm[p.ankle]!, aspectRatio) <= config.plankTiltMax;
+    const sh = lm[p.shoulder]!;
+    const el = lm[p.elbow]!;
+    const wr = lm[p.wrist]!;
+    const dist2d = (a: Landmark, b: Landmark) => Math.hypot((a.x - b.x) * aspectRatio, a.y - b.y);
+    elbow = elbowEma.next(angleDeg(sh, el, wr, aspectRatio), timestampMs);
+    const arm = armEma.next(dist2d(sh, el) + dist2d(el, wr), timestampMs) || 1;
+    const shoulder = {
+      x: shoulderXEma.next(sh.x * aspectRatio, timestampMs),
+      y: shoulderYEma.next(sh.y, timestampMs),
+    };
+    const wrist = { x: wristXEma.next(wr.x * aspectRatio, timestampMs), y: wristYEma.next(wr.y, timestampMs) };
+    const bodyRaw = bodyLineAngle(lm, p, aspectRatio);
+    body = bodyRaw === null ? null : bodyEma.next(bodyRaw, timestampMs);
+    if (bodyRaw === null) bodyEma.reset();
 
-    // 2. Leaving the plank (standing up, kneeling) cancels any attempt.
-    if (phase !== "searching" && holds.held("notPlank", !inPlank)) {
+    // Hands down below the shoulders (y grows downward).
+    inPlank = (wrist.y - shoulder.y) / arm >= -config.wristAboveShoulderMax;
+
+    // 2. Hands up or off the floor for a good while (standing up, a wave) cancels any attempt.
+    if (phase !== "searching" && plankHolds.held("notPlank", !inPlank)) {
       toSearching();
       return events;
     }
 
     const lockedOut = elbow >= config.topElbowMin;
     lockedOutNow = lockedOut;
+
+    // Remember where the shoulder and hands were at the top, before the descent:
+    // the highest the shoulders got, so the first part of the way down doesn't lower it.
+    if (lockedOut && (phase === "searching" || (phase === "up" && !attempt.started))) {
+      if (!reference || wrist.y - shoulder.y >= reference.wrist.y - reference.shoulder.y) {
+        reference = { shoulder, wrist, armLength: arm };
+      }
+    }
+    // Shoulder height above the hands now, against the lockout (see bottomHeightMax).
+    const lockoutHeight = reference ? reference.wrist.y - reference.shoulder.y : 0;
+    const atBottomHeight =
+      reference !== null &&
+      lockoutHeight >= config.lockoutHeightMin * reference.armLength &&
+      (wrist.y - shoulder.y) / lockoutHeight <= config.bottomHeightMax;
     const track = () => {
-      attempt.minBody = Math.min(attempt.minBody, body!);
       attempt.minVisibility = Math.min(attempt.minVisibility, best.vis);
+      if (sagHolds.held("sag", body !== null && body < config.bodyLineMin)) attempt.sagged = true;
+      if (reference) {
+        if (lockoutHeight >= config.lockoutHeightMin * reference.armLength) {
+          const drop = 1 - (wrist.y - shoulder.y) / lockoutHeight;
+          if (drop > attempt.heightDrop) {
+            attempt.heightDrop = drop;
+            attempt.wristTravelAtDrop =
+              Math.hypot(wrist.x - reference.wrist.x, wrist.y - reference.wrist.y) / reference.armLength;
+          }
+        }
+        const shoulderTravel = Math.hypot(shoulder.x - reference.shoulder.x, shoulder.y - reference.shoulder.y) / reference.armLength;
+        if (shoulderTravel > attempt.shoulderTravel) {
+          attempt.shoulderTravel = shoulderTravel;
+          attempt.wristTravel = Math.hypot(wrist.x - reference.wrist.x, wrist.y - reference.wrist.y) / reference.armLength;
+        }
+      }
     };
 
     // 3. State machine.
@@ -359,13 +492,16 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
         if (elbow < config.descentElbowMax) attempt.started = true;
         if (attempt.started) track();
 
-        if (holds.held("bottom", elbow <= config.bottomElbowMax)) {
+        if (holds.held("bottom", elbow <= config.bottomElbowMax || (attempt.started && atBottomHeight))) {
           phase = "down";
           holds.reset();
         } else if (attempt.started && holds.held("top", lockedOut)) {
-          // Came back up without reaching the bottom.
-          events.push({ type: "NoRep", movement: "push_up", reason: "go_lower", at: timestampMs });
+          // Came back up without reaching the bottom (a no-rep only if the hands stayed planted).
+          if (shallowPushUp()) {
+            events.push({ type: "NoRep", movement: "push_up", reason: "go_lower", at: timestampMs });
+          }
           attempt = freshPushUpAttempt();
+          reference = null;
           holds.reset();
         }
         break;
@@ -373,18 +509,21 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
       case "down":
         track();
         if (holds.held("top", lockedOut)) {
-          events.push(
-            attempt.minBody >= config.bodyLineMin
-              ? {
-                  type: "RepDetected",
-                  movement: "push_up",
-                  performedAt: timestampMs,
-                  confidence: round2(attempt.minVisibility),
-                }
-              : { type: "NoRep", movement: "push_up", reason: "keep_body_straight", at: timestampMs },
-          );
+          if (handsPlanted()) {
+            events.push(
+              attempt.sagged
+                ? { type: "NoRep", movement: "push_up", reason: "keep_body_straight", at: timestampMs }
+                : {
+                    type: "RepDetected",
+                    movement: "push_up",
+                    performedAt: timestampMs,
+                    confidence: round2(attempt.minVisibility),
+                  },
+            );
+          }
           phase = "up";
           attempt = freshPushUpAttempt();
+          reference = null;
           holds.reset();
         }
         break;
@@ -408,12 +547,12 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
               : "straighten_arms",
     visible,
     elbowAngle: elbow === null ? null : Math.round(elbow),
-    readout: `Elbow ${fmt(elbow, "°")} · Body ${fmt(body, "°")}`,
+    readout: `Elbow ${fmt(elbow, "°")} · Body ${body === null ? "not used" : fmt(body, "°")}`,
     why: !visible
-      ? "can't see shoulder, elbow, wrist, hip and ankle"
+      ? "can't see shoulder, elbow and wrist"
       : phase === "searching"
         ? !inPlank
-          ? "body isn't flat like a plank"
+          ? "hands aren't down below your shoulders"
           : !lockedOutNow
             ? "arms aren't locked out"
             : ""
@@ -437,6 +576,10 @@ interface PullUpAttempt {
   pulled: boolean;
   /** Nose dropped clearly below the bar while in the "up" phase. */
   droppedBelowBar: boolean;
+  /** A fully straight-arm hang (elbow ≥ hangElbowMin) was seen since the last rep. */
+  strictHang: boolean;
+  /** The most the shoulders rose above the hang during the attempt (upper arms). */
+  maxRise: number;
   minVisibility: number;
 }
 
@@ -447,7 +590,7 @@ interface HangReference {
   upperArm: number;
 }
 
-const freshPullUpAttempt = (): PullUpAttempt => ({ pulled: false, droppedBelowBar: false, minVisibility: 1 });
+const freshPullUpAttempt = (): PullUpAttempt => ({ pulled: false, droppedBelowBar: false, strictHang: false, maxRise: 0, minVisibility: 1 });
 
 interface ArmReading {
   elbow: number;
@@ -460,7 +603,7 @@ interface ArmReading {
 export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter {
   const elbowEma = createEma(config.smoothingMs);
   const heightEma = createEma(config.smoothingMs);
-  const holds = createHolds(["hang", "chin", "offBar"] as const, config.holdMs);
+  const holds = createHolds(["hang", "chin", "offBar", "pull", "barUp"] as const, config.holdMs);
   const lost = createLostTracker(config.lostMs);
 
   let phase: RepPhase = "searching";
@@ -548,14 +691,22 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
     holds.at(timestampMs);
 
     // 1. Read the frame: the nose plus whichever arms are visible (front view: both).
+    // Head height: the mean of the eyes and ears that are seen, else the nose.
+    const seenHead = landmarks ? HEAD_POINTS.map((i) => landmarks[i]!).filter((l) => (l.visibility ?? 0) >= config.minVisibility) : [];
     const nose = landmarks?.[LANDMARK.NOSE];
+    const head =
+      seenHead.length > 0
+        ? { y: seenHead.reduce((sum, l) => sum + l.y, 0) / seenHead.length, vis: Math.max(...seenHead.map((l) => l.visibility ?? 0)) }
+        : nose
+          ? { y: nose.y, vis: nose.visibility ?? 0 }
+          : null;
     const arms = landmarks
       ? [readArm(landmarks, SIDES.left, aspectRatio), readArm(landmarks, SIDES.right, aspectRatio)].filter(
           (a): a is ArmReading => a !== null,
         )
       : [];
-    const noseVis = nose?.visibility ?? 0;
-    noseSeen = !!nose && noseVis >= config.minVisibility;
+    const noseVis = head?.vis ?? 0;
+    noseSeen = !!head && noseVis >= config.minVisibility;
     visible = noseSeen && arms.length > 0;
 
     if (!visible) {
@@ -568,16 +719,27 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
     const avg = (f: (a: ArmReading) => number) => arms.reduce((sum, a) => sum + f(a), 0) / arms.length;
     // The unit for every distance below (see upperArmMinPer* in movements.ts).
     const upperArm = Math.max(avg((a) => a.upperArm), upperArmFloor(landmarks!, aspectRatio)) || 1;
-    const barY = avg((a) => a.wristY);
+    // Both hands grip the same bar, so the higher one is the better reading: at the top of a
+    // pull one hand is often lost behind the head and read far too low.
+    const barY = Math.min(...arms.map((a) => a.wristY));
     const shoulderY = avg((a) => a.shoulderY);
     const frameVis = Math.min(noseVis, ...arms.map((a) => a.vis));
 
     elbow = elbowEma.next(avg((a) => a.elbow), timestampMs);
     // y grows downward, so "above" = barY − noseY.
-    noseAboveBar = heightEma.next((barY - nose!.y) / upperArm, timestampMs);
+    noseAboveBar = heightEma.next((barY - head!.y) / upperArm, timestampMs);
     // Hanging: hands well above the shoulders (not just at head height).
     onBar = (shoulderY - barY) / upperArm >= config.onBarMargin;
     const here: HangReference = { shoulderY, barY, upperArm };
+    // The bar doesn't move, and a hand misread low (hidden behind the head) must not pull it down:
+    // once known, the bar only ever moves up in the picture.
+    // A higher reading replaces the stored one only once it has held (a one-frame spike of the
+    // wrists must not raise the bar, or the real hands would then look dropped below it).
+    const barUpHeld = holds.held("barUp", hang !== null && barY < hang.barY);
+    const refreshed = (next: HangReference): HangReference => ({
+      ...next,
+      barY: hang === null ? next.barY : next.barY < hang.barY && barUpHeld ? next.barY : hang.barY,
+    });
 
     // The bar doesn't move: hands clearly lower than at the hang = let go (or no bar).
     const barDropped = hang !== null && (barY - hang.barY) / hang.upperArm > config.barDropMax;
@@ -593,8 +755,18 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
       return events;
     }
 
-    const straightArms = elbow >= config.hangElbowMin;
-    const chinOver = noseAboveBar > config.chinOverBarMargin;
+    // A hang is straight arms, or (seen from behind or at an angle, where the elbow angle reads
+    // 20-30 degrees too bent) nearly straight arms with the hands high above the shoulders.
+    const reach = (shoulderY - barY) / upperArm;
+    // Not on the way up or down a pull: there the elbows pass the same angles with the body raised.
+    const bodyRise = hang === null ? 0 : (hang.shoulderY - shoulderY) / hang.upperArm;
+    const straightArms =
+      elbow >= config.hangElbowMin ||
+      (elbow >= config.hangElbowSoftMin && reach >= config.hangReachMin && bodyRise <= config.hangSoftRiseMax);
+    // Arms never read straight (typical from behind): the hang couldn't be checked, so the top must be clearer.
+    if (phase !== "up" && !attempt.pulled && elbow >= config.hangElbowMin) attempt.strictHang = true;
+    const chinOver =
+      noseAboveBar > (attempt.strictHang || phase === "up" ? config.chinOverBarMargin : config.chinOverBarSoftMargin);
     straightNow = straightArms;
     chinOverNow = chinOver;
 
@@ -610,10 +782,17 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
         break;
 
       case "down": {
-        if (elbow < config.pullStartElbowMax) attempt.pulled = true;
+        // Held, so a one-frame elbow glitch (a bogus 20°) can't start a pull.
+        if (holds.held("pull", !straightArms && elbow < config.pullStartElbowMax)) attempt.pulled = true;
         // Until the pull starts, keep the hang reference up to date.
-        if (!attempt.pulled && straightArms && onBar) hang = here;
+        // Not once the body has started to rise: a pull can begin with the elbows still reading
+        // straight (arms pointing at the camera), and the reference must not chase the shoulders up.
+        const rising = hang !== null && (hang.shoulderY - shoulderY) / hang.upperArm > config.hangRefRiseMax;
+        if (!attempt.pulled && straightArms && onBar && !rising) hang = refreshed(here);
+        // The bar doesn't depend on the shoulders: raise it whenever a higher reading has held.
+        else if (!attempt.pulled && straightArms && onBar && hang !== null && barUpHeld && barY < hang.barY) hang = { ...hang, barY };
         if (attempt.pulled) attempt.minVisibility = Math.min(attempt.minVisibility, frameVis);
+        if (attempt.pulled) attempt.maxRise = Math.max(attempt.maxRise, shoulderRise);
         // A real pull: elbows bent AND the body went up (not just the hands coming down).
         const pulledUp = attempt.pulled && shoulderRise >= config.pullRiseMin;
         pulledUpNow = pulledUp;
@@ -629,8 +808,11 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
           attempt = freshPullUpAttempt();
           holds.reset();
         } else if (attempt.pulled && holds.held("hang", straightArms)) {
-          // Pulled partway and dropped back without the chin clearing the bar.
-          events.push({ type: "NoRep", movement: "pull_up", reason: "chin_over_bar", at: timestampMs });
+          // Pulled partway and dropped back without the chin clearing the bar. Only a real attempt
+          // (the body rose) is a no-rep; bending the elbows while settling into the hang is not.
+          if (attempt.maxRise >= config.noRepRiseMin) {
+            events.push({ type: "NoRep", movement: "pull_up", reason: "chin_over_bar", at: timestampMs });
+          }
           attempt = freshPullUpAttempt();
           holds.reset();
         }
@@ -638,13 +820,13 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
       }
 
       case "up":
-        if (noseAboveBar < -config.belowBarMargin) attempt.droppedBelowBar = true;
+        if (noseAboveBar < config.chinOverBarMargin - config.belowBarMargin) attempt.droppedBelowBar = true;
 
         if (holds.held("hang", straightArms)) {
           // Full hang reached: ready for the next rep.
           phase = "down";
           attempt = freshPullUpAttempt();
-          if (onBar) hang = here;
+          if (onBar) hang = refreshed(here);
           holds.reset();
         } else if (attempt.droppedBelowBar && holds.held("chin", chinOver)) {
           // Went back up without straightening the arms first.

@@ -30,6 +30,12 @@ export const poseRecordingSchema = z.strictObject({
   strict: z.boolean().optional(),
   view: z.enum(["front", "side", "angled"]).optional(),
   note: z.string().max(500).optional(),
+  /**
+   * The counter is known not to reach expectedReps on this clip. Replay then
+   * expects exactly `reps` instead (so an improvement or a regression is noticed),
+   * and `reason` says why.
+   */
+  knownGap: z.strictObject({ reps: z.number().int().min(0), reason: z.string().min(1).max(500) }).optional(),
   frames: z
     .array(frameSchema)
     .min(1, "A recording needs at least one frame")

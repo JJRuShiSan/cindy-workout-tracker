@@ -4,7 +4,7 @@ import type { NoRepReason, RepHint } from "@/lib/pose/rep-counter";
 /** What to do next, from the camera. Shown on the camera card (practice and live). */
 export const HINT_TEXT: Partial<Record<RepHint, string>> = {
   cant_see_you: "Can't see you · step back into view",
-  get_in_position: "Get into a plank, side-on to the camera",
+  get_in_position: "Get into a plank · hands down, arms in view",
   straighten_arms: "Straighten your arms to start",
   go_down: "Go down · chest to the floor",
   push_up: "Push back up",

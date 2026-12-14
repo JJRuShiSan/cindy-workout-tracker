@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { makePose, pushUpElbows, ramp, type PoseSpec } from "./__fixtures__/synthetic";
 import { createPushUpCounter, createRepCounter, type RepCounterEvent } from "./rep-counter";
-import { angleDeg } from "./geometry";
+import { angleDeg, type Landmark } from "./geometry";
 
 const FRAME_MS = 33;
 
 /** Feeds a sequence of poses (or null = nobody in frame) and collects events. */
-function run(frames: (PoseSpec | null)[], counter = createPushUpCounter()) {
+function run(frames: (PoseSpec | null)[], counter = createPushUpCounter(), startMs = 0) {
   const events: RepCounterEvent[] = [];
   frames.forEach((spec, i) => {
-    events.push(...counter.push(spec ? makePose(spec) : null, i * FRAME_MS, 1));
+    events.push(...counter.push(spec ? makePose(spec) : null, startMs + i * FRAME_MS, 1));
   });
   return { events, counter, reps: events.filter((e) => e.type === "RepDetected").length };
 }
@@ -98,10 +98,89 @@ describe("push-up counter", () => {
   it("reports hints for the UI", () => {
     const { counter } = run([]);
     expect(counter.snapshot().hint).toBe("cant_see_you");
-    run(elbows(Array(6).fill(172), { standing: true }), counter);
+    run(elbows(Array(6).fill(172), { handsUp: true }), counter);
     expect(counter.snapshot().hint).toBe("get_in_position");
-    run(elbows(Array(6).fill(172)), counter);
+    run(elbows(Array(6).fill(172)), counter, 1000);
     expect(counter.snapshot().hint).toBe("go_down");
+  });
+});
+
+describe("push-up counter: arms only", () => {
+  const HIP = 23;
+  const ANKLE = 27;
+  const LEG_POINTS = [23, 24, 25, 26, 27, 28];
+
+  /** Feeds pushUpElbows poses, letting `edit` change the landmarks of frame i first. */
+  const runEdited = (
+    edit: (lm: Landmark[], i: number, elbow: number) => void,
+    elbowList: number[] = pushUpElbows(),
+    fps = 30,
+  ) => {
+    const counter = createPushUpCounter();
+    const events: RepCounterEvent[] = [];
+    elbowList.forEach((elbow, i) => {
+      const lm = makePose({ elbow });
+      edit(lm, i, elbow);
+      events.push(...counter.push(lm, (i * 1000) / fps, 1));
+    });
+    return events;
+  };
+  const reps = (events: RepCounterEvent[]) => events.filter((e) => e.type === "RepDetected").length;
+
+  it("counts with the hips, knees and ankles out of view (feet out of the frame)", () => {
+    const events = runEdited((lm) => {
+      for (const i of LEG_POINTS) lm[i] = { ...lm[i]!, visibility: 0.05 };
+    });
+    expect(events).toEqual([expect.objectContaining({ type: "RepDetected" })]);
+  });
+
+  it("counts when the legs read as junk all the way through (loose shorts tracked as legs)", () => {
+    const events = runEdited((lm, i) => {
+      // Ankle jumping around, sometimes next to the hip, sometimes far off.
+      lm[ANKLE] = { ...lm[ANKLE]!, x: lm[HIP]!.x + (i % 2 ? 0.02 : 0.5), y: lm[HIP]!.y + (i % 3 ? 0.4 : -0.3) };
+    });
+    expect(events).toEqual([expect.objectContaining({ type: "RepDetected" })]);
+  });
+
+  it("one stray ankle reading can't turn a good rep into a 'keep your body straight' no-rep", () => {
+    const events = runEdited((lm, i) => {
+      if (i === 24 || i === 25) lm[ANKLE] = { ...lm[ANKLE]!, y: lm[ANKLE]!.y + 0.15 };
+    });
+    expect(events).toEqual([expect.objectContaining({ type: "RepDetected" })]);
+  });
+
+  it("still gives 'keep your body straight' when the body line is trusted and really sags", () => {
+    const events = run(elbows(pushUpElbows(), { body: 140 })).events;
+    expect(events).toEqual([expect.objectContaining({ type: "NoRep", reason: "keep_body_straight" })]);
+  });
+
+  it("accepts arms that only read about 158 degrees at the top", () => {
+    expect(reps(runEdited(() => undefined, pushUpElbows(75, 158)))).toBe(1);
+  });
+
+  it("is not reset by a brief flicker of the hands-down reading mid-rep", () => {
+    const events = runEdited((lm, i) => {
+      // Three frames at the bottom with the wrist read far above the shoulder.
+      if (i >= 24 && i <= 26) lm[15] = { ...lm[15]!, y: lm[11]!.y - 0.4 };
+    });
+    expect(reps(events)).toBe(1);
+  });
+
+  it.each([30, 12])("counts at %i fps", (fps) => {
+    const frames = Array.from({ length: 3 }, () => pushUpElbows(75, 172, 6)).flat();
+    expect(reps(runEdited(() => undefined, frames, fps))).toBe(3);
+  });
+
+  it("doesn't count standing arm curls, however well they bend (the hands move, the shoulders don't)", () => {
+    const events = runEdited(() => undefined, [...pushUpElbows(40), ...pushUpElbows(40)]).length;
+    expect(events).toBeGreaterThan(0); // sanity: planted hands, this one is a real (deep) push-up
+    const curls = run(elbows([...pushUpElbows(40), ...pushUpElbows(40)], { standing: true }));
+    expect(curls.events).toEqual([]);
+  });
+
+  it("doesn't count hands that move with the shoulders staying still (waving), even a shallow one", () => {
+    const curls = run(elbows(pushUpElbows(100), { standing: true }));
+    expect(curls.events).toEqual([]);
   });
 });
 

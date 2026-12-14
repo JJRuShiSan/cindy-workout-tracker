@@ -16,6 +16,8 @@ export interface PoseSpec {
   /** Visibility of the visible (left) side. */
   visibility?: number;
   standing?: boolean;
+  /** Hands held above the shoulders instead of down on the floor. */
+  handsUp?: boolean;
   /** Also show the right side (same position) at this visibility, as when both sides are seen. */
   otherSideVisibility?: number;
   /** The right side's elbow angle, when it reads differently from the left (default: the same). */
@@ -41,6 +43,7 @@ export function makePose({
   body = 178,
   visibility = 0.95,
   standing = false,
+  handsUp = false,
   otherSideVisibility,
   otherSideElbow,
 }: PoseSpec): Landmark[] {
@@ -48,10 +51,25 @@ export function makePose({
   const at = (x: number, y: number): Landmark => ({ x, y, z: 0, visibility });
   const s = SIDES.left;
 
-  const shoulder = { x: 0.35, y: 0.45 };
-  // Upper arm hangs straight down; the forearm opens by `elbow` degrees from the upper arm.
-  const elbowPt = { x: shoulder.x, y: shoulder.y + 0.12 };
-  const wrist = { x: elbowPt.x + 0.12 * Math.sin(rad(elbow)), y: elbowPt.y - 0.12 * Math.cos(rad(elbow)) };
+  // Hands planted on the floor at (0.35, 0.69); the shoulder rides above them as the elbows bend
+  // (two 0.12-long arm segments), so a lower push-up brings the shoulder towards the hands.
+  const seg = 0.12;
+  const handsAt = { x: 0.35, y: 0.69 };
+  let wrist: { x: number; y: number };
+  let shoulder: { x: number; y: number };
+  let elbowPt: { x: number; y: number };
+  if (standing) {
+    // Arms hanging by the sides; the hands swing up as the elbows bend (a curl), the shoulder stays put.
+    shoulder = { x: 0.35, y: 0.45 };
+    elbowPt = { x: shoulder.x, y: shoulder.y + seg };
+    wrist = { x: elbowPt.x + seg * Math.sin(rad(elbow)), y: elbowPt.y - seg * Math.cos(rad(elbow)) };
+  } else {
+    wrist = handsAt;
+    const reach = 2 * seg * Math.sin(rad(elbow) / 2);
+    shoulder = { x: handsAt.x, y: handsAt.y - reach };
+    elbowPt = { x: handsAt.x + seg * Math.cos(rad(elbow) / 2), y: handsAt.y - reach / 2 };
+  }
+  if (handsUp) wrist = { x: wrist.x, y: shoulder.y - 0.2 };
 
   let hip: { x: number; y: number };
   let ankle: { x: number; y: number };
@@ -70,7 +88,7 @@ export function makePose({
   lm[s.hip] = at(hip.x, hip.y);
   lm[s.knee] = at((hip.x + ankle.x) / 2, (hip.y + ankle.y) / 2);
   lm[s.ankle] = at(ankle.x, ankle.y);
-  const other = otherSideElbow === undefined ? lm : makePose({ elbow: otherSideElbow, body, visibility, standing });
+  const other = otherSideElbow === undefined ? lm : makePose({ elbow: otherSideElbow, body, visibility, standing, handsUp });
   return mirrorSides(lm, otherSideVisibility, other);
 }
 
@@ -303,7 +321,7 @@ export function squatDepths(bottom = 1, frames = 12): number[] {
 export function makeRecording(
   movement: Movement,
   frames: readonly (Landmark[] | null)[],
-  meta: { expectedReps: number; expectedNoReps?: number; fps?: number; strict?: boolean },
+  meta: { expectedReps: number; expectedNoReps?: number; fps?: number; strict?: boolean; aspectRatio?: number },
 ): Recording {
   const fps = meta.fps ?? 30;
   return {
@@ -312,6 +330,7 @@ export function makeRecording(
     expectedNoReps: meta.expectedNoReps ?? 0,
     fps,
     ...(meta.strict ? { strict: true } : {}),
+    ...(meta.aspectRatio ? { aspectRatio: meta.aspectRatio } : {}),
     frames: frames.map((landmarks, i) => ({
       t: Math.round((i * 1000) / fps),
       landmarks: landmarks ? landmarks.map((l) => ({ x: l.x, y: l.y, z: l.z, visibility: l.visibility ?? 0 })) : [],

@@ -62,7 +62,7 @@ describe("RepCounterSnapshot.why", () => {
     expect(whyAfter("push_up", repeat(5, makePose({ elbow: 100 })))).toBe("arms aren't locked out");
   });
 
-  it("push-up: says the body isn't flat when standing", () => {
-    expect(whyAfter("push_up", repeat(5, makePose({ elbow: 170, standing: true })))).toBe("body isn't flat like a plank");
+  it("push-up: says the hands aren't down when they are raised", () => {
+    expect(whyAfter("push_up", repeat(5, makePose({ elbow: 170, handsUp: true })))).toBe("hands aren't down below your shoulders");
   });
 });
