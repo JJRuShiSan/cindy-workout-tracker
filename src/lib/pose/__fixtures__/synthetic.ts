@@ -3,7 +3,9 @@
  * (or standing) with a chosen elbow angle and shoulder–hip–ankle angle.
  * Real recorded fixtures (JSON) go next to this file.
  */
+import type { Movement } from "@/lib/cindy";
 import type { Landmark } from "../geometry";
+import type { Recording } from "../recording";
 import { SIDES } from "../movements";
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -295,4 +297,24 @@ export function timedSquats(
 /** Depth values for one squat: stand, go down to `bottom`, stand back up. */
 export function squatDepths(bottom = 1, frames = 12): number[] {
   return [...Array(6).fill(0), ...ramp(0, bottom, frames), ...Array(4).fill(bottom), ...ramp(bottom, 0, frames), ...Array(6).fill(0)];
+}
+
+/** Wraps frames (null = nobody in view) into a Recording at a fixed `fps`, as the recorder would write it. */
+export function makeRecording(
+  movement: Movement,
+  frames: readonly (Landmark[] | null)[],
+  meta: { expectedReps: number; expectedNoReps?: number; fps?: number; strict?: boolean },
+): Recording {
+  const fps = meta.fps ?? 30;
+  return {
+    movement,
+    expectedReps: meta.expectedReps,
+    expectedNoReps: meta.expectedNoReps ?? 0,
+    fps,
+    ...(meta.strict ? { strict: true } : {}),
+    frames: frames.map((landmarks, i) => ({
+      t: Math.round((i * 1000) / fps),
+      landmarks: landmarks ? landmarks.map((l) => ({ x: l.x, y: l.y, z: l.z, visibility: l.visibility ?? 0 })) : [],
+    })),
+  };
 }

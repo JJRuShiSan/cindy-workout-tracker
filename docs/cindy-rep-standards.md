@@ -80,3 +80,16 @@
 ## Camera placement
 
 ## Confidence and no-rep rules
+
+## Recording test clips (debug mode)
+
+To measure detection on real bodies, record landmark clips on a phone and replay them in tests. Landmarks only: no video or images are ever recorded or stored.
+
+1. Start a Cindy workout and open its live screen with `?debug=1` added to the address (`/workouts/<id>/live?debug=1`). The page is reached from `/start`; add `?debug=1` to the address once the live screen is up (a reload keeps you on the same workout).
+2. Detection runs once the clock is going. The panel at the top shows the live readout and a "Waiting: ..." line naming the first check holding the count back (for example "hip hasn't dropped far enough").
+3. Tap **Debug** to open the tools. Pick **Record as** (the movement the counter should run, which also stops any rep from being logged to the workout), the **View** (front, side, angled), how many reps and no-reps you really did, and a note (phone position, distance, clothing).
+4. Tap **Record**, do the reps, tap **Stop** (it also stops by itself after 60 s).
+5. Tap **Download**, or **Share** where the phone supports it, and move the `.json` file to `src/lib/pose/__fixtures__/recordings/`.
+6. Run `npx vitest run src/lib/pose/replay.test.ts`. Every recording is checked against its expected counts (reps within 1, no-reps exact; add `"strict": true` to the file to require exact reps).
+
+The Download and Share buttons in debug mode are the one sanctioned way landmarks leave the device, and only by the user's explicit action. Without `?debug=1` none of this is loaded or shown. The file format is in `src/lib/pose/__fixtures__/README.md`.

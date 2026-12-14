@@ -92,6 +92,11 @@ export interface RepCounterSnapshot {
   elbowAngle: number | null;
   /** Short live readout of the measured values, for tuning (e.g. "Elbow 162° · Body 175°"). */
   readout: string;
+  /**
+   * The first check that is holding the counter back right now, in plain words
+   * (e.g. "hip hasn't dropped far enough"). Empty when nothing blocks. Reporting only.
+   */
+  why: string;
 }
 
 export interface RepCounter {
@@ -231,6 +236,7 @@ function createManualCounter(movement: Movement): RepCounter {
     visible: false,
     elbowAngle: null,
     readout: "",
+    why: "",
   };
   return { push: () => [], snapshot: () => ({ ...snap }), reset: () => undefined };
 }
@@ -258,6 +264,7 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
   let elbow: number | null = null;
   let body: number | null = null;
   let inPlank = false;
+  let lockedOutNow = false;
   let visible = false;
   let attempt = freshPushUpAttempt();
   /** The side the smoothing last read. */
@@ -332,6 +339,7 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
     }
 
     const lockedOut = elbow >= config.topElbowMin;
+    lockedOutNow = lockedOut;
     const track = () => {
       attempt.minBody = Math.min(attempt.minBody, body!);
       attempt.minVisibility = Math.min(attempt.minVisibility, best.vis);
@@ -401,6 +409,21 @@ export function createPushUpCounter(config: PushUpConfig = PUSH_UP): RepCounter 
     visible,
     elbowAngle: elbow === null ? null : Math.round(elbow),
     readout: `Elbow ${fmt(elbow, "°")} · Body ${fmt(body, "°")}`,
+    why: !visible
+      ? "can't see shoulder, elbow, wrist, hip and ankle"
+      : phase === "searching"
+        ? !inPlank
+          ? "body isn't flat like a plank"
+          : !lockedOutNow
+            ? "arms aren't locked out"
+            : ""
+        : phase === "up"
+          ? elbow !== null && elbow > config.bottomElbowMax
+            ? "elbow hasn't bent far enough"
+            : ""
+          : !lockedOutNow
+            ? "arms haven't locked out yet"
+            : "",
   });
 
   return { push, snapshot, reset };
@@ -445,6 +468,10 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
   /** Nose height above the hands, in upper-arm lengths (positive = above the bar). */
   let noseAboveBar: number | null = null;
   let onBar = false;
+  let noseSeen = false;
+  let straightNow = false;
+  let chinOverNow = false;
+  let pulledUpNow = false;
   let visible = false;
   let attempt = freshPullUpAttempt();
   let hang: HangReference | null = null;
@@ -528,7 +555,8 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
         )
       : [];
     const noseVis = nose?.visibility ?? 0;
-    visible = !!nose && noseVis >= config.minVisibility && arms.length > 0;
+    noseSeen = !!nose && noseVis >= config.minVisibility;
+    visible = noseSeen && arms.length > 0;
 
     if (!visible) {
       if (lost.missed(timestampMs)) loseBody(events, timestampMs);
@@ -567,6 +595,8 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
 
     const straightArms = elbow >= config.hangElbowMin;
     const chinOver = noseAboveBar > config.chinOverBarMargin;
+    straightNow = straightArms;
+    chinOverNow = chinOver;
 
     // 3. State machine.
     switch (phase) {
@@ -586,6 +616,7 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
         if (attempt.pulled) attempt.minVisibility = Math.min(attempt.minVisibility, frameVis);
         // A real pull: elbows bent AND the body went up (not just the hands coming down).
         const pulledUp = attempt.pulled && shoulderRise >= config.pullRiseMin;
+        pulledUpNow = pulledUp;
 
         if (holds.held("chin", chinOver && pulledUp)) {
           events.push({
@@ -643,6 +674,27 @@ export function createPullUpCounter(config: PullUpConfig = PULL_UP): RepCounter 
     visible,
     elbowAngle: elbow === null ? null : Math.round(elbow),
     readout: `Elbow ${fmt(elbow, "°")} · Chin ${noseAboveBar === null ? "–" : (noseAboveBar >= 0 ? "+" : "") + noseAboveBar.toFixed(1)}`,
+    why: !visible
+      ? !noseSeen
+        ? "can't see your face"
+        : "can't see your arms"
+      : phase === "searching"
+        ? !onBar
+          ? "hands not above shoulders"
+          : !straightNow
+            ? "arms aren't straight"
+            : ""
+        : phase === "down"
+          ? !attempt.pulled
+            ? "" // hanging, ready to pull: nothing is wrong
+            : !pulledUpNow
+              ? "shoulders haven't risen enough"
+              : !chinOverNow
+                ? "chin isn't over the bar"
+                : ""
+          : !straightNow
+            ? "arms aren't straight yet"
+            : "",
   });
 
   return { push, snapshot, reset };
@@ -675,6 +727,8 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
   /** Hip below the knee, in thigh lengths (positive = below). */
   let depth: number | null = null;
   let upright = false;
+  let standingNow = false;
+  let deepNow = false;
   let visible = false;
   let attempt = freshSquatAttempt();
   /** The side the smoothing last read. */
@@ -761,6 +815,8 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
 
     const standing = hip >= config.standHipMin && knee >= config.standKneeMin;
     const deep = depth > config.depthMargin;
+    standingNow = standing;
+    deepNow = deep;
     const track = () => {
       attempt.minVisibility = Math.min(attempt.minVisibility, best.vis);
     };
@@ -835,6 +891,21 @@ export function createSquatCounter(config: SquatConfig = SQUAT): RepCounter {
     readout: `Hip ${fmt(hip, "°")} · Knee ${fmt(knee, "°")} · Depth ${
       depth === null ? "–" : (depth >= 0 ? "+" : "") + depth.toFixed(1)
     }`,
+    why: !visible
+      ? "can't see shoulder, hip, knee and ankle"
+      : phase === "searching"
+        ? !upright
+          ? "not standing upright"
+          : !standingNow
+            ? "hips and knees aren't extended"
+            : ""
+        : phase === "up"
+          ? !deepNow
+            ? "hip hasn't dropped far enough"
+            : ""
+          : !standingNow
+            ? "hasn't stood back up tall yet"
+            : "",
   });
 
   return { push, snapshot, reset };
