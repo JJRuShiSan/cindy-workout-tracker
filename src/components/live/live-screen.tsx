@@ -1,6 +1,7 @@
 "use client";
 
 import { CameraOff, Smartphone } from "@/components/icons";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,6 +10,7 @@ import { countdownPhase, type CountdownPhase } from "@/components/countdown";
 import { SkeletonOverlay } from "@/components/skeleton-overlay";
 import { useCamera } from "@/hooks/use-camera";
 import { useCountdown } from "@/hooks/use-countdown";
+import { useDebugMode } from "@/hooks/use-debug-mode";
 import { useLiveDetection } from "@/hooks/use-live-detection";
 import { useLogRep, useVoidRep } from "@/hooks/use-log-rep";
 import { useSaveStatus } from "@/hooks/use-save-status";
@@ -16,15 +18,28 @@ import { useWakeLock } from "@/hooks/use-wake-lock";
 import { useWorkout } from "@/hooks/use-workout";
 import { ApiError } from "@/lib/api/client";
 import { playCue, unlockAudio, type Cue } from "@/lib/audio";
-import { nextMovement, repMilestone, ROUND, ROUND_REPS, TIME_CAP_SECONDS, WARNING_SECONDS } from "@/lib/cindy";
+import {
+  nextMovement,
+  repMilestone,
+  ROUND,
+  ROUND_REPS,
+  TIME_CAP_SECONDS,
+  WARNING_SECONDS,
+  type Movement,
+} from "@/lib/cindy";
+import { detectionMovement, isTestOverride } from "@/lib/debug-override";
 import { DETECTABLE_MOVEMENTS } from "@/lib/pose/movements";
 import type { RepCounterEvent } from "@/lib/pose/rep-counter";
 import { HINT_TEXT, NO_REP_TEXT, refusedRepText } from "@/lib/rep-messages";
 import { useLiveWorkoutStore } from "@/stores/live-workout.store";
 import type { RepSource } from "@/types/api";
+import type { DebugPanelHandle } from "./debug-panel";
 import { LivePanel } from "./live-panel";
 import { StopDialog } from "./stop-dialog";
 import { TimeUpOverlay } from "./time-up-overlay";
+
+/** The debug tools (`?debug=1`): a separate chunk, so normal users never download it. */
+const DebugPanel = dynamic(() => import("./debug-panel"), { ssr: false });
 
 /**
  * Extra lift (px) for the status line over CameraView's default 12 px: 5 px
@@ -58,6 +73,11 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camera = useCamera(videoRef);
   const soundOn = useLiveWorkoutStore((s) => s.soundOn);
+  // Debug tools (`?debug=1`). Null = off. A movement picked in the panel feeds
+  // detection instead of the workout's, and then no rep is logged to the workout.
+  const debug = useDebugMode();
+  const debugPanelRef = useRef<DebugPanelHandle>(null);
+  const [debugMovement, setDebugMovement] = useState<Movement | null>(null);
 
   const { workout, isPending, error, refetch, startedAtMs, finish, abandon } = useWorkout(workoutId);
   const [refused, setRefused] = useState<{ text: string } | null>(null);
@@ -86,7 +106,9 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
 
   const totalReps = workout?.totalReps ?? 0;
   const next = nextMovement(totalReps);
-  const detectable = DETECTABLE_MOVEMENTS.includes(next.movement);
+  const override = isTestOverride(debug, debugMovement);
+  const detectMovement = detectionMovement(next.movement, debug, debugMovement);
+  const detectable = DETECTABLE_MOVEMENTS.includes(detectMovement);
   const summaryHref = `/workouts/${workoutId}/summary`;
 
   useWakeLock(running && !isOver);
@@ -195,20 +217,38 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
 
   const onEvent = (event: RepCounterEvent) => {
     // A rep from the set that just ended (the counter switches a frame later): ignore it.
-    if (event.movement !== next.movement) return;
+    if (event.movement !== detectMovement) return;
+    if (debug) {
+      debugPanelRef.current?.logEvent(
+        event.type === "RepDetected" ? `Rep (${Math.round(event.confidence * 100)}%)` : `No rep: ${event.reason}`,
+      );
+    }
     if (event.type === "RepDetected") {
-      addRep("camera", event.confidence);
+      // Debug override: a test rep, only shown. Never logged to the workout.
+      if (override) playCue("rep", { sound: soundOn });
+      else addRep("camera", event.confidence);
     } else {
       setNotice({ kind: "no_rep", text: NO_REP_TEXT[event.reason] });
       playCue("no_rep", { sound: soundOn });
     }
   };
 
+  const detecting = camera.state === "ready" && counting && detectable;
+  const debugTaps: Pick<Parameters<typeof useLiveDetection>[0], "onReadout" | "onWhy" | "onFrameTap"> = debug
+    ? {
+        onReadout: (text) => debugPanelRef.current?.setReadout(text),
+        onWhy: (text) => debugPanelRef.current?.setWhy(text),
+        onFrameTap: (landmarks, timestampMs, world, aspectRatio) =>
+          debugPanelRef.current?.tap(landmarks, timestampMs, world, aspectRatio),
+      }
+    : {};
+
   const { pose, hint, overlayRef } = useLiveDetection({
     videoRef,
-    enabled: camera.state === "ready" && counting && detectable,
-    movement: next.movement,
+    enabled: detecting,
+    movement: detectMovement,
     onEvent,
+    ...debugTaps,
   });
 
   const turnOnCamera = () => {
@@ -335,6 +375,16 @@ export function LiveScreen({ workoutId }: { workoutId: string }) {
               ) : undefined
             }
           />
+          {debug ? (
+            <DebugPanel
+              handleRef={debugPanelRef}
+              movement={detectMovement}
+              override={override}
+              detecting={detecting}
+              onMovementChange={setDebugMovement}
+              onClearOverride={() => setDebugMovement(null)}
+            />
+          ) : null}
           {/* Without a live camera CameraView shows no status line; the offline note still matters. */}
           {!refused && counting && camera.state !== "ready" && !save.online ? (
             <p

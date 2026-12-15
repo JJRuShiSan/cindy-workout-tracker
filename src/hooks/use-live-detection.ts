@@ -18,6 +18,8 @@ export function useLiveDetection({
   movement,
   onEvent,
   onReadout,
+  onWhy,
+  onFrameTap,
 }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   enabled: boolean;
@@ -25,20 +27,35 @@ export function useLiveDetection({
   onEvent: (event: RepCounterEvent) => void;
   /** Optional per-frame readout of the measured values (write to the DOM directly, not state). */
   onReadout?: (readout: string) => void;
+  /** Optional per-frame "what is blocking the count" line (same: DOM, not state). */
+  onWhy?: (why: string) => void;
+  /** Optional raw-frame tap (debug recorder). Landmarks stay on the device. */
+  onFrameTap?: (
+    landmarks: Landmark[] | null,
+    timestampMs: number,
+    worldLandmarks: Landmark[] | null,
+    aspectRatio: number,
+  ) => void;
 }) {
   const overlayRef = useRef<SkeletonOverlayHandle>(null);
   const [hint, setHint] = useState<RepHint | null>(null);
   const { pushFrame, reset } = useRepCounter(movement, onEvent);
   const onReadoutRef = useRef(onReadout);
+  const onWhyRef = useRef(onWhy);
+  const onFrameTapRef = useRef(onFrameTap);
   useLayoutEffect(() => {
     onReadoutRef.current = onReadout;
+    onWhyRef.current = onWhy;
+    onFrameTapRef.current = onFrameTap;
   });
 
   const onFrame = useCallback(
-    (landmarks: Landmark[] | null, timestampMs: number, aspectRatio: number) => {
+    (landmarks: Landmark[] | null, timestampMs: number, aspectRatio: number, world: Landmark[] | null) => {
+      onFrameTapRef.current?.(landmarks, timestampMs, world, aspectRatio);
       const snap = pushFrame(landmarks, timestampMs, aspectRatio);
       setHint(snap.hint); // same value → React skips the re-render
       onReadoutRef.current?.(snap.readout);
+      onWhyRef.current?.(snap.why);
       const video = videoRef.current;
       overlayRef.current?.draw(
         landmarks,

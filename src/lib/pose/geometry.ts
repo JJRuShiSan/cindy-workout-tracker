@@ -56,14 +56,27 @@ export function areVisible(
 }
 
 /**
- * Exponential moving average for a stream of numbers. Lower `alpha` = smoother
- * but slower to react. Returns the smoothed value for each new sample.
+ * Exponential moving average over time for a stream of timestamped numbers.
+ * `timeConstantMs` is how quickly it follows a change (≈63% of a step after
+ * that long), whatever the frame rate: each sample's weight comes from the
+ * time since the previous one, so 12 fps and 30 fps smooth the same amount
+ * in real time. Higher = smoother but slower to react.
  */
-export function createEma(alpha: number): { next: (value: number) => number; reset: () => void } {
+export function createEma(timeConstantMs: number): {
+  next: (value: number, timestampMs: number) => number;
+  reset: () => void;
+} {
   let current: number | null = null;
+  let lastMs = 0;
   return {
-    next(value) {
-      current = current === null ? value : current + alpha * (value - current);
+    next(value, timestampMs) {
+      if (current === null || timeConstantMs <= 0) {
+        current = value;
+      } else {
+        const dt = Math.max(0, timestampMs - lastMs);
+        current += (1 - Math.exp(-dt / timeConstantMs)) * (value - current);
+      }
+      lastMs = timestampMs;
       return current;
     },
     reset() {

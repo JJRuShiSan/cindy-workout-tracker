@@ -13,6 +13,8 @@ export type PoseFrameHandler = (
   landmarks: Landmark[] | null,
   timestampMs: number,
   aspectRatio: number,
+  /** MediaPipe's 3D world landmarks (metres), for the debug recorder. Null when no person. */
+  worldLandmarks: Landmark[] | null,
 ) => void;
 
 /**
@@ -47,7 +49,12 @@ export function usePoseLandmarker(
         lastVideoTime = video.currentTime;
         const timestamp = performance.now();
         const result = landmarker.detectForVideo(video, timestamp);
-        onFrameRef.current(result.landmarks[0] ?? null, timestamp, video.videoWidth / video.videoHeight);
+        onFrameRef.current(
+          result.landmarks[0] ?? null,
+          timestamp,
+          video.videoWidth / video.videoHeight,
+          result.worldLandmarks[0] ?? null,
+        );
       }
       frameHandle = requestAnimationFrame(tick);
     };
