@@ -48,6 +48,8 @@ function friendlyAuthError(error: AuthError): string {
       return "That email address can't receive mail. Try another one.";
     case "email_address_not_authorized":
       return "Emails can't be sent to this address yet. Use the email of a Supabase team member while testing.";
+    case "captcha_failed":
+      return "We couldn't verify you're a person. Try the check again.";
     case "signup_disabled":
       return "Sign-up is turned off right now.";
     default:
@@ -55,13 +57,27 @@ function friendlyAuthError(error: AuthError): string {
   }
 }
 
+/** Turnstile's hidden form field, sent to Supabase as the captcha token. `missing` means the check is on but the person hasn't done it. */
+function captchaTokenFrom(formData: FormData): { token?: string; missing: boolean } {
+  const token = field(formData, "cf-turnstile-response");
+  return { token: token || undefined, missing: Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) && !token };
+}
+
+const CAPTCHA_MISSING = "Complete the check above, then try again.";
+
 export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const values = { email: field(formData, "email") };
   const parsed = loginSchema.safeParse({ email: values.email, password: field(formData, "password") });
   if (!parsed.success) return { values, fieldErrors: fieldErrorsFrom(parsed.error) };
 
+  const captcha = captchaTokenFrom(formData);
+  if (captcha.missing) return { values, error: CAPTCHA_MISSING };
+
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { error } = await supabase.auth.signInWithPassword({
+    ...parsed.data,
+    options: { captchaToken: captcha.token },
+  });
   if (error) return { values, error: friendlyAuthError(error) };
 
   redirect(safeNextPath(field(formData, "next"), AFTER_SIGN_IN));
@@ -76,12 +92,17 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
   });
   if (!parsed.success) return { values, fieldErrors: fieldErrorsFrom(parsed.error) };
 
+  // Supabase verifies the token itself once captcha is on in its dashboard.
+  const captcha = captchaTokenFrom(formData);
+  if (captcha.missing) return { values, error: CAPTCHA_MISSING };
+
   const { email, password, displayName } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
+      captchaToken: captcha.token,
       // Read by the database trigger that creates the users row.
       data: displayName ? { display_name: displayName } : {},
       // Where the default confirmation email's link lands (PKCE ?code=).

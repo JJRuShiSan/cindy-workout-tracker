@@ -4,6 +4,7 @@ import { useActionState, useRef } from "react";
 import { login } from "@/app/(auth)/actions";
 import { EMPTY_AUTH_FORM } from "@/types/auth";
 import { authCardClass } from "./auth-brand";
+import { Turnstile } from "./turnstile";
 import { FormMessage, PasswordField, SubmitButton, SwitchLine, TextField, useFocusFirstInvalid } from "./form-fields";
 
 /** Sign in (docs/design/login.png): Email, Password, SIGN IN, then the sign-up line. */
@@ -35,6 +36,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
           error={state.fieldErrors?.password}
           required
         />
+        <Turnstile resetKey={state} />
         <FormMessage>{state === EMPTY_AUTH_FORM ? notice : state.error}</FormMessage>
         <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
       </form>
