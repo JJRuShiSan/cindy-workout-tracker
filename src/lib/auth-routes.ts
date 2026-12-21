@@ -4,16 +4,18 @@
  */
 
 /** Pages that need a signed-in user. Guests are sent to /login. */
-export const PROTECTED_PREFIXES = ["/start", "/dashboard", "/history", "/account", "/workouts"] as const;
+export const PROTECTED_PREFIXES = ["/start", "/dashboard", "/history", "/account", "/workouts", "/reset-password"] as const;
 
 /** Pages only for guests. Signed-in users are sent on to AFTER_SIGN_IN. */
-export const GUEST_ONLY_PREFIXES = ["/login", "/signup"] as const;
+export const GUEST_ONLY_PREFIXES = ["/login", "/signup", "/forgot-password"] as const;
 
 /** Guest-only pages matched exactly, never as a prefix (the landing page is `/`). */
 export const GUEST_ONLY_EXACT = ["/"] as const;
 
 export const SIGN_IN_PATH = "/login";
 export const AFTER_SIGN_IN = "/dashboard";
+/** Where the reset-password email link lands once it has signed the person in. */
+export const RESET_PASSWORD_PATH = "/reset-password";
 
 const matches = (path: string, prefixes: readonly string[]) =>
   prefixes.some((p) => path === p || path.startsWith(`${p}/`));

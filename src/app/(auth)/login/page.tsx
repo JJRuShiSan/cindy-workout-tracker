@@ -7,9 +7,9 @@ import { loginPageParamsSchema } from "@/validators/auth.validator";
 export const metadata: Metadata = { title: "Sign in · CindyScore" };
 
 const NOTICES = new Map<string, string>(Object.entries({
-  link_expired: "That confirmation link has expired. Sign in, or sign up again to get a new one.",
+  link_expired: "That link has expired. Sign in, or ask for a new one with Forgot Password or Sign Up.",
   link_invalid:
-    "That link didn't work. It may have been used already, or opened in a different browser from the one you signed up in. Try signing in.",
+    "That link didn't work. It may have been used already, or opened in a different browser from the one you asked for it in. Try signing in, or ask for a new link.",
 }));
 
 export default async function LoginPage({

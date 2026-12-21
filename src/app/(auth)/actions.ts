@@ -8,11 +8,11 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
-import { AFTER_SIGN_IN, safeNextPath, SIGN_IN_PATH } from "@/lib/auth-routes";
+import { AFTER_SIGN_IN, RESET_PASSWORD_PATH, safeNextPath, SIGN_IN_PATH } from "@/lib/auth-routes";
 import { siteOrigin } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 import type { AuthFormState } from "@/types/auth";
-import { loginSchema, signupSchema } from "@/validators/auth.validator";
+import { forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema } from "@/validators/auth.validator";
 
 const field = (formData: FormData, name: string) => {
   const value = formData.get(name);
@@ -34,6 +34,7 @@ function fieldErrorsFrom(error: z.ZodError): AuthFormState["fieldErrors"] {
 
 /** Supabase errors in plain words. Never says whether an email has an account. */
 function friendlyAuthError(error: AuthError): string {
+  if (error.name === "AuthSessionMissingError") return "This link has expired. Ask for a new one from Forgot Password.";
   switch (error.code) {
     case "invalid_credentials":
       return "Wrong email or password.";
@@ -50,6 +51,11 @@ function friendlyAuthError(error: AuthError): string {
       return "Emails can't be sent to this address yet. Use the email of a Supabase team member while testing.";
     case "captcha_failed":
       return "We couldn't verify you're a person. Try the check again.";
+    case "same_password":
+      return "Choose a different password than your current one.";
+    case "session_not_found":
+    case "session_expired":
+      return "This link has expired. Ask for a new one from Forgot Password.";
     case "signup_disabled":
       return "Sign-up is turned off right now.";
     default:
@@ -114,6 +120,43 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
   // Same screen whether or not the email already had an account, so sign-up
   // can't be used to find out who is registered.
   redirect("/signup/confirm");
+}
+
+/**
+ * Forgot password: emails a reset link. The answer is the same whether or not
+ * the email has an account, so this can't be used to find out who is registered.
+ */
+export async function forgotPassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const values = { email: field(formData, "email") };
+  const parsed = forgotPasswordSchema.safeParse(values);
+  if (!parsed.success) return { values, fieldErrors: fieldErrorsFrom(parsed.error) };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    // The link signs the person in (PKCE ?code=), then lands on the change-password page.
+    redirectTo: `${await siteOrigin()}/api/auth/callback?next=${encodeURIComponent(RESET_PASSWORD_PATH)}`,
+  });
+  if (error) return { values, error: friendlyAuthError(error) };
+
+  redirect("/forgot-password/sent");
+}
+
+/** Change password, for the person the reset link just signed in. Returns `done` so the form can show its prompt. */
+export async function changePassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = resetPasswordSchema.safeParse({
+    password: field(formData, "password"),
+    confirmPassword: field(formData, "confirmPassword"),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) return { error: friendlyAuthError(error) };
+
+  // A reset should also end any other session (a lost phone, someone else's sign-in).
+  await supabase.auth.signOut({ scope: "others" });
+
+  return { done: true };
 }
 
 /** Ends the session on this device only: signing out on a gym phone shouldn't end the laptop session. */

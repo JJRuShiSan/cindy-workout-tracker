@@ -53,7 +53,7 @@ Goal: people can sign up, confirm their email, sign in and out. Protected pages 
 - [x] 2.1 `src/lib/supabase/proxy.ts`: refresh the session and redirect guests away from `/start`, `/dashboard`, `/history`, `/account`, `/workouts/*`.
 - [x] 2.2 `src/validators/auth.validator.ts`: login and signup schemas.
 - [x] 2.3 `src/app/(auth)/actions.ts`: `login`, `signup`, `logout`.
-- [x] 2.4 Pages: `/login`, `/signup`, `/signup/confirm` (check your email).
+- [x] 2.4 Pages: `/login`, `/signup`, `/signup/confirm` (check your email), `/forgot-password`, `/forgot-password/sent`, `/reset-password`. The reset link needs `<site>/api/auth/callback**` in Supabase's Redirect URLs, and like the sign-up link it only works in the browser that asked for it (the `/api/auth/confirm` template works around that once custom SMTP is on).
 - [x] 2.5 Routes: `/api/auth/callback` (PKCE) and `/api/auth/confirm` (token hash).
 - [ ] 2.6 Supabase dashboard: Site URL and redirect URLs (localhost done; production in Phase 7). The confirm-email template can only be edited once custom SMTP is on: until then the default email works through `/api/auth/callback` (open the link in the same browser). Switch the template to `/api/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/dashboard` when SMTP is set up.
 

@@ -39,6 +39,19 @@ const passwordsMatchParams = {
   },
 };
 
+const newPassword = z
+  .string()
+  .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
+  .max(PASSWORD_MAX, `Use at most ${PASSWORD_MAX} characters`);
+
+/** Forgot password: just the email the reset link goes to. */
+export const forgotPasswordSchema = z.object({ email });
+
+/** Change password (after the reset link): the email is shown, not sent. */
+export const resetPasswordSchema = z
+  .object({ password: newPassword, confirmPassword })
+  .refine(passwordsMatch, passwordsMatchParams);
+
 export const signupSchema = z
   .object({
     displayName: z
@@ -48,10 +61,7 @@ export const signupSchema = z
       .transform((v) => (v === "" ? undefined : v))
       .optional(),
     email,
-    password: z
-      .string()
-      .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
-      .max(PASSWORD_MAX, `Use at most ${PASSWORD_MAX} characters`),
+    password: newPassword,
     confirmPassword,
   })
   .refine(passwordsMatch, passwordsMatchParams);

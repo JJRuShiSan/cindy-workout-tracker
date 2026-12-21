@@ -3,7 +3,7 @@ import { isGuestOnlyPath, isProtectedPath, safeNextPath } from "./auth-routes";
 
 describe("isProtectedPath", () => {
   it("protects the account pages and their children", () => {
-    for (const p of ["/start", "/dashboard", "/history", "/account", "/workouts/abc/live", "/workouts"]) {
+    for (const p of ["/start", "/dashboard", "/history", "/account", "/workouts/abc/live", "/workouts", "/reset-password"]) {
       expect(isProtectedPath(p), p).toBe(true);
     }
   });
@@ -16,10 +16,13 @@ describe("isProtectedPath", () => {
 });
 
 describe("isGuestOnlyPath", () => {
-  it("covers login and signup, including the confirm screen", () => {
+  it("covers login, signup and forgot password, including their follow-up screens", () => {
     expect(isGuestOnlyPath("/login")).toBe(true);
     expect(isGuestOnlyPath("/signup")).toBe(true);
     expect(isGuestOnlyPath("/signup/confirm")).toBe(true);
+    expect(isGuestOnlyPath("/forgot-password")).toBe(true);
+    expect(isGuestOnlyPath("/forgot-password/sent")).toBe(true);
+    expect(isGuestOnlyPath("/reset-password")).toBe(false);
     expect(isGuestOnlyPath("/loginx")).toBe(false);
     expect(isGuestOnlyPath("/dashboard")).toBe(false);
   });

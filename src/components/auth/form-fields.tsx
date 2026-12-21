@@ -71,10 +71,10 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
 }
 
 /** The 233 px pill submit (SIGN IN / SIGN UP); shows `pendingLabel` while the action runs. */
-export function SubmitButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
+export function SubmitButton({ children, pendingLabel, className }: { children: ReactNode; pendingLabel: string; className?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={pillButtonClass("primary", "mt-[25px] w-[233px] disabled:bg-primary")}>
+    <button type="submit" disabled={pending} className={pillButtonClass("primary", cn("mt-[25px] w-[233px] disabled:bg-primary", className))}>
       {pending ? pendingLabel : children}
     </button>
   );
