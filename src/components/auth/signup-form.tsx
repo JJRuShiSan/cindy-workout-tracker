@@ -5,6 +5,7 @@ import { signup } from "@/app/(auth)/actions";
 import { EMPTY_AUTH_FORM } from "@/types/auth";
 import { signupSchema } from "@/validators/auth.validator";
 import { authCardClass } from "./auth-brand";
+import { Turnstile } from "./turnstile";
 import { FormMessage, PasswordField, SubmitButton, SwitchLine, TextField, useFocusFirstInvalid } from "./form-fields";
 
 /**
@@ -71,6 +72,7 @@ export function SignupForm() {
           onChange={() => confirmError && setConfirmError(null)}
           required
         />
+        <Turnstile resetKey={state} />
         <FormMessage>{state.error}</FormMessage>
         <SubmitButton pendingLabel="Signing up…">Sign up</SubmitButton>
       </form>

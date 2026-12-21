@@ -134,7 +134,7 @@ The screens show these in plain words (each comes from the API as a code):
 4. **Password field:** label "Password", autocomplete `current-password`, with a **Show password** toggle (eye icon).
 5. **Primary button:** **Sign in**. While sending: disabled, "Signing in…".
 6. **Link:** "New here? **Create account**" → `/signup`.
-7. ❓ "Forgot password?" (not built; needs a reset flow, not in v1).
+7. **Link:** "Forgot Password?" (accent, underlined, centred under SIGN IN) → `/forgot-password`.
 
 ### States and messages
 | State | Text | Where |
@@ -145,8 +145,8 @@ The screens show these in plain words (each comes from the API as a code):
 | Wrong details | "Wrong email or password." | Banner above the button |
 | Email not confirmed | "Confirm your email first. The link is in your inbox (check spam too)." | Banner |
 | Too many tries | "Too many attempts. Wait a few minutes and try again." | Banner |
-| Link expired (from an email link) | "That confirmation link has expired. Sign in, or sign up again to get a new one." | Banner |
-| Link didn't work | "That link didn't work. It may have been used already, or opened in a different browser from the one you signed up in. Try signing in." | Banner |
+| Link expired (from an email link) | "That link has expired. Sign in, or ask for a new one with Forgot Password or Sign Up." | Banner |
+| Link didn't work | "That link didn't work. It may have been used already, or opened in a different browser from the one you asked for it in. Try signing in, or ask for a new link." | Banner |
 | Other | "Something went wrong. Try again." | Banner |
 
 - The email stays filled in after an error, and the password is cleared.
@@ -195,6 +195,25 @@ The screens show these in plain words (each comes from the API as a code):
 4. **Tip:** "Can't find it? Check spam."
 5. **Link:** "Back to **Sign in**".
 6. ❓ "Resend email" (not built).
+
+---
+
+## 4b. Forgot password — `/forgot-password`
+
+**Status:** Built (Figma). **Who:** Guests.
+
+1. **Card** (354 × 329, same as the check-your-email card): title "Enter Your Email!", text "Please enter email address so we can check and let you change your password" (same positions as the check-your-email screen), **Email** field, **SUBMIT**.
+2. Sends a reset link with `resetPasswordForEmail`. Always goes to `/forgot-password/sent` ("Check Your Email!", "If that email has an account, we sent a link to change your password.", DONE → `/login`), so it never says whether an account exists. The sent screen has no Figma of its own.
+3. The link lands on `/api/auth/callback?next=/reset-password`, which signs the person in. Supabase → Authentication → URL Configuration → Redirect URLs must allow `<site>/api/auth/callback**`, or the link falls back to the Site URL. Like the sign-up link, it only works in the browser that asked for it.
+4. ❓ No captcha here yet (captcha is its own change). Supabase's captcha setting also covers this call, so add it before turning captcha on.
+
+## 4c. Change password — `/reset-password`
+
+**Status:** Built (Figma). **Who:** Signed in through the reset link (guests go to `/login`).
+
+1. Same card as sign-up: **Email** (the account the link signed in, read-only), **New Password**, **Confirm New Password**, **CHANGE PASSWORD**.
+2. Same rules as sign-up (8 to 72 characters, both must match). A password equal to the old one is refused.
+3. A successful change also signs out every other session. A prompt says "Password changed successfully"; **OK** → Dashboard.
 
 ---
 
